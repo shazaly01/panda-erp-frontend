@@ -12,6 +12,7 @@ export const useProductStore = defineStore('inventoryProduct', () => {
   const pagination = ref(null)
   const loading = ref(false)
   const error = ref(null)
+  const lastFetchParams = ref({})
 
   // لا تُطبّق على القائمة إلا نتيجة آخر طلب جلب بدأ فعلياً.
   let latestProductsRequestId = 0
@@ -37,9 +38,9 @@ export const useProductStore = defineStore('inventoryProduct', () => {
   // 2. Actions
   // ==========================
 
-  // جلب القائمة مع جميع حقولها، بما فيها الغاز وعدد الأسطوانات ونطاق المخزن.
-  // ترجع مصفوفة عند نجاح الطلب، حتى لو كانت فارغة، وnull للفشل أو الطلب المستبعد.
+  // جلب القائمة مع الاحتفاظ بآخر معاملات بحث وصفحة مستخدمة
   async function fetchProducts(params = {}) {
+    lastFetchParams.value = { ...params }
     const requestId = ++latestProductsRequestId
     pendingProductsRequestId = requestId
     updateLoading()
@@ -82,8 +83,7 @@ export const useProductStore = defineStore('inventoryProduct', () => {
     }
   }
 
-  // سنستخدمها في نموذج الاستلام عند إزالة المخزن: تبطل طلب القائمة المعلق أيضاً.
-  // لا تلغي عمليات إنشاء أو تعديل أو حذف بدأت بالفعل، ولا تمس currentProduct.
+  // تصفير القائمة عند إزالة المخزن في شاشات الاستلام
   function clearProducts() {
     latestProductsRequestId += 1
     pendingProductsRequestId = null
@@ -116,7 +116,6 @@ export const useProductStore = defineStore('inventoryProduct', () => {
     error.value = null
     try {
       const response = await productService.create(payload)
-      await fetchProducts()
       return response.data
     } catch (err) {
       error.value = err.response?.data?.message || 'فشل إنشاء الصنف'
@@ -126,13 +125,31 @@ export const useProductStore = defineStore('inventoryProduct', () => {
     }
   }
 
-  // تحديث بيانات صنف
+  // تحديث بيانات صنف في مكانه داخل القائمة دون إعادة تحميل الصفحة أو فقدان موضع التمرير
   async function updateProduct(id, payload) {
     beginAction()
     error.value = null
     try {
       const response = await productService.update(id, payload)
-      await fetchProducts()
+      const updated = response.data?.data || response.data
+
+      if (updated && Array.isArray(products.value)) {
+        const index = products.value.findIndex((p) => Number(p.id) === Number(id))
+        if (index !== -1) {
+          products.value[index] = {
+            ...products.value[index],
+            ...updated,
+          }
+        }
+      }
+
+      if (currentProduct.value && Number(currentProduct.value.id) === Number(id)) {
+        currentProduct.value = {
+          ...currentProduct.value,
+          ...updated,
+        }
+      }
+
       return response.data
     } catch (err) {
       error.value = err.response?.data?.message || 'فشل تحديث الصنف'
@@ -148,7 +165,7 @@ export const useProductStore = defineStore('inventoryProduct', () => {
     error.value = null
     try {
       await productService.delete(id)
-      await fetchProducts()
+      products.value = products.value.filter((p) => Number(p.id) !== Number(id))
     } catch (err) {
       error.value =
         err.response?.data?.message || 'فشل حذف الصنف (قد يكون مرتبطاً بحركات مخزنية أو فواتير)'
@@ -164,6 +181,7 @@ export const useProductStore = defineStore('inventoryProduct', () => {
     pagination,
     loading,
     error,
+    lastFetchParams,
     fetchProducts,
     clearProducts,
     fetchProduct,

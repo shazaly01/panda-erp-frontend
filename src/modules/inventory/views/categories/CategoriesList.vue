@@ -1,3 +1,4 @@
+<!-- src/modules/inventory/views/categories/CategoriesList.vue -->
 <template>
   <div class="space-y-6 max-w-7xl mx-auto pb-12">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -14,6 +15,7 @@
 
     <CategoriesTreeView
       :categories="categoryTree"
+      :total-count="categories.length"
       :loading="loading"
       @add-child="handleAddChild"
       @edit="openEditModal"
@@ -55,7 +57,7 @@ const authStore = useAuthStore()
 const categoryStore = useCategoryStore()
 const toast = useToast()
 
-const { categoryTree, loading } = storeToRefs(categoryStore)
+const { categories, categoryTree, loading } = storeToRefs(categoryStore)
 
 onMounted(async () => {
   await categoryStore.fetchCategories()
@@ -82,7 +84,7 @@ const openEditModal = (category) => {
 }
 
 const onCategorySaved = async () => {
-  // الـ Store يقوم بإعادة التحميل تلقائياً عند الإضافة أو التحديث
+  // الـ Store يقوم بإعادة التحميل وتوسيع مسار الأب تلقائياً عند الإضافة أو التحديث
 }
 
 const isDeleteDialogOpen = ref(false)

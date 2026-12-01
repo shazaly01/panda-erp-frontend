@@ -1,3 +1,4 @@
+//src\modules\inventory\stores\unitStore.js
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import unitService from '../services/unit.service'

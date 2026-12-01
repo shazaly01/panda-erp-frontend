@@ -1,3 +1,4 @@
+//src\modules\inventory\services\unit.service.js
 import apiClient from '@/services/apiClient'
 
 const resource = '/inventory/units'

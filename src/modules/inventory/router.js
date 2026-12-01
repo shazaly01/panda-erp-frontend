@@ -1,6 +1,4 @@
 // src/modules/inventory/router.js
-const PlaceholderView = () => import('@/views/PlaceholderView.vue')
-
 const inventoryRoutes = [
   // ==========================================
   // 0. لوحة تحكم المخازن والمستودعات (Dashboard)
@@ -64,7 +62,7 @@ const inventoryRoutes = [
   {
     path: 'inventory/price-lists',
     name: 'InventoryPriceListsList',
-    component: PlaceholderView,
+    component: () => import('@/modules/inventory/views/price-lists/PriceListsList.vue'),
     meta: { permission: 'inventory.price_lists.view' },
   },
 

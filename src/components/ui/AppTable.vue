@@ -1,3 +1,4 @@
+<!--src\components\ui\AppTable.vue--->
 <template>
   <!-- C:\Projects\web\panda-erp-frontend\src\components\ui\AppTable.vue -->
   <div

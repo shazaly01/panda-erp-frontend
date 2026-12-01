@@ -1,45 +1,49 @@
-<!--src\modules\inventory\views\products\components\ProductsFilter.vue--->
+<!--src\modules\inventory\views\products\components\ProductsFilter.vue-->
 <template>
-  <div class="bg-surface-section p-4 rounded-2xl border border-surface-border mb-6 shadow-sm">
+  <div
+    class="bg-surface-section p-4 rounded-2xl border border-surface-border mb-6 shadow-sm space-y-4"
+  >
+    <!-- شريط التبويبات السريعة للفرز حسب دور/طبيعة الصنف -->
+    <div class="flex flex-wrap items-center gap-2 pb-3 border-b border-surface-border/60">
+      <button
+        v-for="tab in typeTabs"
+        :key="tab.id"
+        type="button"
+        @click="$emit('update:typeFilter', tab.id)"
+        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 border"
+        :class="
+          typeFilter === tab.id
+            ? 'bg-blue-600 dark:bg-sky-500 text-white border-blue-600 dark:border-sky-500 shadow-xs'
+            : 'bg-surface-ground text-text-secondary border-surface-border hover:text-text-primary hover:bg-surface-border/40'
+        "
+      >
+        {{ tab.name }}
+      </button>
+    </div>
+
+    <!-- صف البحث النصي والتصنيف الشجري والحالة -->
     <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-      <!-- حقل البحث بالأسم أو SKU -->
+      <!-- حقل البحث بالاسم أو SKU أو الباركود -->
       <div class="md:col-span-5">
         <AppInput
           id="products-search"
           :model-value="searchQuery"
-          placeholder="ابحث باسم الصنف، كود SKU..."
+          placeholder="ابحث باسم الصنف، كود SKU، أو الباركود..."
           @update:model-value="$emit('update:searchQuery', $event)"
           clearable
         />
       </div>
 
-      <!-- فلتر التصنيف -->
-      <div class="md:col-span-3">
+      <!-- فلتر التصنيف بالمسار الشجري الكامل -->
+      <div class="md:col-span-5">
         <AppDropdown
           id="products-category-filter"
           :model-value="categoryFilter"
           :options="categoryOptions"
-          option-label="name"
+          option-label="label"
           option-value="id"
-          placeholder="كل التصنيفات"
+          placeholder="كل التصنيفات والأقسام"
           @update:model-value="$emit('update:categoryFilter', $event)"
-        />
-      </div>
-
-      <!-- فلتر نوع المنتج -->
-      <div class="md:col-span-2">
-        <AppDropdown
-          id="products-type-filter"
-          :model-value="typeFilter"
-          :options="[
-            { id: '', name: 'كل الأنواع' },
-            { id: 'storable', name: 'مخزني' },
-            { id: 'raw_material', name: 'مادة خام' },
-            { id: 'composite', name: 'تجميعي' },
-            { id: 'service', name: 'خدمة' },
-          ]"
-          placeholder="كل الأنواع"
-          @update:model-value="$emit('update:typeFilter', $event)"
         />
       </div>
 
@@ -81,5 +85,20 @@ defineEmits([
   'update:statusFilter',
 ])
 
-const categoryOptions = computed(() => [{ id: '', name: 'كل التصنيفات' }, ...props.categories])
+const typeTabs = [
+  { id: '', name: 'الكل' },
+  { id: 'storable', name: 'أصناف تجارية' },
+  { id: 'composite', name: 'أصناف مُحضّرة / وجبات' },
+  { id: 'raw_material', name: 'مواد خام ومستلزمات' },
+  { id: 'service', name: 'خدمات' },
+]
+
+// تجهيز خيارات التصنيفات بالمسار الشجري الكامل لتسهيل اختيار القسم الرئيسي أو الفرعي
+const categoryOptions = computed(() => [
+  { id: '', label: 'كل التصنيفات والأقسام' },
+  ...(props.categories || []).map((category) => ({
+    ...category,
+    label: category.full_path || category.name,
+  })),
+])
 </script>

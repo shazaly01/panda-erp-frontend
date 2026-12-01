@@ -48,12 +48,36 @@ const isEditMode = computed(() => !!props.categoryToEdit)
 
 const title = computed(() => (isEditMode.value ? 'تعديل بيانات التصنيف' : 'إضافة تصنيف جديد'))
 
-// استثناء التصنيف الحالي من الخيارات عند التعديل منعاً لاختيار العنصر كـ Parent لنفسه
+// جمع معرّف التصنيف الحالي مع كافة أبنائه وأحفاده لمنع اختيار أي منها كتصنيف أب له
+const getExcludedCategoryIds = (rootId, items) => {
+  const excluded = new Set([Number(rootId)])
+  let addedNew = true
+
+  while (addedNew) {
+    addedNew = false
+    for (const cat of items) {
+      const catId = Number(cat.id)
+      const parentId =
+        cat.parent_id !== null && cat.parent_id !== undefined ? Number(cat.parent_id) : null
+
+      if (parentId !== null && excluded.has(parentId) && !excluded.has(catId)) {
+        excluded.add(catId)
+        addedNew = true
+      }
+    }
+  }
+
+  return excluded
+}
+
+// استثناء التصنيف الحالي وجميع تصنيفاته الفرعية من خيارات "التصنيف الأب" عند التعديل
 const filteredFlatCategories = computed(() => {
   if (!isEditMode.value || !props.categoryToEdit) {
     return flatCategories.value
   }
-  return flatCategories.value.filter((cat) => cat.id !== props.categoryToEdit.id)
+
+  const excludedIds = getExcludedCategoryIds(props.categoryToEdit.id, flatCategories.value)
+  return flatCategories.value.filter((cat) => !excludedIds.has(Number(cat.id)))
 })
 
 const defaultForm = () => ({

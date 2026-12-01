@@ -3,16 +3,16 @@
   <div>
     <!-- سطر العقدة الشجرية الرئيسي -->
     <div
-      class="grid grid-cols-12 gap-4 py-2.5 px-4 border-b border-surface-border/70 transition-colors items-center group cursor-pointer"
+      class="grid grid-cols-12 gap-4 py-2.5 px-4 border-b border-surface-border/70 transition-colors items-center group"
       :class="
         hasChildren
-          ? 'bg-surface-section hover:bg-primary/[0.04] dark:hover:bg-primary/10'
+          ? 'bg-surface-section hover:bg-primary/[0.04] dark:hover:bg-primary/10 cursor-pointer'
           : 'bg-surface-ground/35 hover:bg-primary/[0.04] dark:hover:bg-primary/10'
       "
       @click="toggle"
     >
-      <!-- العمود 1: الإزاحة الهرمية، أيقونة المجلد، الاسم، وزر إضافة ابن سريع (6 أعمدة) -->
-      <div class="col-span-6 flex items-center gap-2 overflow-hidden">
+      <!-- العمود 1: الإزاحة الهرمية، أيقونة المجلد، والاسم (5 أعمدة) -->
+      <div class="col-span-5 flex items-center gap-2 overflow-hidden">
         <!-- مسافة الإزاحة بحسب المستوى الهرمي مع خط دليل بصري -->
         <div class="flex shrink-0 self-stretch items-center" v-if="level > 0">
           <div
@@ -106,24 +106,6 @@
             {{ node.children.length }}
           </span>
         </div>
-
-        <!-- زر إضافة تصنيف فرعي سريع يظهر عند التحويم -->
-        <button
-          v-if="authStore.can('category.create')"
-          @click.stop="$emit('add-child', node)"
-          class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 text-info hover:bg-info/10 rounded-lg transition-all shrink-0 ms-auto cursor-pointer"
-          title="إضافة تصنيف فرعي تحت هذا القسم"
-          type="button"
-        >
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2.2"
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
-        </button>
       </div>
 
       <!-- العمود 2: كود/رمز التصنيف (عمودان) -->
@@ -141,10 +123,26 @@
         </AppBadge>
       </div>
 
-      <!-- العمود 4: إجراءات التعديل والحذف (عمودان) -->
-      <div
-        class="col-span-2 flex items-center justify-end space-x-1 space-x-reverse opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
-      >
+      <!-- العمود 4: إجراءات إضافة فرعي والتعديل والحذف (3 أعمدة) -->
+      <div class="col-span-3 flex items-center justify-end gap-1.5">
+        <button
+          v-if="authStore.can('category.create')"
+          @click.stop="$emit('add-child', node)"
+          class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-lg transition-colors shrink-0 cursor-pointer"
+          title="إضافة تصنيف فرعي تحت هذا القسم"
+          type="button"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.4"
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
+          <span>فرعي</span>
+        </button>
+
         <button
           v-if="authStore.can('category.update')"
           @click.stop="$emit('edit', node)"
@@ -199,8 +197,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { useAuthStore } from '@/stores/authStore'
+import { useCategoryStore } from '@/modules/inventory/stores/categoryStore'
 import AppBadge from '@/components/ui/AppBadge.vue'
 
 defineOptions({
@@ -213,14 +212,18 @@ const props = defineProps({
 })
 
 defineEmits(['add-child', 'edit', 'delete'])
-const authStore = useAuthStore()
 
-const isExpanded = ref(props.level === 0)
-const hasChildren = computed(() => props.node.children && props.node.children.length > 0)
+const authStore = useAuthStore()
+const categoryStore = useCategoryStore()
+
+const hasChildren = computed(
+  () => Array.isArray(props.node.children) && props.node.children.length > 0,
+)
+const isExpanded = computed(() => categoryStore.isNodeExpanded(props.node.id))
 
 const toggle = () => {
   if (hasChildren.value) {
-    isExpanded.value = !isExpanded.value
+    categoryStore.toggleNode(props.node.id)
   }
 }
 

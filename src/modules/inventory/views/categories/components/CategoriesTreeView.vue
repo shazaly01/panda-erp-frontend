@@ -16,12 +16,12 @@
 
     <template v-else>
       <div class="overflow-x-auto">
-        <div class="min-w-[680px]">
+        <div class="min-w-[720px]">
           <!-- سطر الترويسة الموحد للجدول الشجري -->
           <div
             class="invoice-thead-3d grid grid-cols-12 gap-4 px-4 h-11 items-center select-none text-xs tracking-tight"
           >
-            <div class="col-span-6 font-black text-white dark:text-slate-900 text-[13px]">
+            <div class="col-span-5 font-black text-white dark:text-slate-900 text-[13px]">
               <span class="inline-flex items-center gap-2">
                 <span
                   class="w-2.5 h-2.5 rounded-full bg-primary ring-4 ring-primary/25 inline-block"
@@ -31,15 +31,15 @@
             </div>
             <div class="col-span-2 font-bold text-slate-200 dark:text-slate-800">كود التصنيف</div>
             <div class="col-span-2 font-bold text-slate-200 dark:text-slate-800">الحالة</div>
-            <div class="col-span-2 text-left font-bold text-slate-300 dark:text-slate-700">
+            <div class="col-span-3 text-left font-bold text-slate-300 dark:text-slate-700">
               إجراءات
             </div>
           </div>
 
-          <!-- قائمة عقد الشجرة المحسوبة -->
-          <div v-if="rootCategories && rootCategories.length > 0" class="flex flex-col">
+          <!-- قائمة عقد الشجرة -->
+          <div v-if="categories && categories.length > 0" class="flex flex-col">
             <CategoriesTreeNode
-              v-for="rootNode in rootCategories"
+              v-for="rootNode in categories"
               :key="rootNode.id"
               :node="rootNode"
               :level="0"
@@ -86,16 +86,14 @@
             class="px-2.5 py-1 rounded-lg bg-surface-card border border-surface-border font-mono shadow-2xs"
           >
             التصنيفات الرئيسية:
-            <strong class="text-primary font-black text-sm mr-1">{{
-              rootCategories.length
-            }}</strong>
+            <strong class="text-primary font-black text-sm mr-1">{{ categories.length }}</strong>
           </span>
           <span
             class="px-2.5 py-1 rounded-lg bg-surface-card border border-surface-border font-mono shadow-2xs"
           >
             الإجمالي الكلي:
             <strong class="text-text-primary font-black text-sm mr-1">{{
-              categories.length
+              totalCategoriesCount
             }}</strong>
           </span>
         </div>
@@ -118,6 +116,10 @@ const props = defineProps({
     required: true,
     default: () => [],
   },
+  totalCount: {
+    type: Number,
+    default: null,
+  },
   loading: {
     type: Boolean,
     default: false,
@@ -126,37 +128,13 @@ const props = defineProps({
 
 defineEmits(['add-child', 'edit', 'delete'])
 
-/**
- * بناء الشجرة الهرمية اللانهائية بدقة 100%:
- * نقوم بجمع كافة العناصر وربط كل ابن بأبيه عبر خريطة Map
- * ليعمل التفرع للأبناء والأحفاد مهما كان عمق وتداخل المستويات.
- */
-const rootCategories = computed(() => {
-  if (!props.categories || props.categories.length === 0) {
-    return []
-  }
+// حساب العدد الإجمالي لكافة التصنيفات (الرئيسية والفرعية) في الشجرة
+const countNodes = (nodes) => {
+  if (!Array.isArray(nodes)) return 0
+  return nodes.reduce((sum, node) => sum + 1 + countNodes(node.children), 0)
+}
 
-  // 1. إنشاء نسخة نظيفة من كل عنصر مع مصفوفة children فارغة
-  const categoryMap = new Map()
-  props.categories.forEach((cat) => {
-    categoryMap.set(cat.id, {
-      ...cat,
-      children: [],
-    })
-  })
-
-  const roots = []
-
-  // 2. ربط كل ابن بوالده بدقة، وجمع الجذور الرئيسية فقط في المستوى الأول
-  props.categories.forEach((cat) => {
-    const node = categoryMap.get(cat.id)
-    if (cat.parent_id && categoryMap.has(cat.parent_id)) {
-      categoryMap.get(cat.parent_id).children.push(node)
-    } else {
-      roots.push(node)
-    }
-  })
-
-  return roots
+const totalCategoriesCount = computed(() => {
+  return props.totalCount !== null ? props.totalCount : countNodes(props.categories)
 })
 </script>

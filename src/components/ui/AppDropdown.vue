@@ -1,9 +1,15 @@
 <!-- src/components/ui/AppDropdown.vue -->
 <template>
   <div class="relative w-full">
-    <label v-if="label" :for="id" class="block text-sm font-medium text-text-secondary mb-1">
-      {{ label }}
-    </label>
+    <div v-if="label" class="flex justify-between items-center mb-1.5">
+      <label
+        :for="id"
+        class="block text-xs font-semibold text-text-muted tracking-normal select-none"
+      >
+        {{ label }}
+      </label>
+      <slot name="label-append"></slot>
+    </div>
 
     <div class="relative w-full flex items-center">
       <!-- أيقونة جانبية في أقصى اليمين مع توسيط رأسي دقيق -->
@@ -34,13 +40,13 @@
         :pt="{
           root: ({ state }) => ({
             class: [
-              'w-full inline-flex relative select-none min-h-[38px] h-[38px] items-center',
-              'transition-all duration-200 rounded-md shadow-sm text-right',
+              'w-full inline-flex relative select-none items-center',
+              'transition-all duration-200 rounded-lg text-right',
               props.variant === 'sales'
-                ? 'bg-transparent border-0 shadow-none outline-none ring-0'
-                : 'bg-surface-section border border-surface-border hover:border-primary',
+                ? 'min-h-[38px] h-[38px] bg-transparent border-0 shadow-none outline-none ring-0'
+                : 'min-h-[42px] h-[42px] shadow-2xs bg-surface-section dark:bg-surface-ground/85 border border-surface-border hover:border-primary/70',
               state.focused && props.variant !== 'sales'
-                ? 'border-primary ring-2 ring-primary/20 outline-none'
+                ? '!bg-surface-section dark:!bg-surface-section border-primary ring-2 ring-primary/20 outline-none'
                 : '',
               disabled
                 ? 'opacity-60 cursor-not-allowed pointer-events-none bg-surface-ground'
@@ -49,8 +55,11 @@
           }),
           input: () => ({
             class: [
-              'w-full py-1 text-xs font-bold leading-normal bg-transparent border-0 focus:outline-none flex items-center text-ellipsis overflow-hidden text-text-primary placeholder:text-text-muted',
-              hasIcon ? '!pr-10 pl-2' : props.variant === 'sales' ? 'p-0 pr-1' : 'px-3',
+              'w-full py-1 text-sm leading-normal bg-transparent border-0 focus:outline-none flex items-center text-ellipsis overflow-hidden',
+              props.modelValue === null || props.modelValue === undefined || props.modelValue === ''
+                ? 'font-normal text-text-muted/65'
+                : 'font-bold text-text-primary',
+              hasIcon ? '!pr-10 pl-2' : props.variant === 'sales' ? 'p-0 pr-1 text-xs' : 'px-3',
             ],
           }),
           trigger: {

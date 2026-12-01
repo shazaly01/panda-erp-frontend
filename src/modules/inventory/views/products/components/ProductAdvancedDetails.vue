@@ -1,157 +1,56 @@
 <!--src\modules\inventory\views\products\components\ProductAdvancedDetails.vue-->
 <template>
-  <div class="space-y-4 pt-2">
-    <!-- فاصل تمهيدي للأقسام المتقدمة -->
-    <div class="flex items-center gap-3 py-2 border-b border-surface-border/60">
-      <div
-        class="h-px flex-1 bg-gradient-to-r from-transparent via-surface-border to-transparent"
-      ></div>
-      <span
-        class="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-2"
-      >
-        <svg class="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
-          />
-        </svg>
-        إعدادات موسعة وخيارات متقدمة (اختياري)
-      </span>
-      <div
-        class="h-px flex-1 bg-gradient-to-r from-transparent via-surface-border to-transparent"
-      ></div>
-    </div>
-
+  <div class="space-y-3.5 text-right font-sans" dir="rtl">
     <!-- ========================================================= -->
-    <!-- القسم الأول: الوحدات الإضافية وتعبئة البيع (بدون جدول أو سكرول) -->
+    <!-- التاب 2: وحدات التعبئة الإضافية (تبويب مستقل) -->
     <!-- ========================================================= -->
-    <div
-      class="border border-surface-border rounded-2xl bg-surface-section overflow-hidden transition-all duration-200"
-    >
-      <button
-        type="button"
-        @click="toggleSection('units')"
-        class="w-full flex items-center justify-between p-4 text-right hover:bg-surface-ground/50 transition-colors"
+    <template v-if="activeTab === 'units'">
+      <div
+        class="p-5 bg-surface-header rounded-xl border border-surface-border shadow-xs space-y-4 transition-colors duration-200"
       >
-        <div class="flex items-center gap-3.5">
-          <div
-            class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-sky-400 flex items-center justify-center shrink-0"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-              />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-bold text-text-primary">وحدات تعبئة إضافية</h3>
-              <span
-                v-if="additionalUnitsList.length > 0"
-                class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-700 dark:bg-sky-500/20 dark:text-sky-300"
-              >
-                {{ additionalUnitsList.length }} وحدة مضافة
-              </span>
-            </div>
-            <p class="text-xs text-text-muted mt-0.5">
-              تحديد وحدات بيع وشراء أخرى (مثل: كرتونة، درزن) مع تحديد كم حبة تحتوي عليها وسعرها.
-            </p>
-          </div>
-        </div>
         <div
-          class="text-text-muted transition-transform duration-200"
-          :class="{ 'rotate-180': openSections.units }"
+          class="flex items-center justify-between gap-2 pb-2.5 border-b border-surface-border/70"
         >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-        </div>
-      </button>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-text-primary">وحدات التعبئة الإضافية</span>
+            <span
+              v-if="additionalUnitsList.length > 0"
+              class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-primary/15 text-primary"
+            >
+              {{ additionalUnitsList.length }}
+            </span>
+          </div>
 
-      <div v-show="openSections.units" class="p-4 pt-0 border-t border-surface-border/50 space-y-3">
-        <!-- زر الإضافة وتنبيه الوحدة الأساسية -->
-        <div class="flex items-center justify-between pt-3">
-          <span class="text-xs text-text-muted">
-            الوحدة الأساسية معرفة بالأعلى. يمكنك إضافة وحدات تعبئة فرعية هنا:
-          </span>
           <button
             type="button"
             @click="addUnitRow"
-            class="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-600 dark:bg-sky-500 hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-1.5 shrink-0"
+            class="px-3 py-1.5 text-xs font-bold text-white bg-primary rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
           >
             <span>+ إضافة وحدة تعبئة</span>
           </button>
         </div>
 
-        <!-- حالة عدم وجود وحدات إضافية -->
         <div
           v-if="additionalUnitsList.length === 0"
-          class="p-4 rounded-xl border border-dashed border-surface-border text-center text-xs text-text-muted bg-surface-ground/20"
+          class="p-5 rounded-lg border border-dashed border-surface-border text-center text-xs text-text-muted bg-surface-card/70"
         >
           لا توجد وحدات إضافية. يتم بيع وشراء الصنف بالوحدة الأساسية فقط.
         </div>
 
-        <!-- قائمة أسطر الوحدات الإضافية الانسيابية -->
-        <div v-else class="space-y-2.5">
+        <div v-else class="space-y-3.5">
           <div
-            v-for="item in additionalUnitsList"
+            v-for="(item, displayIdx) in additionalUnitsList"
             :key="item.index"
-            class="p-3.5 rounded-xl border border-surface-border bg-surface-ground/40 flex flex-col md:flex-row items-end md:items-center gap-3"
+            class="p-4 rounded-lg border border-surface-border bg-surface-card space-y-4"
           >
-            <!-- اختيار الوحدة -->
-            <div class="w-full md:w-1/3">
-              <AppDropdown
-                :id="`adv-unit-id-${item.index}`"
-                label="الوحدة الإضافية *"
-                :model-value="item.unit.unit_id"
-                :options="unitsList"
-                option-label="name"
-                option-value="id"
-                placeholder="اختر الوحدة (مثال: كرتونة)..."
-                @update:model-value="updateUnitRow(item.index, 'unit_id', $event)"
-              />
-            </div>
-
-            <!-- معامل التحويل (تحتوي على كذا من الوحدة الأساسية) -->
-            <div class="w-full md:w-1/3">
-              <AppInput
-                :id="`adv-unit-factor-${item.index}`"
-                type="number"
-                label="الكمية بالوحدة الأساسية *"
-                :model-value="item.unit.conversion_factor"
-                @update:model-value="updateUnitRow(item.index, 'conversion_factor', $event)"
-                placeholder="مثال: 12 أو 24"
-              />
-            </div>
-
-            <!-- سعر البيع للوحدة الإضافية -->
-            <div v-if="modelValue.can_be_sold ?? true" class="w-full md:w-1/3">
-              <AppInput
-                :id="`adv-unit-price-${item.index}`"
-                type="number"
-                label="سعر بيع هذه الوحدة"
-                :model-value="getUnitBasePrice(item.unit)"
-                @update:model-value="setUnitBasePrice(item.index, $event)"
-                placeholder="0.00"
-              />
-            </div>
-
-            <!-- زر حذف الوحدة الإضافية -->
-            <div class="pt-2 md:pt-5 shrink-0">
+            <div class="flex items-center justify-between pb-2 border-b border-surface-border/60">
+              <span class="text-xs font-bold text-primary">
+                وحدة إضافية #{{ displayIdx + 1 }}
+              </span>
               <button
                 type="button"
                 @click="removeUnitRow(item.index)"
-                class="p-2.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors border border-transparent hover:border-rose-200"
+                class="p-1 text-danger hover:bg-danger/10 rounded-md transition-colors cursor-pointer"
                 title="حذف هذه الوحدة"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -164,386 +63,633 @@
                 </svg>
               </button>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- ========================================================= -->
-    <!-- القسم الثاني: قوائم الأسعار المتقدمة وشرائح الكميات -->
-    <!-- ========================================================= -->
-    <div
-      v-if="modelValue.can_be_sold ?? true"
-      class="border border-surface-border rounded-2xl bg-surface-section overflow-hidden transition-all duration-200"
-    >
-      <button
-        type="button"
-        @click="toggleSection('prices')"
-        class="w-full flex items-center justify-between p-4 text-right hover:bg-surface-ground/50 transition-colors"
-      >
-        <div class="flex items-center gap-3.5">
-          <div
-            class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-              />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-bold text-text-primary">
-                قوائم الأسعار المتقدمة وشرائح الكميات
-              </h3>
-              <span
-                v-if="customPricesCount > 0"
-                class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
-              >
-                {{ customPricesCount }} قاعدة سعرية
-              </span>
-            </div>
-            <p class="text-xs text-text-muted mt-0.5">
-              تخصيص أسعار خاصة لعملاء الجملة والموزعين أو تحديد خصومات كميات الشراء.
-            </p>
-          </div>
-        </div>
-        <div
-          class="text-text-muted transition-transform duration-200"
-          :class="{ 'rotate-180': openSections.prices }"
-        >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-        </div>
-      </button>
-
-      <div
-        v-show="openSections.prices"
-        class="p-4 pt-0 border-t border-surface-border/50 space-y-4"
-      >
-        <div
-          v-for="(u, unitIdx) in modelValue.units"
-          :key="unitIdx"
-          class="p-4 mt-3 rounded-xl border border-surface-border bg-surface-ground/30 space-y-3"
-        >
-          <div class="flex justify-between items-center border-b border-surface-border pb-2.5">
-            <h4 class="font-bold text-xs text-text-primary flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              قوائم أسعار:
-              <span class="text-blue-600 dark:text-sky-400 font-bold">
-                {{ getUnitName(u.unit_id) || `وحدة رقم ${unitIdx + 1}` }}
-              </span>
-              <span v-if="u.is_base_unit" class="text-[11px] text-text-muted font-normal"
-                >(الوحدة الأساسية)</span
-              >
-            </h4>
-            <button
-              type="button"
-              @click="addPriceToUnit(unitIdx)"
-              class="text-xs font-bold text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1"
-            >
-              <span>+ إضافة قائمة سعر</span>
-            </button>
-          </div>
-
-          <div
-            v-if="!u.prices || u.prices.length === 0"
-            class="text-xs text-text-muted italic py-1"
-          >
-            لا توجد أسعار مخصصة إضافية لهذه الوحدة (يتم اعتماد السعر المباشر).
-          </div>
-
-          <div
-            v-for="(p, priceIdx) in u.prices"
-            :key="priceIdx"
-            class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end p-3 rounded-xl border border-surface-border bg-surface-section"
-          >
-            <div class="md:col-span-5">
+            <!-- 1. الوحدة الإضافية -->
+            <div>
               <AppDropdown
-                :id="`adv-u-${unitIdx}-price-list-${priceIdx}`"
-                label="قائمة السعر *"
-                :model-value="p.price_list_id"
-                :options="priceLists"
+                :id="`adv-unit-id-${item.index}`"
+                label="الوحدة الإضافية *"
+                :model-value="item.unit.unit_id"
+                :options="unitsList"
                 option-label="name"
                 option-value="id"
-                placeholder="اختر القائمة..."
-                @update:model-value="updateUnitPriceRow(unitIdx, priceIdx, 'price_list_id', $event)"
+                placeholder="اختر الوحدة (مثال: كرتونة، درزن)..."
+                @update:model-value="updateUnitRow(item.index, 'unit_id', $event)"
               />
             </div>
 
-            <div class="md:col-span-3">
+            <!-- 2. معامل التحويل -->
+            <div>
               <AppInput
-                :id="`adv-u-${unitIdx}-min-qty-${priceIdx}`"
+                :id="`adv-unit-factor-${item.index}`"
                 type="number"
-                label="الحد الأدنى للكمية *"
-                :model-value="p.min_quantity"
-                @update:model-value="updateUnitPriceRow(unitIdx, priceIdx, 'min_quantity', $event)"
-                placeholder="1.0000"
+                label="الكمية بالوحدة الأساسية (معامل التحويل) *"
+                :model-value="item.unit.conversion_factor"
+                @update:model-value="updateUnitRow(item.index, 'conversion_factor', $event)"
+                placeholder="مثال: 12 أو 24"
               />
             </div>
 
-            <div class="md:col-span-3">
-              <AppInput
-                :id="`adv-u-${unitIdx}-price-${priceIdx}`"
-                type="number"
-                label="سعر البيع *"
-                :model-value="p.price"
-                @update:model-value="updateUnitPriceRow(unitIdx, priceIdx, 'price', $event)"
-                placeholder="0.0000"
-              />
-            </div>
-
-            <div class="md:col-span-1 text-left">
-              <button
-                type="button"
-                @click="removeUnitPriceRow(unitIdx, priceIdx)"
-                class="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors"
-                title="حذف السعر"
+            <!-- 3. سعر بيع هذه الوحدة باستخدام مكون العملة -->
+            <div v-if="modelValue.can_be_sold ?? true">
+              <AppCurrencyInput
+                :id="`adv-unit-price-${item.index}`"
+                label="سعر بيع هذه الوحدة"
+                :model-value="getUnitBasePrice(item.unit)"
+                @update:model-value="setUnitBasePrice(item.index, $event)"
+                placeholder="0"
               >
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                  />
-                </svg>
-              </button>
+                <template v-if="getUnitBasePrice(item.unit) > 0" #label-append>
+                  <span
+                    class="text-[11px] font-bold px-2 py-0.5 rounded-full border font-mono"
+                    :class="
+                      getUnitMarginSummary(item.unit).margin >= 0
+                        ? 'bg-success/10 text-success border-success/30'
+                        : 'bg-danger/10 text-danger border-danger/30'
+                    "
+                  >
+                    الربح: {{ getUnitMarginSummary(item.unit).profit > 0 ? '+' : ''
+                    }}{{ getUnitMarginSummary(item.unit).profit }} ({{
+                      getUnitMarginSummary(item.unit).margin
+                    }}%)
+                  </span>
+                </template>
+              </AppCurrencyInput>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </template>
 
     <!-- ========================================================= -->
-    <!-- القسم الثالث: حد الأمان وقواعد إعادة الطلب بالمستودعات -->
+    <!-- التاب 3: قوائم الأسعار المتقدمة وشرائح الكميات (جدول أفقي) -->
     <!-- ========================================================= -->
-    <div
-      v-if="modelValue.type !== 'service'"
-      class="border border-surface-border rounded-2xl bg-surface-section overflow-hidden transition-all duration-200"
-    >
-      <button
-        type="button"
-        @click="toggleSection('reorder')"
-        class="w-full flex items-center justify-between p-4 text-right hover:bg-surface-ground/50 transition-colors"
+    <template v-else-if="activeTab === 'prices'">
+      <div
+        v-if="!(modelValue.can_be_sold ?? true)"
+        class="p-6 rounded-xl border border-dashed border-surface-border text-center text-xs text-text-muted bg-surface-header"
       >
-        <div class="flex items-center gap-3.5">
-          <div
-            class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0"
+        هذا الصنف محدد حالياً كـ (غير متاح للبيع). فعّل خيار "للبيع" في الأعلى لإدارة قوائم الأسعار.
+      </div>
+
+      <div
+        v-else
+        class="bg-surface-header rounded-xl border border-surface-border shadow-xs overflow-hidden flex flex-col justify-between transition-colors duration-200"
+      >
+        <div class="overflow-x-auto min-h-[190px] flex flex-col justify-between">
+          <table class="w-full border-collapse text-right text-xs">
+            <thead
+              class="bg-surface-section border-b border-surface-border select-none h-10 text-text-secondary"
+            >
+              <tr>
+                <th class="px-2.5 py-2 w-12 text-center font-mono font-bold">#</th>
+                <th class="px-2.5 py-2 min-w-[165px] text-right font-bold text-text-primary">
+                  الوحدة *
+                </th>
+                <th class="px-2.5 py-2 min-w-[190px] text-right font-bold text-text-primary">
+                  قائمة السعر *
+                </th>
+                <th class="px-2.5 py-2 min-w-[130px] w-36 text-center font-bold">
+                  الحد الأدنى للكمية *
+                </th>
+                <th class="px-2.5 py-2 min-w-[155px] w-44 text-center font-bold text-primary">
+                  سعر البيع *
+                </th>
+                <th class="px-2.5 py-2 min-w-[180px] w-48 text-center font-bold">
+                  الربح / الهامش المستهدف (%)
+                </th>
+                <th class="px-2.5 py-2 w-14 text-center font-bold">إجراء</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-surface-border/70">
+              <tr
+                v-for="(entry, rowIdx) in flattenedPrices"
+                :key="`${entry.unitIdx}-${entry.priceIdx}`"
+                class="bg-surface-card/60 hover:bg-surface-card transition-colors duration-150 h-12"
+              >
+                <!-- 1. التسلسل -->
+                <td class="px-2.5 py-1.5 text-center font-mono align-middle">
+                  <span
+                    class="w-5 h-5 mx-auto rounded-md flex items-center justify-center font-bold text-[11px] bg-primary/15 text-primary"
+                  >
+                    {{ rowIdx + 1 }}
+                  </span>
+                </td>
+
+                <!-- 2. وحدة الصنف -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <div class="relative inline-flex items-center w-full h-9">
+                    <select
+                      :id="`adv-price-unit-${rowIdx}`"
+                      :value="entry.unitIdx"
+                      @change="
+                        movePriceRowUnit(entry.unitIdx, entry.priceIdx, Number($event.target.value))
+                      "
+                      class="w-full h-9 pr-2.5 pl-6 bg-surface-section dark:bg-surface-ground/85 border border-surface-border focus:border-primary rounded-lg text-text-primary text-xs font-bold outline-none appearance-none cursor-pointer transition-colors"
+                    >
+                      <option
+                        v-for="(u, uIdx) in modelValue.units"
+                        :key="uIdx"
+                        :value="uIdx"
+                        class="bg-surface-section text-text-primary font-bold"
+                      >
+                        {{ getUnitName(u.unit_id) || `وحدة #${uIdx + 1}` }}
+                        {{ u.is_base_unit ? '(الأساسية)' : '' }}
+                      </option>
+                    </select>
+                    <span
+                      class="absolute left-2 inset-y-0 flex items-center text-text-muted pointer-events-none text-[8px]"
+                    >
+                      ▼
+                    </span>
+                  </div>
+                </td>
+
+                <!-- 3. قائمة السعر -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <div class="relative inline-flex items-center w-full h-9">
+                    <select
+                      :id="`adv-price-list-${rowIdx}`"
+                      :value="entry.priceRow.price_list_id ?? ''"
+                      @change="
+                        updateUnitPriceRow(
+                          entry.unitIdx,
+                          entry.priceIdx,
+                          'price_list_id',
+                          $event.target.value ? Number($event.target.value) : null,
+                        )
+                      "
+                      :class="[
+                        'w-full h-9 pr-2.5 pl-6 bg-surface-section dark:bg-surface-ground/85 border rounded-lg text-text-primary text-xs font-bold outline-none appearance-none cursor-pointer transition-colors',
+                        !entry.priceRow.price_list_id
+                          ? 'border-warning/70 focus:border-primary'
+                          : 'border-surface-border focus:border-primary',
+                      ]"
+                    >
+                      <option value="" class="bg-surface-section text-text-muted">
+                        اختر القائمة...
+                      </option>
+                      <option
+                        v-for="pl in priceLists"
+                        :key="pl.id"
+                        :value="pl.id"
+                        class="bg-surface-section text-text-primary font-bold"
+                      >
+                        {{ pl.name }}
+                      </option>
+                    </select>
+                    <span
+                      class="absolute left-2 inset-y-0 flex items-center text-text-muted pointer-events-none text-[8px]"
+                    >
+                      ▼
+                    </span>
+                  </div>
+                </td>
+
+                <!-- 4. الحد الأدنى للكمية -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <input
+                    :id="`adv-price-min-qty-${rowIdx}`"
+                    type="number"
+                    step="any"
+                    min="0"
+                    :value="entry.priceRow.min_quantity"
+                    @input="
+                      updateUnitPriceRow(
+                        entry.unitIdx,
+                        entry.priceIdx,
+                        'min_quantity',
+                        $event.target.value === '' ? 0 : Number($event.target.value),
+                      )
+                    "
+                    placeholder="1"
+                    class="w-full h-9 px-2 text-center font-mono font-bold text-xs bg-surface-section dark:bg-surface-ground/85 border border-surface-border focus:border-primary rounded-lg text-text-primary outline-none transition-colors"
+                  />
+                </td>
+
+                <!-- 5. سعر البيع باستخدام مكون العملة -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <AppCurrencyInput
+                    :id="`adv-price-val-${rowIdx}`"
+                    :model-value="entry.priceRow.price"
+                    @update:model-value="
+                      handleRowSalePriceChange(entry.unitIdx, entry.priceIdx, $event)
+                    "
+                    placeholder="0"
+                    input-class="h-9 py-1.5 text-xs border-primary/40"
+                  />
+                </td>
+
+                <!-- 6. الربح والهامش المستهدف القابل للتعديل -->
+                <td class="px-2.5 py-1.5 text-center align-middle">
+                  <div class="inline-flex items-center justify-center gap-1.5">
+                    <span
+                      v-if="Number(entry.priceRow.price) > 0"
+                      class="inline-flex items-center justify-center px-2 py-1 rounded-lg border font-mono text-[11px] font-bold whitespace-nowrap select-none"
+                      :class="
+                        getPriceRowMargin(entry.unit, entry.priceRow).margin >= 0
+                          ? 'bg-success/10 text-success border-success/30'
+                          : 'bg-danger/10 text-danger border-danger/30'
+                      "
+                      title="صافي الربح الفعلي بعد التقريب"
+                    >
+                      {{ getPriceRowMargin(entry.unit, entry.priceRow).profit > 0 ? '+' : ''
+                      }}{{ getPriceRowMargin(entry.unit, entry.priceRow).profit }}
+                    </span>
+
+                    <div
+                      class="relative inline-flex items-center w-20 h-8 bg-surface-section dark:bg-surface-ground/85 border border-surface-border focus-within:border-primary rounded-lg overflow-hidden"
+                      title="نسبة هامش الربح المستهدفة (%) لهذا السطر"
+                    >
+                      <input
+                        :id="`adv-price-margin-${rowIdx}`"
+                        type="number"
+                        step="any"
+                        max="99.99"
+                        :value="getRowDisplayedMargin(entry.unit, entry.priceRow)"
+                        @change="
+                          handleRowTargetMarginChange(
+                            entry.unitIdx,
+                            entry.priceIdx,
+                            $event.target.value,
+                          )
+                        "
+                        @keydown.enter.prevent="
+                          handleRowTargetMarginChange(
+                            entry.unitIdx,
+                            entry.priceIdx,
+                            $event.target.value,
+                          )
+                        "
+                        placeholder="0"
+                        class="w-full h-full pr-1.5 pl-4 text-center font-mono font-bold text-[11px] bg-transparent text-text-primary outline-none"
+                      />
+                      <span
+                        class="absolute left-1 text-[10px] font-mono font-bold text-text-muted pointer-events-none"
+                      >
+                        %
+                      </span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- 7. حذف السطر -->
+                <td class="px-2.5 py-1.5 text-center align-middle">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    @click="removeUnitPriceRow(entry.unitIdx, entry.priceIdx)"
+                    class="p-1.5 text-text-muted hover:text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
+                    title="حذف القاعدة السعرية"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+
+              <!-- حالة عدم وجود أسعار -->
+              <tr v-if="flattenedPrices.length === 0">
+                <td colspan="7" class="py-10 text-center text-xs text-text-muted">
+                  لا توجد قواعد سعرية مسجلة حالياً. اضغط على الزر أدناه لإضافة قائمة سعر.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- شريط الإجراءات السفلي للجدول -->
+        <div
+          class="px-3.5 py-2 bg-surface-section/80 border-t border-surface-border flex flex-wrap items-center justify-between gap-2"
+        >
+          <button
+            type="button"
+            @click="addPriceRow"
+            class="h-8 px-3 bg-surface-card hover:bg-primary hover:text-white text-primary border border-primary/45 hover:border-primary text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                stroke-width="2.2"
+                d="M12 4v16m8-8H4"
               />
             </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-bold text-text-primary">
-                حد الأمان وإعادة الطلب بالمستودعات
-              </h3>
-              <span
-                v-if="reorderRulesCount > 0"
-                class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
-              >
-                {{ reorderRulesCount }} مستودع محدد
-              </span>
-            </div>
-            <p class="text-xs text-text-muted mt-0.5">
-              تنبيهات تلقائية لنواقص المخزون وتحديد الحد الأدنى والكمية الموصى بها لكل مستودع.
-            </p>
-          </div>
-        </div>
-        <div
-          class="text-text-muted transition-transform duration-200"
-          :class="{ 'rotate-180': openSections.reorder }"
-        >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-        </div>
-      </button>
+            <span>إضافة قاعدة سعرية جديدة</span>
+          </button>
 
+          <div class="flex items-center gap-3 text-xs text-text-secondary">
+            <span v-if="priceLists.length === 0" class="text-[11px] text-warning font-semibold">
+              تنبيه: لا توجد قوائم أسعار نشطة في النظام حالياً.
+            </span>
+            <span
+              class="px-2.5 py-0.5 rounded-lg bg-surface-card border border-surface-border font-mono"
+            >
+              القواعد السعرية:
+              <strong class="text-primary font-bold mr-1">{{ customPricesCount }}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- التاب 4: مكونات التجميع (BOM) بالعرض ولوحة المفاتيح -->
+    <!-- ========================================================= -->
+    <template v-else-if="activeTab === 'bom' && modelValue.type === 'composite'">
+      <BomItemsTable
+        :model-value="modelValue.bom_items || []"
+        :current-product-id="currentProductId"
+        :has-multiple-boms="Boolean(modelValue.has_multiple_boms)"
+        @update:model-value="updateField('bom_items', $event)"
+        @apply-cost="updateField('cost_price', $event)"
+      />
+    </template>
+
+    <!-- ========================================================= -->
+    <!-- التاب 5: حد الأمان والمستودعات (جدول أفقي) -->
+    <!-- ========================================================= -->
+    <template v-else-if="activeTab === 'reorder' && modelValue.type !== 'service'">
       <div
-        v-show="openSections.reorder"
-        class="p-4 pt-0 border-t border-surface-border/50 space-y-4"
+        class="bg-surface-header rounded-xl border border-surface-border shadow-xs overflow-hidden flex flex-col justify-between transition-colors duration-200"
       >
-        <div class="flex justify-between items-center pt-3">
-          <p class="text-xs text-text-muted">
-            حدد قواعد الأمان (الحد الأدنى والأقصى) ليقوم النظام بتنبيه إدارة المشتريات:
-          </p>
+        <div class="overflow-x-auto min-h-[190px] flex flex-col justify-between">
+          <table class="w-full border-collapse text-right text-xs">
+            <thead
+              class="bg-surface-section border-b border-surface-border select-none h-10 text-text-secondary"
+            >
+              <tr>
+                <th class="px-2.5 py-2 w-12 text-center font-mono font-bold">#</th>
+                <th class="px-2.5 py-2 min-w-[210px] text-right font-bold text-text-primary">
+                  المستودع *
+                </th>
+                <th class="px-2.5 py-2 min-w-[130px] w-36 text-center font-bold">
+                  حد الأمان (Min) *
+                </th>
+                <th class="px-2.5 py-2 min-w-[130px] w-36 text-center font-bold">
+                  الحد الأقصى (Max) *
+                </th>
+                <th class="px-2.5 py-2 min-w-[140px] w-40 text-center font-bold text-primary">
+                  كمية إعادة الطلب *
+                </th>
+                <th class="px-2.5 py-2 w-20 text-center font-bold">نشط</th>
+                <th class="px-2.5 py-2 w-14 text-center font-bold">إجراء</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y divide-surface-border/70">
+              <tr
+                v-for="(r, ruleIdx) in modelValue.reorder_rules || []"
+                :key="ruleIdx"
+                class="bg-surface-card/60 hover:bg-surface-card transition-colors duration-150 h-12"
+              >
+                <!-- 1. التسلسل -->
+                <td class="px-2.5 py-1.5 text-center font-mono align-middle">
+                  <span
+                    class="w-5 h-5 mx-auto rounded-md flex items-center justify-center font-bold text-[11px] bg-success/15 text-success"
+                  >
+                    {{ ruleIdx + 1 }}
+                  </span>
+                </td>
+
+                <!-- 2. المستودع -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <div class="relative inline-flex items-center w-full h-9">
+                    <select
+                      :id="`adv-reorder-wh-${ruleIdx}`"
+                      :value="r.warehouse_id ?? ''"
+                      @change="
+                        updateReorderRule(
+                          ruleIdx,
+                          'warehouse_id',
+                          $event.target.value ? Number($event.target.value) : null,
+                        )
+                      "
+                      :class="[
+                        'w-full h-9 pr-2.5 pl-6 bg-surface-section dark:bg-surface-ground/85 border rounded-lg text-text-primary text-xs font-bold outline-none appearance-none cursor-pointer transition-colors',
+                        !r.warehouse_id
+                          ? 'border-warning/70 focus:border-primary'
+                          : 'border-surface-border focus:border-primary',
+                      ]"
+                    >
+                      <option value="" class="bg-surface-section text-text-muted">
+                        اختر المستودع...
+                      </option>
+                      <option
+                        v-for="wh in warehouses"
+                        :key="wh.id"
+                        :value="wh.id"
+                        :disabled="isWarehouseSelectedElsewhere(wh.id, ruleIdx)"
+                        class="bg-surface-section text-text-primary font-bold"
+                      >
+                        {{ wh.name }}
+                      </option>
+                    </select>
+                    <span
+                      class="absolute left-2 inset-y-0 flex items-center text-text-muted pointer-events-none text-[8px]"
+                    >
+                      ▼
+                    </span>
+                  </div>
+                </td>
+
+                <!-- 3. حد الأمان (Min) -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <input
+                    :id="`adv-reorder-min-${ruleIdx}`"
+                    type="number"
+                    step="any"
+                    min="0"
+                    :value="r.min_quantity"
+                    @input="
+                      updateReorderRule(
+                        ruleIdx,
+                        'min_quantity',
+                        $event.target.value === '' ? 0 : Number($event.target.value),
+                      )
+                    "
+                    placeholder="0"
+                    class="w-full h-9 px-2 text-center font-mono font-bold text-xs bg-surface-section dark:bg-surface-ground/85 border border-surface-border focus:border-primary rounded-lg text-text-primary outline-none transition-colors"
+                  />
+                </td>
+
+                <!-- 4. الحد الأقصى (Max) -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <input
+                    :id="`adv-reorder-max-${ruleIdx}`"
+                    type="number"
+                    step="any"
+                    min="0"
+                    :value="r.max_quantity"
+                    @input="
+                      updateReorderRule(
+                        ruleIdx,
+                        'max_quantity',
+                        $event.target.value === '' ? 0 : Number($event.target.value),
+                      )
+                    "
+                    placeholder="0"
+                    :title="
+                      Number(r.max_quantity) < Number(r.min_quantity)
+                        ? 'الحد الأقصى يجب أن يكون أكبر من أو يساوي حد الأمان'
+                        : ''
+                    "
+                    :class="[
+                      'w-full h-9 px-2 text-center font-mono font-bold text-xs rounded-lg outline-none transition-colors',
+                      Number(r.max_quantity) < Number(r.min_quantity)
+                        ? 'bg-danger/10 border border-danger text-danger'
+                        : 'bg-surface-section dark:bg-surface-ground/85 border border-surface-border focus:border-primary text-text-primary',
+                    ]"
+                  />
+                </td>
+
+                <!-- 5. كمية إعادة الطلب -->
+                <td class="px-2.5 py-1.5 align-middle">
+                  <input
+                    :id="`adv-reorder-qty-${ruleIdx}`"
+                    type="number"
+                    step="any"
+                    min="0"
+                    :value="r.reorder_quantity"
+                    @input="
+                      updateReorderRule(
+                        ruleIdx,
+                        'reorder_quantity',
+                        $event.target.value === '' ? 0 : Number($event.target.value),
+                      )
+                    "
+                    placeholder="0"
+                    class="w-full h-9 px-2 text-center font-mono font-bold text-xs bg-surface-section dark:bg-surface-ground/85 border border-primary/40 focus:border-primary rounded-lg text-text-primary outline-none transition-colors"
+                  />
+                </td>
+
+                <!-- 6. حالة التفعيل -->
+                <td class="px-2.5 py-1.5 text-center align-middle">
+                  <input
+                    :id="`adv-reorder-active-${ruleIdx}`"
+                    type="checkbox"
+                    :checked="r.is_active ?? true"
+                    @change="updateReorderRule(ruleIdx, 'is_active', $event.target.checked)"
+                    class="w-4 h-4 accent-primary rounded border-surface-border focus:ring-primary cursor-pointer"
+                  />
+                </td>
+
+                <!-- 7. حذف القاعدة -->
+                <td class="px-2.5 py-1.5 text-center align-middle">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    @click="removeReorderRule(ruleIdx)"
+                    class="p-1.5 text-text-muted hover:text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
+                    title="حذف قاعدة المستودع"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
+                    </svg>
+                  </button>
+                </td>
+              </tr>
+
+              <!-- حالة عدم وجود قواعد -->
+              <tr v-if="!modelValue.reorder_rules || modelValue.reorder_rules.length === 0">
+                <td colspan="7" class="py-10 text-center text-xs text-text-muted">
+                  لا توجد قواعد حد أمان وإعادة طلب معرفة لهذا الصنف. اضغط على الزر أدناه لإضافة
+                  مستودع.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- شريط الإجراءات السفلي للجدول -->
+        <div
+          class="px-3.5 py-2 bg-surface-section/80 border-t border-surface-border flex flex-wrap items-center justify-between gap-2"
+        >
           <button
             type="button"
             @click="addReorderRule"
-            class="px-3 py-1.5 text-xs font-bold text-white bg-blue-600 dark:bg-sky-500 hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-1 shrink-0"
+            :disabled="warehouses.length > 0 && reorderRulesCount >= warehouses.length"
+            class="h-8 px-3 bg-surface-card hover:bg-primary hover:text-white text-primary border border-primary/45 hover:border-primary text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
-            <span>+ إضافة مستودع</span>
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.2"
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            <span>إضافة مستودع جديد</span>
           </button>
+
+          <div class="flex items-center gap-3 text-xs text-text-secondary">
+            <span class="hidden sm:inline text-[11px] text-text-muted">
+              تلميح: يجب أن يكون الحد الأقصى (Max) أكبر من أو يساوي حد الأمان (Min)
+            </span>
+            <span
+              class="px-2.5 py-0.5 rounded-lg bg-surface-card border border-surface-border font-mono"
+            >
+              المستودعات:
+              <strong class="text-success font-bold mr-1">{{ reorderRulesCount }}</strong>
+            </span>
+          </div>
         </div>
+      </div>
+    </template>
 
-        <div
-          v-if="!modelValue.reorder_rules || modelValue.reorder_rules.length === 0"
-          class="text-center py-6 text-text-muted border border-dashed border-surface-border rounded-xl text-xs"
-        >
-          لا توجد قواعد إعادة طلب معرفة لهذا الصنف حتى الآن.
-        </div>
-
-        <div
-          v-for="(r, ruleIdx) in modelValue.reorder_rules"
-          :key="ruleIdx"
-          class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end p-4 rounded-xl border border-surface-border bg-surface-ground/30"
-        >
-          <div class="md:col-span-4">
-            <AppDropdown
-              :id="`adv-reorder-wh-${ruleIdx}`"
-              label="المستودع *"
-              :model-value="r.warehouse_id"
-              :options="warehouses"
-              option-label="name"
-              option-value="id"
-              placeholder="اختر المستودع..."
-              @update:model-value="updateReorderRule(ruleIdx, 'warehouse_id', $event)"
-            />
-          </div>
-
-          <div class="md:col-span-2">
-            <AppInput
-              :id="`adv-reorder-min-${ruleIdx}`"
-              type="number"
-              label="حد الأمان (Min) *"
-              :model-value="r.min_quantity"
-              @update:model-value="updateReorderRule(ruleIdx, 'min_quantity', $event)"
-              placeholder="0.0000"
-            />
-          </div>
-
-          <div class="md:col-span-2">
-            <AppInput
-              :id="`adv-reorder-max-${ruleIdx}`"
-              type="number"
-              label="الحد الأقصى (Max) *"
-              :model-value="r.max_quantity"
-              @update:model-value="updateReorderRule(ruleIdx, 'max_quantity', $event)"
-              placeholder="0.0000"
-            />
-          </div>
-
-          <div class="md:col-span-3">
-            <AppInput
-              :id="`adv-reorder-qty-${ruleIdx}`"
-              type="number"
-              label="كمية إعادة الطلب *"
-              :model-value="r.reorder_quantity"
-              @update:model-value="updateReorderRule(ruleIdx, 'reorder_quantity', $event)"
-              placeholder="0.0000"
-            />
-          </div>
-
-          <div class="md:col-span-1 text-left">
+    <!-- ========================================================= -->
+    <!-- التاب 6: السياسات المالية والتتبع (ترتيب عمودي حقل تحت حقل) -->
+    <!-- ========================================================= -->
+    <template v-else-if="activeTab === 'policies'">
+      <div
+        class="p-5 bg-surface-header rounded-xl border border-surface-border shadow-xs space-y-4 transition-colors duration-200"
+      >
+        <!-- 1. كود الصنف (SKU) -->
+        <div>
+          <div class="flex items-end gap-2">
+            <div class="flex-1">
+              <AppInput
+                id="product-sku"
+                type="text"
+                label="كود الصنف (SKU)"
+                :model-value="modelValue.sku"
+                @update:model-value="updateField('sku', $event)"
+                placeholder="مثال: PRD-1002"
+              />
+            </div>
             <button
               type="button"
-              @click="removeReorderRule(ruleIdx)"
-              class="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors"
-              title="حذف القاعدة"
+              @click="generateSku"
+              class="px-3 h-[42px] text-xs font-bold text-primary bg-surface-section dark:bg-surface-card hover:border-primary/70 border border-surface-border rounded-lg transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+              title="توليد كود تلقائي"
             >
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   stroke-width="2"
-                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
+              <span>توليد تلقائي</span>
             </button>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- ========================================================= -->
-    <!-- القسم الرابع: السياسات المخزنية والتقييم المالي -->
-    <!-- ========================================================= -->
-    <div
-      v-if="modelValue.type !== 'service'"
-      class="border border-surface-border rounded-2xl bg-surface-section overflow-hidden transition-all duration-200"
-    >
-      <button
-        type="button"
-        @click="toggleSection('policies')"
-        class="w-full flex items-center justify-between p-4 text-right hover:bg-surface-ground/50 transition-colors"
-      >
-        <div class="flex items-center gap-3.5">
-          <div
-            class="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-              />
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-bold text-text-primary">السياسات المخزنية والتقييم المالي</h3>
-              <span
-                v-if="hasCustomPolicies"
-                class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300"
-              >
-                مُخصّص
-              </span>
-            </div>
-            <p class="text-xs text-text-muted mt-0.5">
-              طريقة التقييم المالي (AVCO, FIFO)، تتبع الدفعات وتواريخ الصلاحية، وأرقام القطع
-              البديلة.
-            </p>
-          </div>
-        </div>
-        <div
-          class="text-text-muted transition-transform duration-200"
-          :class="{ 'rotate-180': openSections.policies }"
-        >
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-        </div>
-      </button>
-
-      <div
-        v-show="openSections.policies"
-        class="p-4 pt-0 border-t border-surface-border/50 space-y-4"
-      >
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-3">
+        <template v-if="modelValue.type !== 'service'">
+          <!-- 2. طريقة التقييم المالي -->
           <div>
             <AppDropdown
               id="adv-product-valuation"
@@ -558,20 +704,34 @@
             />
           </div>
 
-          <div>
+          <!-- 3. طريقة التتبع المخزني -->
+          <div class="space-y-2">
             <AppDropdown
               id="adv-product-tracking"
               label="طريقة التتبع المخزني *"
               :model-value="modelValue.tracking_type"
               :options="[
-                { id: 'none', name: 'بدون تتبع' },
-                { id: 'by_batch', name: 'بالدفعة / التشغيلة (Batch)' },
-                { id: 'by_serial', name: 'بالرقم التسلسلي (Serial)' },
+                { id: 'none', name: 'بدون تتبع (رصيد إجمالي عادي)' },
+                { id: 'by_batch', name: 'بالدفعة وتاريخ الصلاحية (Batch/Lot)' },
+                { id: 'by_serial', name: 'بالرقم التسلسلي العددي (Serial)' },
+                { id: 'by_weight_serial', name: 'بالسيريال الوزني (أسطوانات / أوزان ميزان)' },
               ]"
               @update:model-value="updateField('tracking_type', $event)"
             />
+
+            <div
+              v-if="modelValue.tracking_type === 'by_weight_serial'"
+              class="p-3 rounded-lg bg-surface-card border border-info/40 text-text-primary text-xs leading-relaxed"
+            >
+              <span class="font-bold text-info block mb-0.5">
+                نظام التتبع بالسيريال الوزني وقراءات الميزان:
+              </span>
+              يتم قيد حركات المخزون والمحاسبة بصافي الوزن الفعلي، مع ربط كل أسطوانة برقم سيريال
+              مستقل وأوزان ميزان (فارغ وقائم).
+            </div>
           </div>
 
+          <!-- 4. سياسة الخصم من المخزون -->
           <div>
             <AppDropdown
               id="adv-product-policy"
@@ -585,8 +745,9 @@
               @update:model-value="updateField('inventory_policy', $event)"
             />
           </div>
-        </div>
+        </template>
 
+        <!-- 5. الأسماء البديلة -->
         <div>
           <AppInput
             id="adv-product-aliases"
@@ -594,40 +755,52 @@
             label="الأسماء البديلة / أرقام القطع التجارية (Aliases)"
             :model-value="modelValue.aliases"
             @update:model-value="updateField('aliases', $event)"
-            placeholder="أرقام القطع لدى الموردين، الاسم الشائع، أو رموز بديلة لتسريع البحث في الفواتير..."
+            placeholder="أرقام القطع لدى الموردين، الاسم الشائع، أو رموز بديلة لتسريع البحث..."
           />
         </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import AppCurrencyInput from '@/components/ui/AppCurrencyInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
+import BomItemsTable from './BomItemsTable.vue'
+import {
+  calculateMargin,
+  calculateRawSalePrice,
+  applyPriceRounding,
+} from '@/modules/inventory/views/products/composables/useProductPricing'
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
+  activeTab: { type: String, required: true },
   unitsList: { type: Array, default: () => [] },
   priceLists: { type: Array, default: () => [] },
   warehouses: { type: Array, default: () => [] },
+  currentProductId: { type: [Number, String], default: null },
+  isMarginLocked: { type: Boolean, default: false },
+  roundingStep: { type: Number, default: 0 },
+  roundingMode: { type: String, default: 'ceil' },
 })
 
 const emit = defineEmits(['update:modelValue'])
 
-const openSections = ref({
-  units: false,
-  prices: false,
-  reorder: false,
-  policies: false,
-})
-
-const toggleSection = (sectionKey) => {
-  openSections.value[sectionKey] = !openSections.value[sectionKey]
+const toNumericPrice = (value) => {
+  if (value === null || value === undefined || value === '') return 0
+  const num = Number(value)
+  return Number.isFinite(num) ? num : 0
 }
 
-// استخراج الوحدات الإضافية فقط (مع الاحتفاظ بالمؤشر الحقيقي index في مصفوفة units)
+const getUnitCost = (unit) => {
+  const baseCost = Number(props.modelValue.cost_price) || 0
+  const factor = Number(unit?.conversion_factor) > 0 ? Number(unit.conversion_factor) : 1
+  return baseCost * factor
+}
+
 const additionalUnitsList = computed(() => {
   if (!props.modelValue.units) return []
   return props.modelValue.units
@@ -635,30 +808,22 @@ const additionalUnitsList = computed(() => {
     .filter((item) => !item.unit.is_base_unit)
 })
 
-const customPricesCount = computed(() => {
-  if (!props.modelValue.units) return 0
-  return props.modelValue.units.reduce((acc, u) => acc + (u.prices?.length || 0), 0)
+const flattenedPrices = computed(() => {
+  if (!Array.isArray(props.modelValue.units)) return []
+  const list = []
+  props.modelValue.units.forEach((unit, unitIdx) => {
+    const prices = Array.isArray(unit.prices) ? unit.prices : []
+    prices.forEach((priceRow, priceIdx) => {
+      list.push({ unitIdx, priceIdx, unit, priceRow })
+    })
+  })
+  return list
 })
+
+const customPricesCount = computed(() => flattenedPrices.value.length)
 
 const reorderRulesCount = computed(() => {
   return props.modelValue.reorder_rules?.length || 0
-})
-
-const hasCustomPolicies = computed(() => {
-  return (
-    props.modelValue.valuation_method !== 'avco' ||
-    props.modelValue.tracking_type !== 'none' ||
-    props.modelValue.inventory_policy !== 'direct_deduction' ||
-    Boolean(props.modelValue.aliases?.trim())
-  )
-})
-
-// الفحص التلقائي لفتح الأقسام في شاشة التعديل
-onMounted(() => {
-  if (additionalUnitsList.value.length > 0) openSections.value.units = true
-  if (customPricesCount.value > 0) openSections.value.prices = true
-  if (reorderRulesCount.value > 0) openSections.value.reorder = true
-  if (hasCustomPolicies.value) openSections.value.policies = true
 })
 
 const updateField = (field, value) => {
@@ -668,10 +833,57 @@ const updateField = (field, value) => {
   })
 }
 
+const generateSku = () => {
+  const prefixMap = {
+    storable: 'PRD',
+    composite: 'CMP',
+    raw_material: 'RAW',
+    service: 'SRV',
+  }
+  const prefix = prefixMap[props.modelValue.type] || 'PRD'
+  const randomSuffix = Math.floor(100000 + Math.random() * 900000)
+  updateField('sku', `${prefix}-${randomSuffix}`)
+}
+
 const getUnitName = (unitId) => {
   if (!unitId) return ''
-  const found = props.unitsList.find((u) => u.id === Number(unitId))
+  const found = props.unitsList.find((u) => Number(u.id) === Number(unitId))
   return found ? found.name : ''
+}
+
+const getPriceRowMargin = (unit, priceRow) => {
+  const sale = Number(priceRow?.price) || 0
+  const unitCost = getUnitCost(unit)
+  const profit = Number((sale - unitCost).toFixed(2))
+  const margin = sale > 0 ? Number((((sale - unitCost) / sale) * 100).toFixed(1)) : 0
+  return { profit, margin }
+}
+
+const getUnitMarginSummary = (unit) => {
+  const firstPriceRow = unit?.prices?.[0] || { price: 0 }
+  return getPriceRowMargin(unit, firstPriceRow)
+}
+
+const getRowDisplayedMargin = (unit, priceRow) => {
+  if (
+    priceRow?.profit_margin !== null &&
+    priceRow?.profit_margin !== undefined &&
+    priceRow?.profit_margin !== ''
+  ) {
+    const val = Number(priceRow.profit_margin)
+    if (Number.isFinite(val)) {
+      return Number(val.toFixed(2))
+    }
+  }
+
+  const sale = Number(priceRow?.price) || 0
+  const unitCost = getUnitCost(unit)
+  if (sale > 0 && unitCost > 0) {
+    const derived = calculateMargin(unitCost, sale)
+    return derived !== null ? Number(derived.toFixed(2)) : ''
+  }
+
+  return ''
 }
 
 const getUnitBasePrice = (unit) => {
@@ -680,33 +892,40 @@ const getUnitBasePrice = (unit) => {
 }
 
 const setUnitBasePrice = (unitIdx, priceValue) => {
+  const numericPrice = toNumericPrice(priceValue)
   const updatedUnits = [...props.modelValue.units]
-  const currentPrices = [...(updatedUnits[unitIdx].prices || [])]
+  const targetUnit = updatedUnits[unitIdx]
+  const unitCost = getUnitCost(targetUnit)
+  const calculatedMargin =
+    numericPrice > 0 && unitCost > 0 ? calculateMargin(unitCost, numericPrice) : null
+
+  const currentPrices = [...(targetUnit.prices || [])]
   const defaultPriceListId = props.priceLists[0]?.id || null
 
   if (currentPrices.length === 0) {
     currentPrices.push({
       price_list_id: defaultPriceListId,
-      price: Number(priceValue) || 0,
+      price: numericPrice,
+      profit_margin: calculatedMargin,
       min_quantity: 1,
     })
   } else {
     currentPrices[0] = {
       ...currentPrices[0],
       price_list_id: currentPrices[0].price_list_id || defaultPriceListId,
-      price: Number(priceValue) || 0,
+      price: numericPrice,
+      profit_margin: calculatedMargin,
       min_quantity: currentPrices[0].min_quantity || 1,
     }
   }
 
   updatedUnits[unitIdx] = {
-    ...updatedUnits[unitIdx],
+    ...targetUnit,
     prices: currentPrices,
   }
   updateField('units', updatedUnits)
 }
 
-// إضافة وحدة إضافية
 const addUnitRow = () => {
   const defaultPriceListId = props.priceLists[0]?.id || null
   const newUnits = [
@@ -715,11 +934,11 @@ const addUnitRow = () => {
       unit_id: null,
       conversion_factor: 12,
       is_base_unit: false,
-      is_purchase_unit: true,
+      is_purchase_unit: props.modelValue.can_be_purchased ?? true,
       is_sale_unit: props.modelValue.can_be_sold ?? true,
       barcodes: [''],
       prices: defaultPriceListId
-        ? [{ price_list_id: defaultPriceListId, price: 0, min_quantity: 1 }]
+        ? [{ price_list_id: defaultPriceListId, price: 0, profit_margin: null, min_quantity: 1 }]
         : [],
     },
   ]
@@ -728,7 +947,49 @@ const addUnitRow = () => {
 
 const updateUnitRow = (index, field, value) => {
   const updatedUnits = [...props.modelValue.units]
-  updatedUnits[index] = { ...updatedUnits[index], [field]: value }
+  const currentUnit = { ...updatedUnits[index], [field]: value }
+
+  if (field === 'conversion_factor') {
+    const baseCost = Number(props.modelValue.cost_price) || 0
+    const oldFactor =
+      Number(updatedUnits[index].conversion_factor) > 0
+        ? Number(updatedUnits[index].conversion_factor)
+        : 1
+    const newFactor = Number(value) > 0 ? Number(value) : 1
+    const oldUnitCost = baseCost * oldFactor
+    const newUnitCost = baseCost * newFactor
+
+    if (Array.isArray(currentUnit.prices) && newUnitCost > 0) {
+      currentUnit.prices = currentUnit.prices.map((pRow) => {
+        const storedMargin =
+          pRow.profit_margin !== null &&
+          pRow.profit_margin !== undefined &&
+          pRow.profit_margin !== ''
+            ? Number(pRow.profit_margin)
+            : Number(pRow.price) > 0 && oldUnitCost > 0
+              ? calculateMargin(oldUnitCost, Number(pRow.price))
+              : null
+
+        if (props.isMarginLocked && storedMargin !== null && storedMargin < 100) {
+          const rawSale = calculateRawSalePrice(newUnitCost, storedMargin)
+          const roundedSale = applyPriceRounding(rawSale, props.roundingStep, props.roundingMode)
+          return {
+            ...pRow,
+            price: roundedSale,
+            profit_margin: storedMargin,
+          }
+        }
+
+        const currentSale = Number(pRow.price) || 0
+        return {
+          ...pRow,
+          profit_margin: currentSale > 0 ? calculateMargin(newUnitCost, currentSale) : null,
+        }
+      })
+    }
+  }
+
+  updatedUnits[index] = currentUnit
   updateField('units', updatedUnits)
 }
 
@@ -737,37 +998,146 @@ const removeUnitRow = (index) => {
   updateField('units', updatedUnits)
 }
 
-// أسعار الوحدات المتقدمة
-const addPriceToUnit = (unitIdx) => {
-  const updatedUnits = [...props.modelValue.units]
-  const currentPrices = updatedUnits[unitIdx].prices || []
-  updatedUnits[unitIdx].prices = [
-    ...currentPrices,
-    { price_list_id: null, price: 0, min_quantity: 1 },
-  ]
+const addPriceRow = () => {
+  const units = Array.isArray(props.modelValue.units) ? props.modelValue.units : []
+  if (units.length === 0) return
+
+  const targetUnitIdx = units.findIndex((u) => u.is_base_unit)
+  const unitIdx = targetUnitIdx !== -1 ? targetUnitIdx : 0
+  const existingPrices = Array.isArray(units[unitIdx].prices) ? units[unitIdx].prices : []
+
+  const usedPriceListIds = existingPrices.map((p) => Number(p.price_list_id))
+  const nextAvailableList = props.priceLists.find((pl) => !usedPriceListIds.includes(Number(pl.id)))
+  const resolvedPriceListId = nextAvailableList?.id ?? props.priceLists[0]?.id ?? null
+
+  const updatedUnits = [...units]
+  updatedUnits[unitIdx] = {
+    ...updatedUnits[unitIdx],
+    prices: [
+      ...existingPrices,
+      { price_list_id: resolvedPriceListId, price: 0, profit_margin: null, min_quantity: 1 },
+    ],
+  }
+  updateField('units', updatedUnits)
+}
+
+const movePriceRowUnit = (oldUnitIdx, priceIdx, newUnitIdx) => {
+  if (oldUnitIdx === newUnitIdx) return
+  const updatedUnits = props.modelValue.units.map((u) => ({
+    ...u,
+    prices: [...(u.prices || [])],
+  }))
+
+  const oldUnit = updatedUnits[oldUnitIdx]
+  const newUnit = updatedUnits[newUnitIdx]
+  const [movedPrice] = oldUnit.prices.splice(priceIdx, 1)
+  if (!movedPrice || !newUnit) return
+
+  const oldUnitCost = getUnitCost(oldUnit)
+  const newUnitCost = getUnitCost(newUnit)
+  const storedMargin =
+    movedPrice.profit_margin !== null &&
+    movedPrice.profit_margin !== undefined &&
+    movedPrice.profit_margin !== ''
+      ? Number(movedPrice.profit_margin)
+      : Number(movedPrice.price) > 0 && oldUnitCost > 0
+        ? calculateMargin(oldUnitCost, Number(movedPrice.price))
+        : null
+
+  if (props.isMarginLocked && storedMargin !== null && storedMargin < 100 && newUnitCost > 0) {
+    const rawSale = calculateRawSalePrice(newUnitCost, storedMargin)
+    movedPrice.price = applyPriceRounding(rawSale, props.roundingStep, props.roundingMode)
+    movedPrice.profit_margin = storedMargin
+  } else {
+    const currentSale = Number(movedPrice.price) || 0
+    movedPrice.profit_margin =
+      currentSale > 0 && newUnitCost > 0 ? calculateMargin(newUnitCost, currentSale) : null
+  }
+
+  newUnit.prices.push(movedPrice)
   updateField('units', updatedUnits)
 }
 
 const updateUnitPriceRow = (unitIdx, priceIdx, field, value) => {
   const updatedUnits = [...props.modelValue.units]
-  const updatedPrices = [...updatedUnits[unitIdx].prices]
+  const updatedPrices = [...(updatedUnits[unitIdx].prices || [])]
   updatedPrices[priceIdx] = { ...updatedPrices[priceIdx], [field]: value }
-  updatedUnits[unitIdx].prices = updatedPrices
+  updatedUnits[unitIdx] = { ...updatedUnits[unitIdx], prices: updatedPrices }
+  updateField('units', updatedUnits)
+}
+
+const handleRowSalePriceChange = (unitIdx, priceIdx, rawPriceValue) => {
+  const numericPrice = toNumericPrice(rawPriceValue)
+  const updatedUnits = [...props.modelValue.units]
+  const targetUnit = updatedUnits[unitIdx]
+  const unitCost = getUnitCost(targetUnit)
+  const updatedPrices = [...(targetUnit.prices || [])]
+
+  const calculatedMargin =
+    numericPrice > 0 && unitCost > 0 ? calculateMargin(unitCost, numericPrice) : null
+
+  updatedPrices[priceIdx] = {
+    ...updatedPrices[priceIdx],
+    price: numericPrice,
+    profit_margin: calculatedMargin,
+  }
+  updatedUnits[unitIdx] = { ...targetUnit, prices: updatedPrices }
+  updateField('units', updatedUnits)
+}
+
+const handleRowTargetMarginChange = (unitIdx, priceIdx, rawMarginValue) => {
+  if (rawMarginValue === '' || rawMarginValue === null || rawMarginValue === undefined) return
+  const numericMargin = Number(rawMarginValue)
+  if (!Number.isFinite(numericMargin) || numericMargin >= 100) return
+
+  const targetMargin = Number(numericMargin.toFixed(4))
+  const updatedUnits = [...props.modelValue.units]
+  const targetUnit = updatedUnits[unitIdx]
+  const unitCost = getUnitCost(targetUnit)
+  const updatedPrices = [...(targetUnit.prices || [])]
+
+  const currentRow = { ...updatedPrices[priceIdx], profit_margin: targetMargin }
+
+  if (unitCost > 0) {
+    const rawSale = calculateRawSalePrice(unitCost, targetMargin)
+    currentRow.price = applyPriceRounding(rawSale, props.roundingStep, props.roundingMode)
+  }
+
+  updatedPrices[priceIdx] = currentRow
+  updatedUnits[unitIdx] = { ...targetUnit, prices: updatedPrices }
   updateField('units', updatedUnits)
 }
 
 const removeUnitPriceRow = (unitIdx, priceIdx) => {
   const updatedUnits = [...props.modelValue.units]
-  updatedUnits[unitIdx].prices = updatedUnits[unitIdx].prices.filter((_, i) => i !== priceIdx)
+  const updatedPrices = (updatedUnits[unitIdx].prices || []).filter((_, i) => i !== priceIdx)
+  updatedUnits[unitIdx] = { ...updatedUnits[unitIdx], prices: updatedPrices }
   updateField('units', updatedUnits)
 }
 
-// قواعد إعادة الطلب
+const isWarehouseSelectedElsewhere = (warehouseId, currentRuleIdx) => {
+  const rules = props.modelValue.reorder_rules || []
+  return rules.some(
+    (r, idx) => idx !== currentRuleIdx && Number(r.warehouse_id) === Number(warehouseId),
+  )
+}
+
 const addReorderRule = () => {
   const currentRules = props.modelValue.reorder_rules || []
+  const usedWarehouseIds = currentRules.map((r) => Number(r.warehouse_id))
+  const firstUnusedWarehouse = props.warehouses.find(
+    (wh) => !usedWarehouseIds.includes(Number(wh.id)),
+  )
+
   const updatedRules = [
     ...currentRules,
-    { warehouse_id: null, min_quantity: 0, max_quantity: 0, reorder_quantity: 0, is_active: true },
+    {
+      warehouse_id: firstUnusedWarehouse?.id ?? null,
+      min_quantity: 0,
+      max_quantity: 0,
+      reorder_quantity: 0,
+      is_active: true,
+    },
   ]
   updateField('reorder_rules', updatedRules)
 }
@@ -779,7 +1149,7 @@ const updateReorderRule = (ruleIdx, field, value) => {
 }
 
 const removeReorderRule = (ruleIdx) => {
-  const updatedRules = props.modelValue.reorder_rules.filter((_, i) => i !== ruleIdx)
+  const updatedRules = (props.modelValue.reorder_rules || []).filter((_, i) => i !== ruleIdx)
   updateField('reorder_rules', updatedRules)
 }
 </script>

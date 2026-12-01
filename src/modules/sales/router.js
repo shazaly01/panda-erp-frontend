@@ -3,16 +3,24 @@
 // --- استيراد لوحة تحكم المبيعات ونقاط البيع (Lazy Loading) ---
 const SalesDashboardView = () => import('./views/dashboard/SalesDashboardView.vue')
 
-// --- استيراد شاشات فواتير المبيعات ونقطة البيع (Lazy Loading) ---
+// --- استيراد شاشات فواتير المبيعات القياسية (Lazy Loading) ---
 const SalesInvoicesListView = () => import('./views/invoices/SalesInvoicesListView.vue')
 const SalesInvoiceFormView = () => import('./views/invoices/SalesInvoiceFormView.vue')
+
+// --- استيراد شاشة إدارة العملاء (Lazy Loading) ---
+const CustomersListView = () => import('./views/customers/CustomersList.vue')
+
+// --- استيراد شاشات نقاط البيع والكاشير الموحد وإدارة الورديات (Lazy Loading) ---
+const PosTerminalsView = () => import('./views/terminals/PosTerminalsView.vue')
+const PosCashierView = () => import('./views/pos/PosCashierView.vue')
+const PosShiftsView = () => import('./views/shifts/PosShiftsView.vue')
 
 // مسار شاشة الكاشير المستقلة (خارج AppLayout لتعمل بكامل مساحة الشاشة بدون القوائم الجانبية)
 export const salesPosStandaloneRoutes = [
   {
     path: '/pos',
     name: 'sales.pos.standalone',
-    component: SalesInvoiceFormView,
+    component: PosCashierView,
     meta: {
       requiresAuth: true,
       isPos: true,
@@ -81,16 +89,55 @@ export default [
       },
 
       // ==========================================
-      // 2. نقطة البيع السريعة (POS) داخل التطبيق
+      // 2. إدارة العملاء (Customers)
+      // ==========================================
+      {
+        path: 'customers',
+        name: 'sales.customers.index',
+        component: CustomersListView,
+        meta: {
+          permission: 'core.partners.view',
+          pageTitle: 'إدارة العملاء',
+        },
+      },
+
+      // ==========================================
+      // 3. نقطة البيع السريعة (POS) داخل التطبيق
       // ==========================================
       {
         path: 'pos',
         name: 'sales.pos.index',
-        component: SalesInvoiceFormView,
+        component: PosCashierView,
         meta: {
           isPos: true,
           permission: 'sales.pos.access',
           pageTitle: 'نقطة البيع السريعة (POS)',
+        },
+      },
+
+      // ==========================================
+      // 4. إعدادات نقاط البيع (POS Terminals)
+      // ==========================================
+      {
+        path: 'terminals',
+        name: 'sales.terminals.index',
+        component: PosTerminalsView,
+        meta: {
+          permission: 'sales.terminals.view',
+          pageTitle: 'إعدادات نقاط البيع (POS)',
+        },
+      },
+
+      // ==========================================
+      // 5. إدارة ومراقبة الورديات (POS Shifts)
+      // ==========================================
+      {
+        path: 'shifts',
+        name: 'sales.shifts.index',
+        component: PosShiftsView,
+        meta: {
+          permission: 'sales.shifts.view',
+          pageTitle: 'إدارة ومراقبة الورديات (POS Shifts)',
         },
       },
     ],

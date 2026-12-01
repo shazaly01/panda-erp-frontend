@@ -1,3 +1,4 @@
+//src\modules\purchasing\services\supplier.service.js
 import apiClient from '@/services/apiClient'
 
 const resource = '/core/partners'

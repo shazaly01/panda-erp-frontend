@@ -1,3 +1,4 @@
+// src/modules/inventory/stores/priceListStore.js
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import priceListService from '../services/priceList.service'
@@ -7,7 +8,6 @@ export const usePriceListStore = defineStore('inventoryPriceList', () => {
   // 1. State
   // ==========================
   const priceLists = ref([])
-  const currentPriceList = ref(null)
   const pagination = ref(null)
   const loading = ref(false)
   const error = ref(null)
@@ -16,7 +16,7 @@ export const usePriceListStore = defineStore('inventoryPriceList', () => {
   // 2. Actions
   // ==========================
 
-  // جلب كافة قوائم الأسعار
+  // جلب قائمة قوائم الأسعار
   async function fetchPriceLists(params = {}) {
     loading.value = true
     error.value = null
@@ -31,23 +31,6 @@ export const usePriceListStore = defineStore('inventoryPriceList', () => {
     } catch (err) {
       error.value = err.response?.data?.message || 'فشل تحميل قوائم الأسعار'
       console.error(err)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  // جلب تفاصيل قائمة أسعار مفرودة
-  async function fetchPriceList(id) {
-    loading.value = true
-    error.value = null
-    try {
-      const response = await priceListService.find(id)
-      currentPriceList.value = response.data?.data || response.data
-      return currentPriceList.value
-    } catch (err) {
-      error.value = err.response?.data?.message || 'فشل جلب تفاصيل قائمة الأسعار'
-      console.error(err)
-      throw err
     } finally {
       loading.value = false
     }
@@ -102,12 +85,10 @@ export const usePriceListStore = defineStore('inventoryPriceList', () => {
 
   return {
     priceLists,
-    currentPriceList,
     pagination,
     loading,
     error,
     fetchPriceLists,
-    fetchPriceList,
     createPriceList,
     updatePriceList,
     deletePriceList,

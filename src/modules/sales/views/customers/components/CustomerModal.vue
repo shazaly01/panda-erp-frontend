@@ -1,18 +1,20 @@
-<!--src/modules/sales/views/customers/components/CustomerModal.vue-->
+<!-- src/modules/sales/views/customers/components/CustomerModal.vue -->
 <template>
   <AppDialog
     :model-value="modelValue"
     @update:model-value="close"
     :title="title"
-    size="3xl"
+    size="2xl"
     border-color="border-primary"
     :loading="isSaving"
   >
     <CustomerForm v-model="form" :errors="validationErrors" />
 
     <template #footer>
-      <AppButton variant="secondary" @click="close" :disabled="isSaving"> إلغاء </AppButton>
-      <AppButton @click="submit" :disabled="isSaving">
+      <AppButton variant="secondary" size="sm" @click="close" :disabled="isSaving">
+        إلغاء وتراجع
+      </AppButton>
+      <AppButton size="sm" @click="submit" :disabled="isSaving">
         <span v-if="isSaving">جاري الحفظ...</span>
         <span v-else>{{ isEditMode ? 'حفظ التعديلات' : 'إضافة العميل' }}</span>
       </AppButton>
@@ -55,6 +57,7 @@ const defaultForm = () => ({
   email: '',
   tax_number: '',
   commercial_registry: '',
+  price_list_id: null,
   credit_limit: 0,
   credit_period_days: 0,
   address: '',
@@ -79,6 +82,7 @@ watch(
           email: props.customerToEdit.email || '',
           tax_number: props.customerToEdit.tax_number || '',
           commercial_registry: props.customerToEdit.commercial_registry || '',
+          price_list_id: props.customerToEdit.price_list_id ?? null,
           credit_limit: props.customerToEdit.credit_limit ?? 0,
           credit_period_days: props.customerToEdit.credit_period_days ?? 0,
           address: props.customerToEdit.address || '',
@@ -107,6 +111,7 @@ const submit = async () => {
   try {
     const payload = {
       ...form.value,
+      price_list_id: form.value.price_list_id || null,
       credit_limit: Number(form.value.credit_limit) || 0,
       credit_period_days: Number(form.value.credit_period_days) || 0,
     }

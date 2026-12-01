@@ -1,14 +1,15 @@
+// src/modules/inventory/services/priceList.service.js
 import apiClient from '@/services/apiClient'
 
 const resource = '/inventory/price-lists'
 
 export default {
-  // جلب كافة قوائم الأسعار مع دعم معاملات التصفية والبحث
+  // جلب كافة قوائم الأسعار مع دعم المعاملات والتصفية
   get(params = {}) {
     return apiClient.get(resource, { params })
   },
 
-  // جلب تفاصيل قائمة أسعار معينة
+  // جلب تفاصيل قائمة أسعار محددة
   find(id) {
     return apiClient.get(`${resource}/${id}`)
   },
@@ -18,7 +19,7 @@ export default {
     return apiClient.post(resource, payload)
   },
 
-  // تحديث قائمة أسعار قائمة
+  // تحديث بيانات قائمة أسعار قائمة
   update(id, payload) {
     return apiClient.put(`${resource}/${id}`, payload)
   },

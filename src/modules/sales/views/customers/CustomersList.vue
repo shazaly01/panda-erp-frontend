@@ -1,12 +1,12 @@
-<!--src/modules/sales/views/customers/CustomersList.vue-->
+<!-- src/modules/sales/views/customers/CustomersList.vue -->
 <template>
   <div class="space-y-6 max-w-7xl mx-auto pb-12">
-    <!-- رأس الصفحة وإجراء إضافة عميل جديد -->
+    <!-- رأس الصفحة وإجراء الإضافة -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
         <h1 class="text-2xl font-bold text-text-primary">إدارة العملاء</h1>
         <p class="text-sm text-text-muted mt-1">
-          إدارة ملفات العملاء وجهات البيع، تتبع الحدود الائتمانية، فترات التحصيل، والبيانات الضريبية
+          إدارة سجلات العملاء وجهات التعامل، الحدود الائتمانية، قوائم الأسعار، والبيانات الضريبية
           والتجارية.
         </p>
       </div>
@@ -47,7 +47,7 @@
     <AppConfirmDialog
       v-model="isDeleteDialogOpen"
       title="تأكيد حذف العميل"
-      :message="`هل أنت متأكد من رغبتك في حذف العميل (${customerToDelete?.name})؟ لا يمكن التراجع عن هذا الإجراء (لن يتم الحذف إذا كانت هناك فواتير، سندات، أو أرصدة وحركات بيع مرتبطة به).`"
+      :message="`هل أنت متأكد من رغبتك في حذف العميل (${customerToDelete?.name})؟ لا يمكن التراجع عن هذا الإجراء (لن يتم الحذف إذا كانت هناك فواتير، قيود، أو حركات بيع مرتبطة به).`"
       confirm-text="حذف نهائي"
       confirm-variant="danger"
       @confirmed="confirmDelete"
@@ -144,7 +144,7 @@ const confirmDelete = async () => {
     const targetPage =
       customers.value.length === 1 && pagination.value?.current_page > 1
         ? pagination.value.current_page - 1
-        : pagination.value.current_page
+        : pagination.value?.current_page || 1
 
     await handlePageChange(targetPage)
   } catch (error) {

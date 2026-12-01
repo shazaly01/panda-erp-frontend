@@ -1,8 +1,14 @@
-<!--src\modules\inventory\views\products\components\ProductsTable.vue--->
+<!--src\modules\inventory\views\products\components\ProductsTable.vue-->
 <template>
   <AppCard class="overflow-hidden">
-    <AppTable :headers="tableHeaders" :items="products" :is-loading="loading">
-      <!-- الخلية الأولى: بيانات الصنف والـ SKU والأسماء البديلة -->
+    <AppTable
+      :headers="tableHeaders"
+      :items="products"
+      :is-loading="loading"
+      :row-clickable="canQuickEdit"
+      @row-click="handleRowClick"
+    >
+      <!-- الخلية الأولى: بيانات الصنف والـ SKU وطبيعته ونطاق تداوله -->
       <template #cell-product_info="{ item }">
         <div class="py-1 space-y-1">
           <div class="font-bold text-sm text-text-primary">
@@ -21,15 +27,27 @@
             </span>
           </div>
 
-          <div class="flex items-center gap-2 mt-0.5">
+          <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
             <span
               v-if="item.sku"
-              class="text-xs font-mono font-semibold text-blue-600 dark:text-sky-400 bg-blue-50 dark:bg-sky-500/10 px-2 py-0.5 rounded"
+              class="text-[11px] font-mono font-semibold text-blue-600 dark:text-sky-400 bg-blue-50 dark:bg-sky-500/10 px-2 py-0.5 rounded"
             >
-              SKU: {{ item.sku }}
+              {{ item.sku }}
             </span>
-            <span class="text-xs text-text-muted">
+
+            <span
+              class="text-[11px] font-semibold px-2 py-0.5 rounded border"
+              :class="getTypeBadgeClass(item.type)"
+            >
               {{ getTypeLabel(item.type) }}
+            </span>
+
+            <span
+              v-if="getTradeScopeBadge(item)"
+              class="text-[10px] font-semibold px-2 py-0.5 rounded border"
+              :class="getTradeScopeBadge(item).class"
+            >
+              {{ getTradeScopeBadge(item).label }}
             </span>
           </div>
         </div>
@@ -38,27 +56,73 @@
       <!-- القسم / التصنيف -->
       <template #cell-category="{ item }">
         <span
-          class="text-xs font-medium text-text-secondary bg-surface-ground px-2.5 py-1 rounded-lg border border-surface-border"
+          class="text-xs font-medium text-text-secondary bg-surface-ground px-2.5 py-1 rounded-lg border border-surface-border inline-block"
         >
-          {{ item.category?.name || 'غير محدد' }}
+          {{ item.category_name || item.category?.name || 'غير محدد' }}
         </span>
       </template>
 
-      <!-- طريقة التقييم والخصم -->
-      <template #cell-policy="{ item }">
-        <div class="text-xs space-y-0.5">
-          <div class="font-semibold text-text-primary">
-            تقييم: {{ item.valuation_method?.toUpperCase() }}
-          </div>
-          <div class="text-text-muted">تتبع: {{ getTrackingLabel(item.tracking_type) }}</div>
+      <!-- سعر البيع المباشر -->
+      <template #cell-sale_price="{ item }">
+        <div v-if="item.can_be_sold ?? item.type !== 'raw_material'">
+          <span
+            class="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400 whitespace-nowrap"
+          >
+            {{ formatCurrency(getBaseSalePrice(item)) }}
+          </span>
+          <span v-if="getBaseUnitName(item)" class="block text-[11px] text-text-muted">
+            لكل {{ getBaseUnitName(item) }}
+          </span>
         </div>
+        <span v-else class="text-xs text-text-muted italic"> غير مخصص للبيع </span>
       </template>
 
-      <!-- التكلفة المعيارية -->
+      <!-- التكلفة -->
       <template #cell-cost_price="{ item }">
-        <span class="font-mono font-bold text-sm text-text-primary">
-          {{ Number(item.cost_price || 0).toFixed(2) }}
+        <span class="font-mono font-semibold text-sm text-text-primary whitespace-nowrap">
+          {{ formatCurrency(item.cost_price ?? 0) }}
         </span>
+      </template>
+
+      <!-- الرصيد المتاح -->
+      <template #cell-current_stock="{ item }">
+        <span v-if="item.type === 'service'" class="text-xs text-text-muted italic"> خدمة </span>
+
+        <span
+          v-else-if="item.inventory_policy === 'auto_deduct_bom_on_sale'"
+          class="text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-lg border border-indigo-200 dark:border-indigo-500/20 inline-block"
+        >
+          حسب المكونات
+        </span>
+
+        <div v-else class="space-y-0.5">
+          <div class="flex items-baseline gap-1">
+            <span
+              class="font-mono font-bold text-sm"
+              :class="
+                getAvailableStock(item) > 0
+                  ? 'text-text-primary'
+                  : 'text-rose-600 dark:text-rose-400'
+              "
+            >
+              {{ formatQuantity(getAvailableStock(item)) }}
+            </span>
+            <span v-if="getBaseUnitName(item)" class="text-[11px] text-text-muted">
+              {{ getBaseUnitName(item) }}
+            </span>
+          </div>
+
+          <div
+            v-if="
+              item.tracking_type === 'by_weight_serial' &&
+              item.cylinders_count !== null &&
+              item.cylinders_count !== undefined
+            "
+            class="text-[11px] text-sky-600 dark:text-sky-400 font-medium"
+          >
+            {{ item.cylinders_count }} أسطوانة
+          </div>
+        </div>
       </template>
 
       <!-- الحالة -->
@@ -86,7 +150,7 @@
             v-if="authStore.can('inventory.products.update')"
             @click.stop="$emit('edit', item)"
             class="p-1.5 text-blue-600 dark:text-sky-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-sky-500/10 rounded-lg transition-colors"
-            title="تعديل الصنف"
+            title="تعديل كامل للصنف"
             type="button"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -125,8 +189,8 @@
 
 <script setup>
 import { computed } from 'vue'
-useAuthStore
 import { useAuthStore } from '@/stores/authStore'
+import { formatCurrency } from '@/utils/formatters'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
@@ -137,35 +201,104 @@ defineProps({
   loading: { type: Boolean, default: false },
 })
 
-defineEmits(['page-change', 'edit', 'delete'])
+const emit = defineEmits(['page-change', 'quick-edit', 'edit', 'delete'])
 
 const authStore = useAuthStore()
 
+const canQuickEdit = computed(() => authStore.can('inventory.products.update'))
+
+const handleRowClick = (item) => {
+  if (!canQuickEdit.value) return
+  emit('quick-edit', item)
+}
+
 const tableHeaders = computed(() => [
-  { key: 'product_info', label: 'اسم الصنف والكود', class: 'min-w-[240px]' },
-  { key: 'category', label: 'التصنيف', class: 'min-w-[140px]' },
-  { key: 'policy', label: 'التقييم والتتبع', class: 'min-w-[150px]' },
-  { key: 'cost_price', label: 'التكلفة المعيارية', class: 'min-w-[120px]' },
-  { key: 'status', label: 'الحالة', class: 'min-w-[100px]' },
-  { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[100px]' },
+  { key: 'product_info', label: 'الصنف والطبيعة', class: 'min-w-[240px]' },
+  { key: 'category', label: 'التصنيف', class: 'min-w-[130px]' },
+  { key: 'sale_price', label: 'سعر البيع', class: 'min-w-[130px]' },
+  { key: 'cost_price', label: 'التكلفة', class: 'min-w-[120px]' },
+  { key: 'current_stock', label: 'الرصيد المتاح', class: 'min-w-[120px]' },
+  { key: 'status', label: 'الحالة', class: 'min-w-[95px]' },
+  { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[90px]' },
 ])
+
+const getBaseUnit = (item) => {
+  if (!Array.isArray(item.units) || item.units.length === 0) return null
+  return item.units.find((u) => u.is_base_unit) || item.units[0]
+}
+
+const getBaseUnitName = (item) => {
+  const unit = getBaseUnit(item)
+  return unit?.unit_name || unit?.unit?.name || ''
+}
+
+const getBaseSalePrice = (item) => {
+  const unit = getBaseUnit(item)
+  if (!unit || !Array.isArray(unit.prices) || unit.prices.length === 0) return 0
+  return Number(unit.prices[0]?.price || 0)
+}
+
+const getAvailableStock = (item) => {
+  return Number(item.current_stock ?? item.stock ?? 0)
+}
+
+const formatQuantity = (value) => {
+  const num = Number(value || 0)
+  return Number.isInteger(num) ? String(num) : Number(num.toFixed(2)).toString()
+}
 
 const getTypeLabel = (type) => {
   const map = {
-    storable: 'منتج مخزني',
+    storable: 'صنف تجاري',
     raw_material: 'مادة خام',
-    composite: 'منتج تجميعي',
+    composite: 'صنف مُحضّر',
     service: 'خدمة',
   }
   return map[type] || type
 }
 
-const getTrackingLabel = (tracking) => {
+const getTypeBadgeClass = (type) => {
   const map = {
-    none: 'بدون',
-    by_batch: 'تشغيلة/دفعة',
-    by_serial: 'رقم تسلسلي',
+    storable:
+      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/10 dark:text-slate-300 dark:border-slate-500/20',
+    composite:
+      'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-300 dark:border-purple-500/20',
+    raw_material:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20',
+    service:
+      'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-300 dark:border-cyan-500/20',
   }
-  return map[tracking] || tracking
+  return map[type] || map.storable
+}
+
+const getTradeScopeBadge = (item) => {
+  const canSell = item.can_be_sold ?? item.type !== 'raw_material'
+  const canBuy = item.can_be_purchased ?? item.type !== 'composite'
+
+  if (!canSell && canBuy) {
+    return {
+      label: 'للشراء والتشغيل فقط',
+      class:
+        'bg-amber-50/70 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20',
+    }
+  }
+
+  if (canSell && !canBuy) {
+    return {
+      label: 'للبيع فقط',
+      class:
+        'bg-emerald-50/70 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20',
+    }
+  }
+
+  if (!canSell && !canBuy) {
+    return {
+      label: 'موقوف التداول',
+      class:
+        'bg-rose-50/70 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/20',
+    }
+  }
+
+  return null
 }
 </script>

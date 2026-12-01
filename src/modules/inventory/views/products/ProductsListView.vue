@@ -1,4 +1,4 @@
-<!--src\modules\inventory\views\products\ProductsListView.vue--->
+<!--src\modules\inventory\views\products\ProductsListView.vue-->
 <template>
   <div class="space-y-6 max-w-7xl mx-auto pb-12">
     <!-- الشريط العلوي لشاشة قائمة المنتجات -->
@@ -19,7 +19,7 @@
       </AppButton>
     </div>
 
-    <!-- مكون شريط الفلترة والبحث -->
+    <!-- مكون شريط الفلترة والبحث والتبويبات السريعة -->
     <ProductsFilter
       v-model:searchQuery="searchQuery"
       v-model:categoryFilter="categoryFilter"
@@ -38,8 +38,16 @@
       :pagination="pagination"
       :loading="loading"
       @page-change="handlePageChange"
+      @quick-edit="openQuickEditModal"
       @edit="goToEditPage"
       @delete="openDeleteDialog"
+    />
+
+    <!-- نافذة التعديل السريع للاسم والسعر عند النقر على سطر الصنف -->
+    <ProductQuickEditModal
+      v-model="isQuickEditOpen"
+      :product="productToQuickEdit"
+      @open-full-edit="goToEditPage"
     />
 
     <!-- حوار تأكيد الحذف -->
@@ -55,7 +63,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
@@ -67,6 +75,9 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import ProductsFilter from './components/ProductsFilter.vue'
 import ProductsTable from './components/ProductsTable.vue'
+import ProductQuickEditModal from './components/ProductQuickEditModal.vue'
+
+const LIST_VIEW_STATE_KEY = 'erp_inventory_products_list_return_state'
 
 // -- تهيئة الـ Router والـ Stores والـ Toast --
 const router = useRouter()
@@ -90,7 +101,7 @@ const onSearch = () => {
   clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => {
     handlePageChange(1)
-  }, 500)
+  }, 400)
 }
 
 // -- جلب البيانات وإدارة التصفح (Pagination) --
@@ -110,24 +121,83 @@ const handlePageChange = async (page = 1) => {
   }
 }
 
-// جلب التصنيفات للفلتر وجلب أول صفحة عند تحميل الشاشة
-onMounted(async () => {
+const saveViewStateBeforeNavigation = () => {
   try {
-    const categoriesRes = await axios.get('/inventory/categories?is_active=1')
+    const state = {
+      page: pagination.value?.current_page || 1,
+      search: searchQuery.value,
+      category_id: categoryFilter.value,
+      type: typeFilter.value,
+      is_active: statusFilter.value,
+      scrollY: window.scrollY || 0,
+    }
+    sessionStorage.setItem(LIST_VIEW_STATE_KEY, JSON.stringify(state))
+  } catch {
+    // تجاهل في حال تقييد sessionStorage
+  }
+}
+
+const consumeSavedViewState = () => {
+  try {
+    const raw = sessionStorage.getItem(LIST_VIEW_STATE_KEY)
+    if (!raw) return null
+    sessionStorage.removeItem(LIST_VIEW_STATE_KEY)
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+
+// جلب كامل شجرة التصنيفات النشطة للفلتر واستعادة الصفحة وموضع التمرير عند العودة من التعديل
+onMounted(async () => {
+  const savedState = consumeSavedViewState()
+
+  if (savedState) {
+    searchQuery.value = savedState.search ?? ''
+    categoryFilter.value = savedState.category_id ?? ''
+    typeFilter.value = savedState.type ?? ''
+    statusFilter.value = savedState.is_active ?? ''
+  }
+
+  try {
+    const [categoriesRes] = await Promise.all([
+      axios.get('/inventory/categories?is_active=1&all=1'),
+      handlePageChange(savedState?.page || 1),
+    ])
     categories.value = categoriesRes.data?.data || categoriesRes.data || []
   } catch (err) {
     console.error('فشل جلب قائمة التصنيفات للفلتر:', err)
   }
 
-  handlePageChange(1)
+  if (savedState && typeof savedState.scrollY === 'number' && savedState.scrollY > 0) {
+    await nextTick()
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: savedState.scrollY, behavior: 'instant' })
+    })
+  }
 })
 
-// -- التوجيه لشاشتي الإضافة والتعديل المستقلتين --
+onBeforeUnmount(() => {
+  clearTimeout(searchTimeout)
+})
+
+// -- التعديل السريع عند النقر على سطر الصنف --
+const isQuickEditOpen = ref(false)
+const productToQuickEdit = ref(null)
+
+const openQuickEditModal = (product) => {
+  productToQuickEdit.value = product
+  isQuickEditOpen.value = true
+}
+
+// -- التوجيه لشاشتي الإضافة والتعديل المستقلتين مع حفظ الصفحة وموضع التمرير --
 const goToCreatePage = () => {
+  saveViewStateBeforeNavigation()
   router.push({ name: 'InventoryProductsCreate' })
 }
 
 const goToEditPage = (product) => {
+  saveViewStateBeforeNavigation()
   router.push({ name: 'InventoryProductsEdit', params: { id: product.id } })
 }
 
@@ -143,16 +213,23 @@ const openDeleteDialog = (product) => {
 const confirmDelete = async () => {
   if (!productToDelete.value) return
 
+  const preservedScrollY = window.scrollY || 0
+
   try {
     await productStore.deleteProduct(productToDelete.value.id)
     toast.success('تم حذف الصنف بنجاح.')
 
     const targetPage =
-      products.value.length === 1 && pagination.value?.current_page > 1
+      products.value.length === 0 && pagination.value?.current_page > 1
         ? pagination.value.current_page - 1
-        : pagination.value.current_page || 1
+        : pagination.value?.current_page || 1
 
     await handlePageChange(targetPage)
+
+    await nextTick()
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: preservedScrollY, behavior: 'instant' })
+    })
   } catch (error) {
     toast.error(productStore.error || 'فشل عملية الحذف (قد يكون الصنف مرتبطاً بحركات مخزنية).')
   } finally {
