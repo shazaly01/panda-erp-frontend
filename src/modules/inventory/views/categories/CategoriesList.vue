@@ -8,7 +8,11 @@
           إدارة هيكل تصنيفات الأصناف والمواد بالمخازن وتحديد العلاقات الهرمية بينها.
         </p>
       </div>
-      <AppButton v-if="authStore.can('category.create')" @click="openCreateModal(null)" icon="plus">
+      <AppButton
+        v-if="authStore.can('inventory.categories.create')"
+        @click="openCreateModal(null)"
+        icon="plus"
+      >
         إضافة تصنيف رئيسي
       </AppButton>
     </div>
@@ -18,6 +22,7 @@
       :total-count="categories.length"
       :loading="loading"
       @add-child="handleAddChild"
+      @edit-image="openImageModal"
       @edit="openEditModal"
       @delete="openDeleteDialog"
     />
@@ -28,6 +33,13 @@
       :category-to-edit="categoryToEdit"
       :initial-parent-id="initialParentId"
       @saved="onCategorySaved"
+    />
+
+    <!-- نافذة تعديل وإضافة وحذف صورة التصنيف مباشرة من الشجرة -->
+    <CategoryImageModal
+      v-model="isImageModalOpen"
+      :category="categoryToEditImage"
+      @saved="handleImageSaved"
     />
 
     <AppConfirmDialog
@@ -52,6 +64,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import CategoriesTreeView from './components/CategoriesTreeView.vue'
 import CategoryModal from './components/CategoryModal.vue'
+import CategoryImageModal from './components/CategoryImageModal.vue'
 
 const authStore = useAuthStore()
 const categoryStore = useCategoryStore()
@@ -85,6 +98,29 @@ const openEditModal = (category) => {
 
 const onCategorySaved = async () => {
   // الـ Store يقوم بإعادة التحميل وتوسيع مسار الأب تلقائياً عند الإضافة أو التحديث
+}
+
+// -- تعديل صورة التصنيف مباشرة من الشجرة --
+const isImageModalOpen = ref(false)
+const categoryToEditImage = ref(null)
+
+const openImageModal = (category) => {
+  categoryToEditImage.value = category
+  isImageModalOpen.value = true
+}
+
+const handleImageSaved = (responsePayload) => {
+  const updated = responsePayload?.data || responsePayload
+  if (
+    updated &&
+    categoryToEditImage.value &&
+    Number(categoryToEditImage.value.id) === Number(updated.id)
+  ) {
+    categoryToEditImage.value = {
+      ...categoryToEditImage.value,
+      ...updated,
+    }
+  }
 }
 
 const isDeleteDialogOpen = ref(false)

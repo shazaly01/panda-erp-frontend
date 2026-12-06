@@ -113,6 +113,8 @@ const form = ref({
   inventory_policy: 'direct_deduction',
   cost_price: 0,
   description: '',
+  image: null,
+  remove_image: false,
   is_active: true,
   can_be_sold: true,
   can_be_purchased: true,
@@ -138,6 +140,8 @@ const mapProductToForm = (p) => {
     inventory_policy: p.inventory_policy || 'direct_deduction',
     cost_price: p.cost_price || 0,
     description: p.description || '',
+    image: p.image_url || p.image?.url || null,
+    remove_image: false,
     is_active: p.is_active ?? true,
     can_be_sold: canBeSold,
     can_be_purchased: canBePurchased,
@@ -310,7 +314,8 @@ const submit = async () => {
     toast.success('تم تحديث بيانات الصنف بنجاح.')
     router.push({ name: 'InventoryProductsList' })
   } catch (error) {
-    toast.error(productStore.error || 'حدث خطأ أثناء حفظ التعديلات.')
+    const imageError = error.response?.data?.errors?.image?.[0]
+    toast.error(imageError || productStore.error || 'حدث خطأ أثناء حفظ التعديلات.')
   } finally {
     isSaving.value = false
   }

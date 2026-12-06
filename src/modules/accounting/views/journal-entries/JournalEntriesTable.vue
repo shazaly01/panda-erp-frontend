@@ -1,3 +1,4 @@
+<!-- src/modules/accounting/views/journal-entries/JournalEntriesTable.vue -->
 <template>
   <AppCard>
     <AppTable
@@ -12,13 +13,13 @@
           <div class="flex items-center gap-2">
             <span
               v-if="item.entry_number"
-              class="font-mono font-bold text-sm bg-gray-100 text-gray-800 border border-gray-200 px-2 py-0.5 rounded tracking-wider"
+              class="font-mono font-bold text-sm bg-surface-ground text-text-primary border border-surface-border px-2 py-0.5 rounded tracking-wider"
             >
               #{{ item.entry_number }}
             </span>
             <span
               v-else
-              class="text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200 px-2 py-0.5 rounded"
+              class="text-[10px] font-bold bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded"
             >
               مسودة (Draft)
             </span>
@@ -39,7 +40,7 @@
 
       <template #cell-description="{ item }">
         <span
-          class="text-sm font-medium text-text-primary line-clamp-2 max-w-[250px]"
+          class="text-sm font-medium text-text-primary line-clamp-2 max-w-[260px]"
           :title="item.description"
         >
           {{ item.description }}
@@ -56,11 +57,48 @@
       </template>
 
       <template #cell-source="{ item }">
-        <span
-          class="text-xs font-medium text-text-secondary bg-surface-bg border border-surface-border px-2 py-1 rounded"
-        >
-          {{ item.source_label || item.source }}
-        </span>
+        <div class="flex justify-center">
+          <span
+            :class="[
+              'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border whitespace-nowrap',
+              getSourceBadgeMeta(item.source).badgeClass,
+            ]"
+          >
+            <!-- أيقونة اتجاه الصرف (خروج) -->
+            <svg
+              v-if="item.source === 'payment'"
+              class="w-3.5 h-3.5 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.2"
+                d="M7 17L17 7M17 7H8M17 7v9"
+              />
+            </svg>
+
+            <!-- أيقونة اتجاه القبض (دخول) -->
+            <svg
+              v-else-if="item.source === 'receipt'"
+              class="w-3.5 h-3.5 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.2"
+                d="M17 7L7 17M7 17h9M7 17V8"
+              />
+            </svg>
+
+            <span>{{ item.source_label || getSourceBadgeMeta(item.source).fallbackLabel }}</span>
+          </span>
+        </div>
       </template>
 
       <template #cell-status="{ item }">
@@ -68,14 +106,14 @@
           :class="[
             'px-2.5 py-0.5 text-[11px] font-bold rounded-full border flex items-center w-fit gap-1.5',
             item.status === 'posted'
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              : 'bg-gray-100 text-gray-600 border-gray-200',
+              ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+              : 'bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/30',
           ]"
         >
           <span
             :class="[
-              'w-1.5 h-1.5 rounded-full animate-pulse',
-              item.status === 'posted' ? 'bg-emerald-500' : 'bg-gray-400',
+              'w-1.5 h-1.5 rounded-full',
+              item.status === 'posted' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400',
             ]"
           ></span>
           {{ item.status_label || (item.status === 'posted' ? 'مُرحل' : 'مسودة') }}
@@ -85,8 +123,9 @@
       <template #cell-actions="{ item }">
         <div class="flex items-center justify-end space-x-1 space-x-reverse">
           <button
+            type="button"
             @click.stop="$emit('view', item)"
-            class="p-1.5 text-sky-500 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition-colors"
+            class="p-1.5 text-sky-500 hover:text-sky-600 hover:bg-sky-500/10 rounded-lg transition-colors cursor-pointer"
             title="عرض التفاصيل"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -107,8 +146,9 @@
 
           <button
             v-if="item.status !== 'posted' && authStore.can('journal_entry.update')"
+            type="button"
             @click.stop="$emit('edit', item)"
-            class="p-1.5 text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+            class="p-1.5 text-emerald-500 hover:text-emerald-600 hover:bg-emerald-500/10 rounded-lg transition-colors cursor-pointer"
             title="تعديل القيد"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -123,8 +163,9 @@
 
           <button
             v-if="item.status !== 'posted' && authStore.can('journal_entry.post')"
+            type="button"
             @click.stop="$emit('post', item)"
-            class="p-1.5 text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+            class="p-1.5 text-indigo-500 hover:text-indigo-600 hover:bg-indigo-500/10 rounded-lg transition-colors cursor-pointer"
             title="ترحيل القيد للاعتماد"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -139,12 +180,13 @@
 
           <button
             v-if="authStore.can('journal_entry.delete')"
+            type="button"
             @click.stop="item.status !== 'posted' ? $emit('delete', item) : null"
             :class="[
               'p-1.5 rounded-lg transition-colors',
               item.status === 'posted'
-                ? 'text-gray-300 cursor-not-allowed'
-                : 'text-rose-500 hover:text-rose-600 hover:bg-rose-50',
+                ? 'text-text-muted/40 cursor-not-allowed'
+                : 'text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer',
             ]"
             :title="item.status === 'posted' ? 'لا يمكن حذف قيد مُرحل' : 'حذف القيد'"
           >
@@ -172,33 +214,76 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 
-const props = defineProps({
+defineProps({
   journalEntries: { type: Array, required: true },
   pagination: { type: Object, required: true },
   loading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['page-change', 'view', 'edit', 'post', 'delete'])
+defineEmits(['page-change', 'view', 'edit', 'post', 'delete'])
 
 const authStore = useAuthStore()
 
 // تنسيق الأرقام بفاصلة الألوف وعلامتين عشريتين
 const formatNumber = (num) => {
-  return Number(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return Number(num || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+const sourceBadgeMap = {
+  payment: {
+    fallbackLabel: 'سند صرف',
+    badgeClass: 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30',
+  },
+  receipt: {
+    fallbackLabel: 'سند قبض',
+    badgeClass: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+  },
+  manual: {
+    fallbackLabel: 'قيد يدوي',
+    badgeClass: 'bg-slate-500/12 text-slate-700 dark:text-slate-300 border-slate-500/30',
+  },
+  sales: {
+    fallbackLabel: 'مبيعات',
+    badgeClass: 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30',
+  },
+  purchases: {
+    fallbackLabel: 'مشتريات',
+    badgeClass: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30',
+  },
+  inventory: {
+    fallbackLabel: 'مخزون',
+    badgeClass: 'bg-purple-500/12 text-purple-700 dark:text-purple-300 border-purple-500/30',
+  },
+  payroll: {
+    fallbackLabel: 'رواتب',
+    badgeClass: 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+  },
+  opening: {
+    fallbackLabel: 'رصيد افتتاحي',
+    badgeClass: 'bg-teal-500/12 text-teal-700 dark:text-teal-300 border-teal-500/30',
+  },
+}
+
+const getSourceBadgeMeta = (source) => {
+  return (
+    sourceBadgeMap[source] || {
+      fallbackLabel: source || '-',
+      badgeClass: 'bg-surface-bg text-text-secondary border-surface-border',
+    }
+  )
 }
 
 const tableHeaders = computed(() => {
-  const headers = [
+  return [
     { key: 'entry_info', label: 'رقم وتاريخ القيد', class: 'min-w-[150px]' },
     { key: 'description', label: 'البيان', class: 'min-w-[200px]' },
     { key: 'amount', label: 'الإجمالي', class: 'text-left min-w-[120px]' },
-    { key: 'source', label: 'المصدر', class: 'text-center min-w-[100px]' },
+    { key: 'source', label: 'المصدر', class: 'text-center min-w-[125px]' },
     { key: 'status', label: 'الحالة', class: 'min-w-[100px]' },
+    { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[160px]' },
   ]
-
-  // إظهار عمود الإجراءات دائماً لوجود زر "عرض التفاصيل"
-  headers.push({ key: 'actions', label: 'إجراءات', class: 'text-left min-w-[160px]' })
-
-  return headers
 })
 </script>

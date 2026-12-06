@@ -313,15 +313,14 @@
       <!-- عزل التصنيفات والمستخدمين -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <AppMultiSelect
+          <AppCategoryTreeSelect
             id="terminal-allowed-categories"
             label="التصنيفات المسموحة للبيع"
+            multiple
             :model-value="modelValue.allowed_category_ids || []"
-            :options="categoryOptions"
-            option-label="dropdownName"
-            option-value="id"
+            :categories="categoryOptions"
             placeholder="كل التصنيفات (اتركه فارغاً للسماح بالكل)"
-            filter-placeholder="ابحث باسم التصنيف..."
+            search-placeholder="ابحث باسم التصنيف أو الكود..."
             :loading="categoryLoading"
             :error="getFieldError('allowed_category_ids')"
             hint="ترك الحقل فارغاً يعني إتاحة جميع الأصناف القابلة للبيع (مناسب للأنشطة البسيطة)."
@@ -420,6 +419,7 @@ import userService from '@/services/userService'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppMultiSelect from '@/components/ui/AppMultiSelect.vue'
+import AppCategoryTreeSelect from '@/components/ui/AppCategoryTreeSelect.vue'
 import CustomerDropdown from '@/modules/sales/forms/CustomerDropdown.vue'
 
 const props = defineProps({
@@ -465,7 +465,7 @@ const { boxes, loading: boxLoading } = storeToRefs(boxStore)
 const { bankAccounts, loading: bankAccountLoading } = storeToRefs(bankAccountStore)
 const { activeCostCenters, loading: costCenterLoading } = storeToRefs(costCenterStore)
 const { priceLists, loading: priceListLoading } = storeToRefs(priceListStore)
-const { flatCategories, loading: categoryLoading } = storeToRefs(categoryStore)
+const { categories, loading: categoryLoading } = storeToRefs(categoryStore)
 
 // -- قائمة المستخدمين النشطين (جلب كل الصفحات لأن UserController يثبت paginate(15)) --
 const allActiveUsers = ref([])
@@ -536,7 +536,9 @@ const priceListOptions = computed(() =>
   (priceLists.value || []).filter((pl) => pl.is_active !== false && pl.is_active !== 0),
 )
 
-const categoryOptions = computed(() => flatCategories.value || [])
+const categoryOptions = computed(() =>
+  (categories.value || []).filter((c) => c.is_active !== false && c.is_active !== 0),
+)
 
 const userOptions = computed(() =>
   (allActiveUsers.value || []).map((u) => {
@@ -693,8 +695,8 @@ onMounted(() => {
   if (!priceLists.value || priceLists.value.length === 0) {
     tasks.push(priceListStore.fetchPriceLists({ per_page: 100 }))
   }
-  if (!flatCategories.value || flatCategories.value.length === 0) {
-    tasks.push(categoryStore.fetchCategories({ per_page: 200 }))
+  if (!categories.value || categories.value.length === 0) {
+    tasks.push(categoryStore.fetchCategories({ is_active: 1 }))
   }
 
   tasks.push(fetchAllActiveUsers())

@@ -1,205 +1,136 @@
 <!-- src/modules/sales/views/pos/components/StartShiftGate.vue -->
 <template>
-  <!-- 1. حالة الفحص الأولي للوردية الحالية -->
+  <!-- 1. حالة الفحص الأولي السريع للوردية -->
   <div
     v-if="isInitializing"
     class="min-h-screen w-full bg-surface-ground flex flex-col items-center justify-center p-6"
+    dir="rtl"
   >
-    <div class="dashboard-luminous-card rounded-2xl p-8 max-w-sm w-full text-center space-y-4">
+    <div
+      class="bg-surface-section border border-surface-border rounded-2xl p-7 max-w-xs w-full text-center space-y-3 shadow-sm"
+    >
       <div
-        class="w-14 h-14 mx-auto rounded-2xl dashboard-icon-gem flex items-center justify-center"
+        class="w-12 h-12 mx-auto rounded-2xl bg-primary/10 text-primary flex items-center justify-center"
       >
-        <ComputerDesktopIcon class="w-7 h-7 animate-pulse" />
+        <ArrowPathIcon class="w-6 h-6 animate-spin" />
       </div>
       <div>
-        <h2 class="text-base font-extrabold text-text-primary">جاري تهيئة نقطة البيع...</h2>
-        <p class="text-xs text-text-muted mt-1">
-          يتم التحقق من الوردية النشطة وصلاحيات نقاط البيع المتاحة.
-        </p>
+        <h2 class="text-sm font-extrabold text-text-primary">جاري فتح شاشة البيع...</h2>
+        <p class="text-xs text-text-muted mt-1">التحقق من الوردية الحالية</p>
       </div>
     </div>
   </div>
 
-  <!-- 2. وجود وردية مفتوحة: الدخول المباشر لشاشة البيع -->
+  <!-- 2. وجود وردية مفتوحة: الدخول الفوري لشاشة البيع -->
   <slot v-else-if="hasOpenShift" :shift="currentShift" :terminal="activeTerminal" />
 
-  <!-- 3. عدم وجود وردية مفتوحة: بوابة فتح الوردية -->
+  <!-- 3. عدم وجود وردية مفتوحة: نافذة فتح وردية خفيفة ومباشرة -->
   <div
     v-else
-    class="min-h-screen w-full bg-surface-ground flex flex-col items-center justify-center p-4 sm:p-6"
+    class="min-h-screen w-full bg-surface-ground flex items-center justify-center p-4"
+    dir="rtl"
   >
-    <div class="w-full max-w-4xl space-y-5">
-      <!-- الترويسة الزجاجية العلوية -->
-      <div class="dashboard-luminous-hero p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div
-              class="w-13 h-13 p-3 rounded-2xl dashboard-icon-gem flex items-center justify-center shrink-0"
-            >
-              <ComputerDesktopIcon class="w-7 h-7" />
-            </div>
-            <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold text-text-primary">
-                بدء وردية نقطة البيع
-              </h1>
-              <p class="text-xs sm:text-sm text-text-secondary mt-0.5">
-                أهلاً بك يا
-                <strong class="text-text-primary">{{ currentUserName }}</strong>
-                —
-                <span v-if="isSingleAutoSelected">
-                  تم تحديد نقطة البيع تلقائياً، أدخل العهدة الافتتاحية واضغط Enter للبدء فوراً.
-                </span>
-                <span v-else>
-                  اختر نقطة البيع المتاحة وأدخل العهدة الافتتاحية في الدرج لبدء البيع.
-                </span>
-              </p>
-            </div>
-          </div>
+    <!-- حالة تحميل النقاط -->
+    <div
+      v-if="loadingTerminals && availableTerminals.length === 0"
+      class="bg-surface-section rounded-2xl border border-surface-border p-8 max-w-sm w-full text-center space-y-3 shadow-sm"
+    >
+      <ArrowPathIcon class="w-7 h-7 text-primary mx-auto animate-spin" />
+      <p class="text-xs font-bold text-text-secondary">جاري تجهيز شاشة البيع...</p>
+    </div>
 
-          <div class="flex items-center gap-2 shrink-0">
-            <AppButton
-              variant="secondary"
-              :disabled="loadingTerminals || submitting"
-              @click="loadAvailableTerminals"
-            >
-              <span class="inline-flex items-center gap-1.5">
-                <ArrowPathIcon class="w-4 h-4" :class="{ 'animate-spin': loadingTerminals }" />
-                <span>تحديث</span>
-              </span>
-            </AppButton>
-
-            <AppButton
-              v-if="authStore.can('sales.terminals.view')"
-              variant="secondary"
-              :disabled="submitting"
-              @click="goToTerminalsSettings"
-            >
-              <span class="inline-flex items-center gap-1.5">
-                <Cog6ToothIcon class="w-4 h-4" />
-                <span>إعدادات النقاط</span>
-              </span>
-            </AppButton>
-
-            <AppButton variant="secondary" :disabled="submitting" @click="goBackToDashboard">
-              <span class="inline-flex items-center gap-1.5">
-                <HomeIcon class="w-4 h-4" />
-                <span>خروج</span>
-              </span>
-            </AppButton>
-          </div>
-        </div>
-      </div>
-
-      <!-- حالة تحميل النقاط المتاحة -->
+    <!-- حالة عدم وجود أي نقطة بيع مفعّلة في النظام -->
+    <div
+      v-else-if="availableTerminals.length === 0"
+      class="bg-surface-section rounded-2xl border border-surface-border p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-md"
+    >
       <div
-        v-if="loadingTerminals && availableTerminals.length === 0"
-        class="bg-surface-section rounded-2xl border border-surface-border p-10 text-center space-y-3"
+        class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center"
       >
-        <ArrowPathIcon class="w-8 h-8 text-primary mx-auto animate-spin" />
-        <p class="text-sm font-bold text-text-secondary">جاري تحميل نقاط البيع المتاحة...</p>
+        <ExclamationTriangleIcon class="w-6 h-6" />
       </div>
 
-      <!-- حالة عدم وجود أي نقطة بيع متاحة أو انشغال جميع النقاط -->
-      <div
-        v-else-if="availableTerminals.length === 0 || freeTerminals.length === 0"
-        class="bg-surface-section rounded-2xl border border-surface-border p-6 sm:p-8 space-y-6"
-      >
-        <div class="flex flex-col items-center text-center max-w-lg mx-auto space-y-3">
-          <div
-            class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30 flex items-center justify-center"
-          >
-            <ExclamationTriangleIcon class="w-7 h-7" />
-          </div>
-
-          <h2 class="text-lg font-extrabold text-text-primary">
-            {{
-              availableTerminals.length === 0
-                ? 'لا توجد نقاط بيع متاحة لحسابك حالياً'
-                : 'جميع نقاط البيع المصرّح لك بها مشغولة حالياً'
-            }}
-          </h2>
-
-          <p class="text-sm text-text-muted leading-relaxed">
-            {{
-              availableTerminals.length === 0
-                ? 'تأكد من تفعيل نقطة بيع واحدة على الأقل وإتاحة صلاحية التشغيل لحسابك من شاشة إعدادات نقاط البيع.'
-                : 'توجد ورديات مفتوحة حالياً على كافة النقاط المتاحة لك. انتظر إغلاق إحدى الورديات ثم اضغط تحديث.'
-            }}
-          </p>
-
-          <div class="flex items-center justify-center gap-3 pt-2 flex-wrap">
-            <AppButton :disabled="loadingTerminals" @click="loadAvailableTerminals">
-              <span class="inline-flex items-center gap-1.5">
-                <ArrowPathIcon class="w-4 h-4" :class="{ 'animate-spin': loadingTerminals }" />
-                <span>إعادة الفحص</span>
-              </span>
-            </AppButton>
-
-            <AppButton
-              v-if="authStore.can('sales.terminals.view')"
-              variant="secondary"
-              @click="goToTerminalsSettings"
-            >
-              الانتقال لإعدادات نقاط البيع
-            </AppButton>
-          </div>
-        </div>
-
-        <!-- عرض النقاط المشغولة لمعرفة الكاشير الشاغل لكل نقطة -->
-        <div v-if="availableTerminals.length > 0" class="pt-4 border-t border-surface-border">
-          <div class="text-xs font-bold text-text-muted mb-3">حالة النقاط حالياً:</div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <TerminalSelectionCard
-              v-for="terminal in availableTerminals"
-              :key="terminal.id"
-              :terminal="terminal"
-              :is-selected="false"
-            />
-          </div>
-        </div>
+      <div class="space-y-1.5">
+        <h2 class="text-base font-extrabold text-text-primary">
+          لا توجد شاشة بيع مهيأة لحسابك حالياً
+        </h2>
+        <p class="text-xs text-text-muted leading-relaxed">
+          يرجى تفعيل نقطة بيع (سوبرماركت أو مطعم) من إعدادات نقاط البيع أو تعيينها في ملف المستخدم.
+        </p>
       </div>
 
-      <!-- حالة توفر نقطة أو أكثر: نموذج فتح الوردية -->
-      <form v-else class="space-y-5" @submit.prevent="handleOpenShift">
-        <!-- أ. عرض النقاط: بطاقة ملخصة إن كانت نقطة واحدة وحيدة، أو شبكة بطاقات عند التعدد -->
-        <div
-          v-if="availableTerminals.length === 1 && selectedTerminal"
-          class="bg-surface-section rounded-2xl border border-primary/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+      <div class="flex items-center justify-center gap-2.5 pt-2 flex-wrap">
+        <AppButton :disabled="loadingTerminals" @click="loadAvailableTerminals"> تحديث </AppButton>
+
+        <AppButton
+          v-if="authStore.can('sales.terminals.view')"
+          variant="secondary"
+          @click="goToTerminalsSettings"
         >
-          <div class="flex items-center gap-3.5 min-w-0">
-            <div
-              class="w-12 h-12 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-sm"
-            >
-              <Squares2X2Icon v-if="selectedTerminal.ui_mode === 'touch_menu'" class="w-6 h-6" />
-              <QrCodeIcon v-else class="w-6 h-6" />
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-base font-extrabold text-text-primary">
-                  {{ selectedTerminal.name }}
-                </span>
-                <span
-                  v-if="selectedTerminal.code"
-                  class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-surface-ground border border-surface-border text-text-secondary"
-                  dir="ltr"
-                >
-                  {{ selectedTerminal.code }}
-                </span>
-                <AppBadge variant="success" size="xs" dot pill> محددة تلقائياً </AppBadge>
-              </div>
+          إعدادات نقاط البيع
+        </AppButton>
 
-              <div class="mt-1 flex items-center gap-3 text-xs text-text-muted flex-wrap">
-                <span>المستودع: {{ selectedTerminal.warehouse?.name || '---' }}</span>
-                <span v-if="selectedTerminal.cost_center?.name">
-                  • مركز التكلفة: {{ selectedTerminal.cost_center.name }}
-                </span>
-              </div>
+        <AppButton variant="secondary" @click="goBackToDashboard"> خروج </AppButton>
+      </div>
+    </div>
+
+    <!-- نافذة فتح الوردية المركّزة -->
+    <form
+      v-else
+      class="w-full bg-surface-section rounded-2xl border border-surface-border shadow-xl overflow-hidden"
+      :class="needsTerminalChoice ? 'max-w-2xl' : 'max-w-md'"
+      @submit.prevent="handleOpenShift"
+    >
+      <!-- رأس النافذة -->
+      <div
+        class="px-5 py-4 bg-surface-header border-b border-surface-border flex items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-sm"
+          >
+            <Squares2X2Icon v-if="selectedTerminal?.ui_mode === 'touch_menu'" class="w-5 h-5" />
+            <QrCodeIcon v-else class="w-5 h-5" />
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold text-text-primary truncate">فتح وردية جديدة</h1>
+            <p class="text-xs text-text-muted truncate">
+              الكاشير: <strong class="text-text-secondary">{{ currentUserName }}</strong>
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          :disabled="submitting"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-surface-border bg-surface-card hover:border-danger/50 hover:text-danger text-text-secondary inline-flex items-center gap-1 transition-colors cursor-pointer"
+          @click="goBackToDashboard"
+        >
+          <HomeIcon class="w-3.5 h-3.5" />
+          <span>خروج</span>
+        </button>
+      </div>
+
+      <!-- جسم النافذة -->
+      <div class="p-5 space-y-4">
+        <!-- أ. شارة الشاشة المحددة تلقائياً من ملف المستخدم أو النقطة الوحيدة -->
+        <div
+          v-if="!needsTerminalChoice && selectedTerminal"
+          class="rounded-xl p-3.5 bg-primary/5 border border-primary/30 flex items-center justify-between gap-3"
+        >
+          <div class="min-w-0">
+            <div class="text-xs text-text-muted">شاشة البيع المحددة:</div>
+            <div class="text-sm font-extrabold text-text-primary truncate mt-0.5">
+              {{ selectedTerminal.name }}
+            </div>
+            <div class="text-[11px] text-text-muted mt-0.5">
+              المستودع: {{ selectedTerminal.warehouse?.name || '---' }}
             </div>
           </div>
 
           <AppBadge
             :variant="selectedTerminal.ui_mode === 'touch_menu' ? 'primary' : 'info'"
-            size="md"
+            size="sm"
             pill
           >
             {{
@@ -208,18 +139,18 @@
           </AppBadge>
         </div>
 
-        <div
-          v-else
-          class="bg-surface-section rounded-2xl border border-surface-border p-4 sm:p-5 space-y-3"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold text-text-primary">
-              اختر نقطة البيع ({{ freeTerminals.length }} متاحة من {{ availableTerminals.length }})
-            </h2>
-            <span class="text-xs text-text-muted"> النقاط المقفولة عليها وردية مفتوحة حالياً </span>
+        <!-- ب. اختيار النشاط في حال لم يُحدد للمستخدم نقطة افتراضية وتعددت النقاط -->
+        <div v-else class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-text-secondary">
+              اختر شاشة البيع (النشاط) *
+            </label>
+            <span class="text-[11px] text-text-muted">
+              يمكنك تثبيتها تلقائياً من شاشة المستخدمين
+            </span>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <TerminalSelectionCard
               v-for="terminal in availableTerminals"
               :key="terminal.id"
@@ -229,109 +160,91 @@
             />
           </div>
 
-          <p v-if="getFieldError('pos_terminal_id')" class="text-xs font-bold text-danger pt-1">
+          <p v-if="getFieldError('pos_terminal_id')" class="text-xs font-bold text-danger">
             {{ getFieldError('pos_terminal_id') }}
           </p>
         </div>
 
-        <!-- ب. بطاقة العهدة الافتتاحية وزر البدء -->
-        <div
-          class="bg-surface-section rounded-2xl border border-surface-border p-5 sm:p-6 space-y-5 shadow-sm"
-        >
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-            <!-- حقل العهدة الافتتاحية -->
-            <div class="md:col-span-6 space-y-2">
-              <label
-                for="shift-opening-cash"
-                class="flex items-center justify-between text-sm font-bold text-text-secondary"
-              >
-                <span class="inline-flex items-center gap-1.5">
-                  <BanknotesIcon class="w-4 h-4 text-primary" />
-                  <span>العهدة الافتتاحية بالدرج (النقدية الموجودة) *</span>
-                </span>
-                <span class="text-[11px] font-medium text-text-muted">اضغط Enter للبدء</span>
-              </label>
-
-              <input
-                id="shift-opening-cash"
-                ref="openingCashInputRef"
-                v-model="openingCash"
-                type="number"
-                min="0"
-                step="0.01"
-                inputmode="decimal"
-                dir="ltr"
-                placeholder="0.00"
-                :disabled="submitting"
-                required
-                class="block w-full rounded-xl py-3.5 px-4 text-xl font-extrabold font-mono text-right bg-surface-card border text-text-primary placeholder:text-text-muted transition-all focus:outline-none focus:ring-2 disabled:opacity-60"
-                :class="
-                  getFieldError('opening_cash')
-                    ? 'border-danger focus:border-danger focus:ring-danger/20'
-                    : 'border-surface-border focus:border-primary focus:ring-primary/25'
-                "
-              />
-
-              <p v-if="getFieldError('opening_cash')" class="text-xs font-bold text-danger">
-                {{ getFieldError('opening_cash') }}
-              </p>
-              <p v-else class="text-[11px] text-text-muted">
-                أدخل المبلغ النقدي الموجود فعلياً في درج الكاشير عند بداية الوردية (يمكن تركه 0).
-              </p>
-            </div>
-
-            <!-- ملاحظات اختيارية -->
-            <div class="md:col-span-6 space-y-2">
-              <label for="shift-opening-notes" class="block text-sm font-bold text-text-secondary">
-                ملاحظات فتح الوردية (اختياري)
-              </label>
-              <textarea
-                id="shift-opening-notes"
-                v-model="notes"
-                rows="2"
-                maxlength="1000"
-                :disabled="submitting"
-                placeholder="مثال: وردية الصباح، استلام الدرج بفئة صرف..."
-                class="block w-full rounded-xl py-2.5 px-3.5 text-sm bg-surface-card border border-surface-border text-text-primary placeholder:text-text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60 resize-none"
-              ></textarea>
-              <p v-if="getFieldError('notes')" class="text-xs font-bold text-danger">
-                {{ getFieldError('notes') }}
-              </p>
-            </div>
-          </div>
-
-          <!-- رسالة خطأ عامة إن وُجدت -->
-          <div
-            v-if="generalError"
-            class="rounded-xl p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2"
+        <!-- ج. العهدة الافتتاحية -->
+        <div class="space-y-1.5">
+          <label
+            for="shift-opening-cash"
+            class="flex items-center justify-between text-xs font-extrabold text-text-secondary"
           >
-            <ExclamationTriangleIcon class="w-4 h-4 shrink-0" />
-            <span>{{ generalError }}</span>
-          </div>
+            <span class="inline-flex items-center gap-1.5">
+              <BanknotesIcon class="w-4 h-4 text-primary" />
+              <span>العهدة الافتتاحية بالدرج *</span>
+            </span>
+            <span class="text-[11px] font-medium text-text-muted">اضغط Enter للبدء فوراً</span>
+          </label>
 
-          <!-- شريط التأكيد -->
-          <div
-            class="pt-4 border-t border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div class="text-xs text-text-muted">
-              <template v-if="selectedTerminal">
-                النقطة المختارة:
-                <strong class="text-text-primary">{{ selectedTerminal.name }}</strong>
-              </template>
-              <template v-else> يرجى اختيار نقطة بيع متاحة أعلاه للمتابعة. </template>
-            </div>
+          <input
+            id="shift-opening-cash"
+            ref="openingCashInputRef"
+            v-model="openingCash"
+            type="number"
+            min="0"
+            step="0.01"
+            inputmode="decimal"
+            dir="ltr"
+            placeholder="0.00"
+            :disabled="submitting"
+            required
+            class="block w-full rounded-xl py-3 px-4 text-xl font-extrabold font-mono text-right bg-surface-card border text-text-primary placeholder:text-text-muted transition-all focus:outline-none focus:ring-2 disabled:opacity-60"
+            :class="
+              getFieldError('opening_cash')
+                ? 'border-danger focus:border-danger focus:ring-danger/20'
+                : 'border-surface-border focus:border-primary focus:ring-primary/25'
+            "
+          />
 
-            <AppButton type="submit" :disabled="!canSubmit" class="w-full sm:w-auto min-w-[200px]">
-              <span class="inline-flex items-center justify-center gap-2">
-                <ArrowPathIcon v-if="submitting" class="w-4 h-4 animate-spin" />
-                <PlayIcon v-else class="w-4 h-4" />
-                <span>{{ submitting ? 'جاري فتح الوردية...' : 'بدء الوردية والدخول للبيع' }}</span>
-              </span>
-            </AppButton>
-          </div>
+          <p v-if="getFieldError('opening_cash')" class="text-xs font-bold text-danger">
+            {{ getFieldError('opening_cash') }}
+          </p>
         </div>
-      </form>
-    </div>
+
+        <!-- د. ملاحظات اختيارية -->
+        <div class="space-y-1.5">
+          <label for="shift-opening-notes" class="block text-xs font-bold text-text-secondary">
+            ملاحظات (اختياري)
+          </label>
+          <input
+            id="shift-opening-notes"
+            v-model="notes"
+            type="text"
+            maxlength="1000"
+            :disabled="submitting"
+            placeholder="مثال: وردية مسائية..."
+            class="block w-full rounded-xl h-10 px-3.5 text-xs bg-surface-card border border-surface-border text-text-primary placeholder:text-text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+          />
+          <p v-if="getFieldError('notes')" class="text-xs font-bold text-danger">
+            {{ getFieldError('notes') }}
+          </p>
+        </div>
+
+        <!-- رسالة خطأ عامة -->
+        <div
+          v-if="generalError"
+          class="rounded-xl p-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-2"
+        >
+          <ExclamationTriangleIcon class="w-4 h-4 shrink-0" />
+          <span>{{ generalError }}</span>
+        </div>
+      </div>
+
+      <!-- تذييل النافذة -->
+      <div
+        class="px-5 py-3.5 bg-surface-ground/60 border-t border-surface-border flex items-center justify-end gap-2.5"
+      >
+        <AppButton type="submit" :disabled="!canSubmit" class="w-full justify-center py-2.5">
+          <span class="inline-flex items-center justify-center gap-2">
+            <ArrowPathIcon v-if="submitting" class="w-4 h-4 animate-spin" />
+            <PlayIcon v-else class="w-4 h-4" />
+            <span>{{ submitting ? 'جاري فتح الوردية...' : 'فتح الوردية وبدء البيع' }}</span>
+          </span>
+        </AppButton>
+      </div>
+    </form>
   </div>
 </template>
 
@@ -343,8 +256,6 @@ import { useToast } from 'vue-toastification'
 import {
   ArrowPathIcon,
   BanknotesIcon,
-  Cog6ToothIcon,
-  ComputerDesktopIcon,
   ExclamationTriangleIcon,
   HomeIcon,
   PlayIcon,
@@ -370,11 +281,16 @@ const posTerminalStore = usePosTerminalStore()
 
 const { currentShift, hasOpenShift, activeTerminal, submitting, validationErrors } =
   storeToRefs(posShiftStore)
-const { availableTerminals, loading: loadingTerminals } = storeToRefs(posTerminalStore)
+const {
+  availableTerminals,
+  defaultTerminalId,
+  loading: loadingTerminals,
+} = storeToRefs(posTerminalStore)
 
-// -- حالة البوابة والنموذج --
+// -- حالة النافذة والنموذج --
 const isInitializing = ref(true)
 const selectedTerminalId = ref(null)
+const isAutoResolved = ref(false)
 const openingCash = ref('0')
 const notes = ref('')
 const generalError = ref('')
@@ -385,16 +301,12 @@ const currentUserName = computed(
   () => authStore.user?.full_name || authStore.user?.name || authStore.user?.username || 'الكاشير',
 )
 
-const freeTerminals = computed(() =>
-  (availableTerminals.value || []).filter((terminal) => !terminal.is_occupied),
-)
-
 const selectedTerminal = computed(
-  () => freeTerminals.value.find((t) => t.id === selectedTerminalId.value) || null,
+  () => (availableTerminals.value || []).find((t) => t.id === selectedTerminalId.value) || null,
 )
 
-const isSingleAutoSelected = computed(
-  () => freeTerminals.value.length === 1 && Boolean(selectedTerminal.value),
+const needsTerminalChoice = computed(
+  () => availableTerminals.value.length > 1 && !isAutoResolved.value,
 )
 
 const canSubmit = computed(() => {
@@ -421,33 +333,44 @@ const getFieldError = (field) => {
 }
 
 const selectTerminal = (terminal) => {
-  if (!terminal || terminal.is_occupied) return
+  if (!terminal) return
   selectedTerminalId.value = terminal.id
   generalError.value = ''
   posShiftStore.resetValidationErrors()
   focusOpeningCash()
 }
 
-// -- جلب نقاط البيع المتاحة والتحديد التلقائي للنقطة الواحدة --
+// -- جلب نقاط البيع وتحديد الشاشة تلقائياً من ملف المستخدم أو النقطة الوحيدة --
 const loadAvailableTerminals = async () => {
   generalError.value = ''
+  isAutoResolved.value = false
+
   try {
-    await posTerminalStore.fetchAvailableTerminals()
+    const list = await posTerminalStore.fetchAvailableTerminals()
+    const preferredId = defaultTerminalId.value || authStore.user?.default_pos_terminal_id || null
 
-    const availableFree = freeTerminals.value
+    if (preferredId) {
+      const matched = list.find((t) => Number(t.id) === Number(preferredId))
+      if (matched) {
+        selectedTerminalId.value = matched.id
+        isAutoResolved.value = true
+        await focusOpeningCash()
+        return
+      }
+    }
 
-    if (availableFree.length === 1) {
-      // حالة النقطة الواحدة المتاحة: تحديد تلقائي وتركيز فوري على العهدة الافتتاحية
-      selectedTerminalId.value = availableFree[0].id
+    if (list.length === 1) {
+      selectedTerminalId.value = list[0].id
+      isAutoResolved.value = true
       await focusOpeningCash()
-    } else if (
-      selectedTerminalId.value &&
-      !availableFree.some((t) => t.id === selectedTerminalId.value)
-    ) {
+      return
+    }
+
+    if (selectedTerminalId.value && !list.some((t) => t.id === selectedTerminalId.value)) {
       selectedTerminalId.value = null
     }
   } catch (err) {
-    toast.error(posTerminalStore.error || 'تعذر تحميل نقاط البيع المتاحة.')
+    toast.error(posTerminalStore.error || 'تعذر تحميل شاشات البيع المتاحة.')
   }
 }
 
@@ -471,7 +394,7 @@ const initializeGate = async () => {
     await loadAvailableTerminals()
   } finally {
     isInitializing.value = false
-    if (!hasOpenShift.value && isSingleAutoSelected.value) {
+    if (!hasOpenShift.value && selectedTerminal.value) {
       await focusOpeningCash()
     }
   }
@@ -492,7 +415,7 @@ const handleOpenShift = async () => {
 
   try {
     const openedShift = await posShiftStore.openShift(payload)
-    toast.success(`تم فتح الوردية بنجاح على نقطة البيع: ${selectedTerminal.value.name}`)
+    toast.success(`تم فتح الوردية بنجاح (${selectedTerminal.value.name})`)
     openingCash.value = '0'
     notes.value = ''
     emit('shift-ready', openedShift)
@@ -503,13 +426,10 @@ const handleOpenShift = async () => {
     if (err.response?.status !== 422) {
       toast.error(message)
     }
-
-    // تحديث قائمة النقاط فوراً في حال سبق كاشير آخر بفتح نفس النقطة لحظياً
-    await loadAvailableTerminals()
   }
 }
 
-// عند إغلاق الوردية من داخل شاشة الكاشير، نعيد تحميل النقاط المتاحة تلقائياً
+// عند إغلاق الوردية من داخل شاشة الكاشير دون خروج، نعيد تجهيز النافذة
 watch(hasOpenShift, async (isOpen, wasOpen) => {
   if (!isOpen && wasOpen) {
     selectedTerminalId.value = null
@@ -526,7 +446,11 @@ const goToTerminalsSettings = () => {
 }
 
 const goBackToDashboard = () => {
-  router.push({ name: 'sales.dashboard' })
+  if (window.opener) {
+    window.close()
+  } else {
+    router.push({ name: 'sales.invoices.index' })
+  }
 }
 
 onMounted(() => {

@@ -90,6 +90,24 @@
           placeholder="اختر البنك..."
           :show-clear="true"
         />
+
+        <div class="md:col-span-2">
+          <AppDropdown
+            id="user-default-pos-terminal"
+            label="نقطة البيع الافتراضية (شاشة الكاشير)"
+            v-model="form.default_pos_terminal_id"
+            :options="formattedPosTerminals"
+            option-label="displayName"
+            option-value="id"
+            placeholder="اختر شاشة الكاشير (مطعم / سوبرماركت) أو اتركه فارغاً للاختيار عند الدخول..."
+            :loading="terminalsLoading"
+            :show-clear="true"
+          />
+          <p class="text-[11px] text-text-muted mt-1">
+            تحديد نقطة البيع هنا يجعل الكاشير يدخل مباشرة إلى شاشته المحددة (مطعم أو سوبرماركت) دون
+            تشتيت. اتركه فارغاً للمشرفين الذين يعملون على أكثر من نشاط.
+          </p>
+        </div>
       </div>
 
       <div class="pt-3 border-t border-surface-border/60 flex items-center justify-between gap-4">
@@ -133,6 +151,7 @@ import { useRoleStore } from '@/stores/roleStore'
 import { useCostCenterStore } from '@/modules/accounting/stores/costCenterStore'
 import { useBoxStore } from '@/modules/accounting/stores/boxStore'
 import { useBankAccountStore } from '@/modules/accounting/stores/bankAccountStore'
+import { usePosTerminalStore } from '@/modules/sales/stores/posTerminalStore'
 
 const props = defineProps({
   initialData: { type: Object, default: () => ({}) },
@@ -145,6 +164,7 @@ const roleStore = useRoleStore()
 const costCenterStore = useCostCenterStore()
 const boxStore = useBoxStore()
 const bankAccountStore = useBankAccountStore()
+const posTerminalStore = usePosTerminalStore()
 
 const roles = computed(() => roleStore.roles || [])
 const activeCostCenters = computed(() => costCenterStore.activeCostCenters || [])
@@ -155,12 +175,30 @@ const formattedBankAccounts = computed(() =>
     displayName: `${b.bank_name} - ${b.account_number}`,
   })),
 )
+const terminalsLoading = computed(() => posTerminalStore.loading)
+const formattedPosTerminals = computed(() =>
+  (posTerminalStore.terminals || [])
+    .filter((t) => t.is_active !== false && t.is_active !== 0)
+    .map((t) => {
+      const modeLabel = t.ui_mode === 'touch_menu' ? 'مطعم / منيو لمس' : 'سوبرماركت / باركود'
+      const codePrefix = t.code ? `[${t.code}] ` : ''
+      return {
+        ...t,
+        displayName: `${codePrefix}${t.name} (${modeLabel})`,
+      }
+    }),
+)
 
 onMounted(async () => {
-  if (roleStore.roles?.length === 0) await roleStore.fetchRoles()
-  if (costCenterStore.costCenters?.length === 0) await costCenterStore.fetchCostCenters()
-  if (boxStore.boxes?.length === 0) await boxStore.fetchBoxes()
-  if (bankAccountStore.bankAccounts?.length === 0) await bankAccountStore.fetchBankAccounts()
+  const tasks = []
+  if (roleStore.roles?.length === 0) tasks.push(roleStore.fetchRoles())
+  if (costCenterStore.costCenters?.length === 0) tasks.push(costCenterStore.fetchCostCenters())
+  if (boxStore.boxes?.length === 0) tasks.push(boxStore.fetchBoxes())
+  if (bankAccountStore.bankAccounts?.length === 0) tasks.push(bankAccountStore.fetchBankAccounts())
+  if (posTerminalStore.terminals?.length === 0) {
+    tasks.push(posTerminalStore.fetchTerminals(1, { per_page: 200, is_active: 1 }))
+  }
+  await Promise.allSettled(tasks)
 })
 
 const form = ref({
@@ -174,6 +212,7 @@ const form = ref({
   default_warehouse_id: null,
   default_box_id: null,
   default_bank_account_id: null,
+  default_pos_terminal_id: null,
   stock_control: true,
 })
 
@@ -192,6 +231,7 @@ watch(
         default_warehouse_id: newData.default_warehouse_id || null,
         default_box_id: newData.default_box_id || null,
         default_bank_account_id: newData.default_bank_account_id || null,
+        default_pos_terminal_id: newData.default_pos_terminal_id || null,
         stock_control:
           newData.stock_control !== undefined && newData.stock_control !== null
             ? Boolean(newData.stock_control)
@@ -209,6 +249,7 @@ watch(
         default_warehouse_id: null,
         default_box_id: null,
         default_bank_account_id: null,
+        default_pos_terminal_id: null,
         stock_control: true,
       }
     }
@@ -220,6 +261,7 @@ const handleSubmit = () => {
   emit('submit', {
     ...form.value,
     default_warehouse_id: form.value.default_warehouse_id || null,
+    default_pos_terminal_id: form.value.default_pos_terminal_id || null,
     stock_control: Boolean(form.value.stock_control),
   })
 }

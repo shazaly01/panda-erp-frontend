@@ -9,7 +9,11 @@
           كرتونة).
         </p>
       </div>
-      <AppButton v-if="authStore.can('unit.create')" @click="openCreateModal" icon="plus">
+      <AppButton
+        v-if="authStore.can('inventory.units.create')"
+        @click="openCreateModal"
+        icon="plus"
+      >
         إضافة وحدة قياس
       </AppButton>
     </div>

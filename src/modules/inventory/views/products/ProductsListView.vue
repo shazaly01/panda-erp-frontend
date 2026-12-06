@@ -39,6 +39,7 @@
       :loading="loading"
       @page-change="handlePageChange"
       @quick-edit="openQuickEditModal"
+      @edit-image="openImageModal"
       @edit="goToEditPage"
       @delete="openDeleteDialog"
     />
@@ -48,6 +49,13 @@
       v-model="isQuickEditOpen"
       :product="productToQuickEdit"
       @open-full-edit="goToEditPage"
+    />
+
+    <!-- نافذة تعديل وإضافة وحذف صورة الصنف مباشرة من الجدول -->
+    <ProductImageModal
+      v-model="isImageModalOpen"
+      :product="productToEditImage"
+      @saved="handleImageSaved"
     />
 
     <!-- حوار تأكيد الحذف -->
@@ -76,6 +84,7 @@ import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import ProductsFilter from './components/ProductsFilter.vue'
 import ProductsTable from './components/ProductsTable.vue'
 import ProductQuickEditModal from './components/ProductQuickEditModal.vue'
+import ProductImageModal from './components/ProductImageModal.vue'
 
 const LIST_VIEW_STATE_KEY = 'erp_inventory_products_list_return_state'
 
@@ -188,6 +197,29 @@ const productToQuickEdit = ref(null)
 const openQuickEditModal = (product) => {
   productToQuickEdit.value = product
   isQuickEditOpen.value = true
+}
+
+// -- تعديل صورة الصنف مباشرة من الجدول --
+const isImageModalOpen = ref(false)
+const productToEditImage = ref(null)
+
+const openImageModal = (product) => {
+  productToEditImage.value = product
+  isImageModalOpen.value = true
+}
+
+const handleImageSaved = (responsePayload) => {
+  const updated = responsePayload?.data || responsePayload
+  if (
+    updated &&
+    productToEditImage.value &&
+    Number(productToEditImage.value.id) === Number(updated.id)
+  ) {
+    productToEditImage.value = {
+      ...productToEditImage.value,
+      ...updated,
+    }
+  }
 }
 
 // -- التوجيه لشاشتي الإضافة والتعديل المستقلتين مع حفظ الصفحة وموضع التمرير --

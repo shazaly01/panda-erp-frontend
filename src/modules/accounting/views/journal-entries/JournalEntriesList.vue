@@ -1,4 +1,4 @@
-<!--src\modules\accounting\views\journal-entries\JournalEntriesList.vue-->
+<!-- src/modules/accounting/views/journal-entries/JournalEntriesList.vue -->
 <template>
   <div class="space-y-6">
     <div class="flex justify-between items-center">
@@ -14,14 +14,17 @@
     </div>
 
     <JournalEntriesFilter
-      v-model:searchQuery="searchQuery"
-      v-model:statusFilter="statusFilter"
-      v-model:startDate="startDate"
-      v-model:endDate="endDate"
-      @update:searchQuery="onSearch"
-      @update:statusFilter="handlePageChange(1)"
-      @update:startDate="handlePageChange(1)"
-      @update:endDate="handlePageChange(1)"
+      :search-query="listFilters.search"
+      :source-filter="listFilters.source"
+      :status-filter="listFilters.status"
+      :start-date="listFilters.start_date"
+      :end-date="listFilters.end_date"
+      @update:search-query="onSearchUpdate"
+      @update:source-filter="onFilterChange('source', $event)"
+      @update:status-filter="onFilterChange('status', $event)"
+      @update:start-date="onFilterChange('start_date', $event)"
+      @update:end-date="onFilterChange('end_date', $event)"
+      @reset="onResetFilters"
     />
 
     <JournalEntriesTable
@@ -60,7 +63,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
@@ -79,41 +82,45 @@ const authStore = useAuthStore()
 const journalStore = useJournalEntryStore()
 const toast = useToast()
 
-const { entries, pagination, loading } = storeToRefs(journalStore)
+const { entries, pagination, loading, listFilters } = storeToRefs(journalStore)
 
-// -- الفلاتر --
-const searchQuery = ref('')
-const statusFilter = ref('')
-const startDate = ref('')
-const endDate = ref('')
 let searchTimeout = null
 
-const onSearch = () => {
+const onSearchUpdate = (value) => {
+  journalStore.setListFilters({ search: value ?? '' })
   clearTimeout(searchTimeout)
   searchTimeout = setTimeout(() => {
     handlePageChange(1)
-  }, 500)
+  }, 450)
 }
 
-// -- جلب البيانات --
-const handlePageChange = async (page = 1) => {
-  const filters = {
-    page,
-    search: searchQuery.value,
-    status: statusFilter.value,
-    start_date: startDate.value,
-    end_date: endDate.value,
-  }
+const onFilterChange = (field, value) => {
+  clearTimeout(searchTimeout)
+  journalStore.setListFilters({ [field]: value ?? '' })
+  handlePageChange(1)
+}
 
+const onResetFilters = () => {
+  clearTimeout(searchTimeout)
+  journalStore.resetListFilters()
+  handlePageChange(1)
+}
+
+// -- جلب البيانات مع الحفاظ على الفلاتر والصفحة الحالية --
+const handlePageChange = async (page = 1) => {
   try {
-    await journalStore.fetchEntries(filters)
+    await journalStore.fetchEntries({ page })
   } catch (error) {
     toast.error('حدث خطأ أثناء جلب قائمة القيود.')
   }
 }
 
 onMounted(() => {
-  handlePageChange()
+  handlePageChange(listFilters.value.page || 1)
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(searchTimeout)
 })
 
 // -- التنقل لصفحات الإدخال والتعديل (Full Page) --
@@ -152,7 +159,7 @@ const postSelectedEntry = async () => {
     try {
       await journalStore.postEntry(entryToPost.value.id)
       toast.success('تم ترحيل القيد واعتماده بنجاح.')
-      await handlePageChange(pagination.value?.current_page || 1)
+      await handlePageChange(pagination.value?.current_page || listFilters.value.page || 1)
     } catch (error) {
       toast.error(journalStore.error || 'حدث خطأ أثناء ترحيل القيد.')
     } finally {
@@ -181,10 +188,9 @@ const deleteSelectedEntry = async () => {
       await journalStore.deleteEntry(entryToDelete.value.id)
       toast.success('تم حذف المسودة بنجاح.')
 
+      const currentPage = pagination.value?.current_page || listFilters.value.page || 1
       const targetPage =
-        entries.value.length === 0 && pagination.value?.current_page > 1
-          ? pagination.value.current_page - 1
-          : pagination.value.current_page
+        entries.value.length === 0 && currentPage > 1 ? currentPage - 1 : currentPage
 
       await handlePageChange(targetPage)
     } catch (error) {

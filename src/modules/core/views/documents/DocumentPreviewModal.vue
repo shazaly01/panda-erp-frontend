@@ -1,3 +1,4 @@
+<!--src\modules\core\views\documents\DocumentPreviewModal.vue--->
 <template>
   <Transition
     enter-active-class="transition ease-out duration-300"

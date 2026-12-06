@@ -1,156 +1,243 @@
 <!-- src/modules/sales/views/pos/PosCashierView.vue -->
 <template>
-  <StartShiftGate ref="shiftGateRef" @shift-ready="handleShiftReady">
-    <template #default="{ shift, terminal }">
-      <div
-        class="h-screen w-full bg-surface-ground flex flex-col overflow-hidden text-right font-sans select-none"
-        dir="rtl"
-      >
-        <!-- 1. الشريط العلوي الموحد للكاشير -->
-        <PosCashierTopBar
-          :shift="shift"
-          :terminal="terminal"
-          :active-draft-id="activeDraftId"
-          :active-draft-number="activeDraftNumber"
-          :table-label="tableLabel"
-          :selected-partner="selectedPartner"
-          :partner-id="partnerId"
-          :customer-name-text="customerNameText"
-          :suspended-count="suspendedOrders.length"
-          :last-saved-sale="lastSavedSale"
-          :auto-preview-after-save="autoPreviewAfterSave"
-          :is-fullscreen="isFullscreen"
-          @update:auto-preview-after-save="autoPreviewAfterSave = $event"
-          @update:partner-id="partnerId = $event"
-          @update:customer-name-text="customerNameText = $event"
-          @open-suspended="openSuspendedDrawer"
-          @open-last-preview="openLastSavedPreview"
-          @toggle-fullscreen="toggleFullscreen"
-          @open-close-shift="handleOpenCloseShift"
-          @clear-draft="askResetCart"
-          @exit="exitPos"
-        />
+  <div class="relative min-h-screen w-full">
+    <StartShiftGate ref="shiftGateRef" @shift-ready="handleShiftReady">
+      <template #default="{ shift, terminal }">
+        <div
+          class="h-screen w-full bg-surface-ground flex flex-col overflow-hidden text-right font-sans select-none"
+          dir="rtl"
+        >
+          <!-- 1. الشريط العلوي الموحد للكاشير -->
+          <PosCashierTopBar
+            :shift="shift"
+            :terminal="terminal"
+            :active-draft-id="activeDraftId"
+            :active-draft-number="activeDraftNumber"
+            :table-label="tableLabel"
+            :selected-partner="selectedPartner"
+            :partner-id="partnerId"
+            :customer-name-text="customerNameText"
+            :suspended-count="suspendedOrders.length"
+            :last-saved-sale="lastSavedSale"
+            :auto-preview-after-save="autoPreviewAfterSave"
+            :is-fullscreen="isFullscreen"
+            @update:auto-preview-after-save="autoPreviewAfterSave = $event"
+            @update:partner-id="partnerId = $event"
+            @update:customer-name-text="customerNameText = $event"
+            @open-suspended="openSuspendedDrawer"
+            @open-last-preview="openLastSavedPreview"
+            @toggle-fullscreen="toggleFullscreen"
+            @open-close-shift="handleOpenCloseShift(false)"
+            @clear-draft="askResetCart"
+            @exit="openExitChoiceModal"
+          />
 
-        <!-- 2. مساحة العمل المتكيفة تلقائياً حسب وضع نقطة البيع -->
-        <PosTouchMenuWorkspace
-          v-if="isTouchMenu"
-          :cart-items="cartItems"
-          :effective-settings="effectiveSettings"
-          :categories="categories"
-          :catalog-products="catalogProducts"
-          :filtered-catalog-products="filteredCatalogProducts"
-          :selected-category-id="selectedCategoryId"
-          :catalog-search-query="catalogSearchQuery"
-          :loading-catalog="loadingCatalog"
-          :order-type="orderType"
-          :table-label="tableLabel"
-          :discount-type="discountType"
-          :discount-value="discountValue"
-          :service-charge="serviceCharge"
-          :delivery-fee="deliveryFee"
-          :grand-total="grandTotal"
-          :has-min-price-violation="hasMinPriceViolation"
-          :is-suspending="isSuspending"
-          :is-checking-out="isCheckingOut"
-          :get-product-qty-in-cart="getProductQtyInCart"
-          @update:selected-category-id="selectedCategoryId = $event"
-          @update:catalog-search-query="catalogSearchQuery = $event"
-          @update:order-type="orderType = $event"
-          @update:table-label="tableLabel = $event"
-          @update:discount-type="discountType = $event"
-          @update:discount-value="discountValue = $event"
-          @update:service-charge="serviceCharge = $event"
-          @update:delivery-fee="deliveryFee = $event"
-          @add-product="addProductToCart($event)"
-          @increment-qty="incrementLineQuantity($event)"
-          @decrement-qty="decrementLineQuantity($event)"
-          @update-unit="(idx, unitId) => updateLineUnit(idx, unitId)"
-          @remove-item="removeCartItem($event)"
-          @reset-cart="askResetCart"
-          @suspend-cart="suspendCurrentCart()"
-          @open-checkout="openCheckoutModal"
-          @reload-catalog="loadCatalog()"
-        />
+          <!-- 2. مساحة العمل المتكيفة تلقائياً حسب وضع نقطة البيع -->
+          <PosTouchMenuWorkspace
+            v-if="isTouchMenu"
+            :cart-items="cartItems"
+            :effective-settings="effectiveSettings"
+            :categories="categories"
+            :catalog-products="catalogProducts"
+            :filtered-catalog-products="filteredCatalogProducts"
+            :selected-category-id="selectedCategoryId"
+            :catalog-search-query="catalogSearchQuery"
+            :loading-catalog="loadingCatalog"
+            :order-type="orderType"
+            :table-label="tableLabel"
+            :discount-type="discountType"
+            :discount-value="discountValue"
+            :service-charge="serviceCharge"
+            :delivery-fee="deliveryFee"
+            :grand-total="grandTotal"
+            :has-min-price-violation="hasMinPriceViolation"
+            :is-suspending="isSuspending"
+            :is-checking-out="isCheckingOut"
+            :get-product-qty-in-cart="getProductQtyInCart"
+            @update:selected-category-id="selectedCategoryId = $event"
+            @update:catalog-search-query="catalogSearchQuery = $event"
+            @update:order-type="orderType = $event"
+            @update:table-label="tableLabel = $event"
+            @update:discount-type="discountType = $event"
+            @update:discount-value="discountValue = $event"
+            @update:service-charge="serviceCharge = $event"
+            @update:delivery-fee="deliveryFee = $event"
+            @add-product="addProductToCart($event)"
+            @increment-qty="incrementLineQuantity($event)"
+            @decrement-qty="decrementLineQuantity($event)"
+            @update-unit="(idx, unitId) => updateLineUnit(idx, unitId)"
+            @remove-item="removeCartItem($event)"
+            @reset-cart="askResetCart"
+            @suspend-cart="suspendCurrentCart()"
+            @open-checkout="openCheckoutModal"
+            @reload-catalog="loadCatalog()"
+          />
 
-        <PosRetailWorkspace
-          v-else
-          :cart-items="cartItems"
-          :effective-settings="effectiveSettings"
-          :catalog-products="catalogProducts"
-          :loading-catalog="loadingCatalog"
-          :search-results="searchResults"
-          :searching-products="searchingProducts"
-          :discount-type="discountType"
-          :discount-value="discountValue"
-          :header-discount-amount="headerDiscountAmount"
-          :grand-total="grandTotal"
-          :has-min-price-violation="hasMinPriceViolation"
-          :is-suspending="isSuspending"
-          :is-checking-out="isCheckingOut"
-          :is-line-price-below-min="isLinePriceBelowMin"
-          :get-line-min-allowed-price="getLineMinAllowedPrice"
-          :get-line-available-stock="getLineAvailableStock"
-          :get-product-qty-in-cart="getProductQtyInCart"
-          :search-products="searchTerminalProducts"
-          :scan-or-add-by-query="scanOrAddByQuery"
-          @update:discount-type="discountType = $event"
-          @update:discount-value="discountValue = $event"
-          @add-product="addProductToCart($event)"
-          @update-qty="(idx, val) => updateLineQuantity(idx, val)"
-          @increment-qty="incrementLineQuantity($event)"
-          @decrement-qty="decrementLineQuantity($event)"
-          @update-unit="(idx, unitId) => updateLineUnit(idx, unitId)"
-          @update-price="(idx, price) => updateLinePrice(idx, price)"
-          @update-discount="(idx, val) => updateLineDiscount(idx, val)"
-          @remove-item="removeCartItem($event)"
-          @reset-cart="askResetCart"
-          @suspend-cart="suspendCurrentCart()"
-          @open-checkout="openCheckoutModal"
-        />
+          <PosRetailWorkspace
+            v-else
+            :cart-items="cartItems"
+            :valid-items-count="totalItemsCount"
+            :effective-settings="effectiveSettings"
+            :catalog-products="catalogProducts"
+            :loading-catalog="loadingCatalog"
+            :search-results="searchResults"
+            :searching-products="searchingProducts"
+            :discount-type="discountType"
+            :discount-value="discountValue"
+            :header-discount-amount="headerDiscountAmount"
+            :grand-total="grandTotal"
+            :has-min-price-violation="hasMinPriceViolation"
+            :is-suspending="isSuspending"
+            :is-checking-out="isCheckingOut"
+            :is-line-price-below-min="isLinePriceBelowMin"
+            :get-line-min-allowed-price="getLineMinAllowedPrice"
+            :get-line-available-stock="getLineAvailableStock"
+            :get-product-qty-in-cart="getProductQtyInCart"
+            :parse-multiplier-query="parseMultiplierQuery"
+            :search-products="searchTerminalProducts"
+            :scan-or-add-by-query="scanOrAddByQuery"
+            :select-product-in-row="selectProductInRow"
+            :add-product-to-cart="addProductToCart"
+            :append-empty-row="appendEmptyCartRow"
+            :clear-line-product="clearLineProduct"
+            @update:discount-type="discountType = $event"
+            @update:discount-value="discountValue = $event"
+            @update-qty="(idx, val) => updateLineQuantity(idx, val)"
+            @increment-qty="incrementLineQuantity($event)"
+            @decrement-qty="decrementLineQuantity($event)"
+            @update-unit="(idx, unitId) => updateLineUnit(idx, unitId)"
+            @update-price="(idx, price) => updateLinePrice(idx, price)"
+            @remove-item="removeCartItem($event)"
+            @reset-cart="askResetCart"
+            @suspend-cart="suspendCurrentCart()"
+            @open-checkout="openCheckoutModal"
+          />
 
-        <!-- 3. نافذة التحصيل السريع -->
-        <CheckoutModal
-          v-model="isCheckoutModalOpen"
-          :grand-total="grandTotal"
-          :items-count="totalItemsCount"
-          :table-label="tableLabel"
-          :customer-label="checkoutCustomerLabel"
-          :is-submitting="isCheckingOut"
-          @confirm="confirmCheckout"
-        />
+          <!-- 3. نافذة التحصيل السريع -->
+          <CheckoutModal
+            v-model="isCheckoutModalOpen"
+            :grand-total="grandTotal"
+            :items-count="totalItemsCount"
+            :table-label="tableLabel"
+            :customer-label="checkoutCustomerLabel"
+            :is-submitting="isCheckingOut"
+            @confirm="confirmCheckout"
+          />
 
-        <!-- 4. درج السلال المعلّقة والطاولات المفتوحة -->
-        <SuspendedOrdersDrawer
-          v-model="isSuspendedDrawerOpen"
-          :orders="suspendedOrders"
-          :loading="loadingSuspended"
-          :active-draft-id="activeDraftId"
-          :is-touch-menu="isTouchMenu"
-          @refresh="fetchSuspendedOrders"
-          @resume="loadSuspendedOrderToCart($event, false)"
-          @checkout="loadSuspendedOrderToCart($event, true)"
-          @delete="deleteSuspendedOrder"
-        />
+          <!-- 4. درج السلال المعلّقة والطاولات المفتوحة -->
+          <SuspendedOrdersDrawer
+            v-model="isSuspendedDrawerOpen"
+            :orders="suspendedOrders"
+            :loading="loadingSuspended"
+            :active-draft-id="activeDraftId"
+            :is-touch-menu="isTouchMenu"
+            @refresh="fetchSuspendedOrders"
+            @resume="loadSuspendedOrderToCart($event, false)"
+            @checkout="loadSuspendedOrderToCart($event, true)"
+            @delete="deleteSuspendedOrder"
+          />
 
-        <!-- 5. نافذة معاينة الفاتورة السريعة (مُعاد استخدامها مع خيار التفعيل/الإلغاء) -->
-        <SalesInvoicePreviewModal v-model="isPreviewModalOpen" :sale="previewSaleData" />
+          <!-- 5. نافذة معاينة الفاتورة السريعة (مُعاد استخدامها مع خيار التفعيل/الإلغاء) -->
+          <SalesInvoicePreviewModal v-model="isPreviewModalOpen" :sale="previewSaleData" />
 
-        <!-- 6. تأكيد تفريغ السلة الحالية -->
-        <AppConfirmDialog
-          v-model="isResetConfirmOpen"
-          title="تأكيد تفريغ السلة"
-          :message="
-            activeDraftId
-              ? 'سيتم إلغاء تعديل الطلب المعلّق والبدء بسلة جديدة فارغة (دون حذف المسودة المحفوظة). هل تريد المتابعة؟'
-              : 'سيتم حذف جميع الأصناف الموجودة في السلة الحالية. هل تريد المتابعة؟'
-          "
-          confirm-text="نعم، تفريغ السلة"
-          confirm-variant="danger"
-          @confirmed="confirmResetCart"
-        />
-      </div>
-    </template>
-  </StartShiftGate>
+          <!-- 6. نافذة مطابقة وإقفال الوردية الحالية -->
+          <CloseShiftModal
+            v-model="isCloseShiftModalOpen"
+            :shift="shift"
+            @closed="handleShiftClosed"
+          />
+
+          <!-- 7. تأكيد تفريغ السلة الحالية -->
+          <AppConfirmDialog
+            v-model="isResetConfirmOpen"
+            title="تأكيد تفريغ السلة"
+            :message="
+              activeDraftId
+                ? 'سيتم إلغاء تعديل الطلب المعلّق والبدء بسلة جديدة فارغة (دون حذف المسودة المحفوظة). هل تريد المتابعة؟'
+                : 'سيتم حذف جميع الأصناف الموجودة في السلة الحالية. هل تريد المتابعة؟'
+            "
+            confirm-text="نعم، تفريغ السلة"
+            confirm-variant="danger"
+            @confirmed="confirmResetCart"
+          />
+
+          <!-- 8. نافذة خيارات الخروج الذكي من شاشة البيع -->
+          <AppDialog
+            v-model="isExitChoiceModalOpen"
+            title="الخروج من شاشة المبيعات"
+            size="md"
+            border-color="border-primary"
+          >
+            <div class="space-y-3 text-right" dir="rtl">
+              <p class="text-xs text-text-secondary leading-relaxed">
+                ورديتك الحالية (<strong class="font-mono text-primary">{{
+                  shift?.shift_number || `#${shift?.id}`
+                }}</strong
+                >) ما زالت مفتوحة. كيف تود الخروج؟
+              </p>
+
+              <div class="space-y-2.5 pt-1">
+                <button
+                  type="button"
+                  class="w-full text-right p-3.5 rounded-xl border border-surface-border bg-surface-card hover:border-primary hover:bg-primary/5 transition-all cursor-pointer flex items-start gap-3"
+                  @click="confirmTemporaryExit"
+                >
+                  <div
+                    class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
+                  >
+                    <ArrowRightOnRectangleIcon class="w-5 h-5" />
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-text-primary">
+                      خروج مؤقت (إبقاء الوردية مفتوحة)
+                    </div>
+                    <p class="text-[11px] text-text-muted mt-0.5 leading-relaxed">
+                      إغلاق الشاشة الآن والعودة لاحقاً لمتابعة البيع على نفس الوردية دون إعادة
+                      فتحها.
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  v-if="authStore.can('sales.shifts.close')"
+                  type="button"
+                  class="w-full text-right p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/5 hover:border-amber-500 hover:bg-amber-500/10 transition-all cursor-pointer flex items-start gap-3"
+                  @click="confirmCloseShiftAndExit"
+                >
+                  <div
+                    class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0"
+                  >
+                    <LockClosedIcon class="w-5 h-5" />
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-text-primary">
+                      إقفال الوردية والخروج النهائي
+                    </div>
+                    <p class="text-[11px] text-text-muted mt-0.5 leading-relaxed">
+                      مطابقة الدرج وإغلاق الوردية الحالية وطباعة تقرير الإقفال (Z-Report) ثم الخروج.
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <template #footer>
+              <AppButton variant="secondary" @click="isExitChoiceModalOpen = false">
+                متابعة البيع
+              </AppButton>
+            </template>
+          </AppDialog>
+        </div>
+      </template>
+    </StartShiftGate>
+
+    <!-- 9. نافذة معاينة وطباعة تقرير إقفال الوردية (Z-Report) خارج البوابة لتبقى ظاهرة بعد الإقفال -->
+    <ShiftSummaryModal
+      v-model="isShiftSummaryModalOpen"
+      :shift="closedShiftReport"
+      :reconcile-data="closedShiftReconcileData"
+    />
+  </div>
 </template>
 
 <script setup>
@@ -158,10 +245,14 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
+import { ArrowRightOnRectangleIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 
+import { useAuthStore } from '@/stores/authStore'
 import { usePosShiftStore } from '@/modules/sales/stores/posShiftStore'
 import { usePosCashier } from './composables/usePosCashier'
 
+import AppButton from '@/components/ui/AppButton.vue'
+import AppDialog from '@/components/ui/AppDialog.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import SalesInvoicePreviewModal from '@/modules/sales/views/invoices/components/SalesInvoicePreviewModal.vue'
 import StartShiftGate from './components/StartShiftGate.vue'
@@ -170,14 +261,23 @@ import PosRetailWorkspace from './components/PosRetailWorkspace.vue'
 import PosTouchMenuWorkspace from './components/PosTouchMenuWorkspace.vue'
 import CheckoutModal from './components/CheckoutModal.vue'
 import SuspendedOrdersDrawer from './components/SuspendedOrdersDrawer.vue'
+import CloseShiftModal from './components/CloseShiftModal.vue'
+import ShiftSummaryModal from '@/modules/sales/views/shifts/components/ShiftSummaryModal.vue'
 
 const router = useRouter()
 const toast = useToast()
+const authStore = useAuthStore()
 const posShiftStore = usePosShiftStore()
 const { currentShift, activeTerminal } = storeToRefs(posShiftStore)
 
 const shiftGateRef = ref(null)
 const isResetConfirmOpen = ref(false)
+const isCloseShiftModalOpen = ref(false)
+const isExitChoiceModalOpen = ref(false)
+const shouldExitAfterSummary = ref(false)
+const isShiftSummaryModalOpen = ref(false)
+const closedShiftReport = ref(null)
+const closedShiftReconcileData = ref(null)
 
 const {
   isTouchMenu,
@@ -193,6 +293,7 @@ const {
   loadCatalog,
   searchResults,
   searchingProducts,
+  parseMultiplierQuery,
   searchTerminalProducts,
   scanOrAddByQuery,
 
@@ -220,14 +321,16 @@ const {
   getLineAvailableStock,
   getProductQtyInCart,
 
-  // إجراءات السلة
+  // إجراءات السلة والصفوف
+  appendEmptyCartRow,
+  clearLineProduct,
+  selectProductInRow,
   addProductToCart,
   updateLineQuantity,
   incrementLineQuantity,
   decrementLineQuantity,
   updateLineUnit,
   updateLinePrice,
-  updateLineDiscount,
   removeCartItem,
   resetCart,
 
@@ -277,7 +380,7 @@ const openSuspendedDrawer = () => {
 }
 
 const askResetCart = () => {
-  if (cartItems.value.length === 0 && !activeDraftId.value) return
+  if (totalItemsCount.value === 0 && !activeDraftId.value) return
   isResetConfirmOpen.value = true
 }
 
@@ -287,11 +390,46 @@ const confirmResetCart = () => {
   refocusBarcodeIfRetail()
 }
 
-// نقطة الربط الجاهزة لنافذة إقفال الوردية (تُربط بـ CloseShiftModal في الشاشة الرابعة)
-const handleOpenCloseShift = () => {
-  toast.info(
-    'سيتم فتح نافذة مطابقة وإقفال الوردية مباشرة بعد إضافة الشاشة الرابعة (إدارة الورديات).',
-  )
+const handleOpenCloseShift = (exitAfter = false) => {
+  if (!currentShift.value) return
+  if (!authStore.can('sales.shifts.close')) {
+    toast.error('ليس لديك صلاحية إقفال الوردية.')
+    return
+  }
+  shouldExitAfterSummary.value = Boolean(exitAfter)
+  isCloseShiftModalOpen.value = true
+}
+
+const handleShiftClosed = ({ shift: closedShift, reconcileData }) => {
+  resetCart(true)
+  isCloseShiftModalOpen.value = false
+
+  if (closedShift) {
+    closedShiftReport.value = closedShift
+    closedShiftReconcileData.value = reconcileData || null
+    isShiftSummaryModalOpen.value = true
+  } else if (shouldExitAfterSummary.value) {
+    shouldExitAfterSummary.value = false
+    exitPos()
+  }
+}
+
+const openExitChoiceModal = () => {
+  if (!currentShift.value) {
+    exitPos()
+    return
+  }
+  isExitChoiceModalOpen.value = true
+}
+
+const confirmTemporaryExit = () => {
+  isExitChoiceModalOpen.value = false
+  exitPos()
+}
+
+const confirmCloseShiftAndExit = () => {
+  isExitChoiceModalOpen.value = false
+  handleOpenCloseShift(true)
 }
 
 const exitPos = async () => {
@@ -311,10 +449,27 @@ const exitPos = async () => {
   }
 }
 
-// إعادة التركيز التلقائي على حقل الباركود فور إغلاق أي نافذة منبثقة
-watch([isCheckoutModalOpen, isSuspendedDrawerOpen, isPreviewModalOpen], ([c, s, p]) => {
-  if (!c && !s && !p) {
-    refocusBarcodeIfRetail()
+// الخروج التلقائي بعد إغلاق تقرير الإقفال إذا اختار المستخدم "إقفال الوردية والخروج"
+watch(isShiftSummaryModalOpen, (isOpen, wasOpen) => {
+  if (!isOpen && wasOpen && shouldExitAfterSummary.value) {
+    shouldExitAfterSummary.value = false
+    exitPos()
   }
 })
+
+// إعادة التركيز التلقائي على حقل الباركود فور إغلاق أي نافذة منبثقة
+watch(
+  [
+    isCheckoutModalOpen,
+    isSuspendedDrawerOpen,
+    isPreviewModalOpen,
+    isCloseShiftModalOpen,
+    isExitChoiceModalOpen,
+  ],
+  ([c, s, p, cs, ex]) => {
+    if (!c && !s && !p && !cs && !ex) {
+      refocusBarcodeIfRetail()
+    }
+  },
+)
 </script>

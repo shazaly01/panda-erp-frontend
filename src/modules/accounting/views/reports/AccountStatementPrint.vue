@@ -23,7 +23,7 @@
           <button
             type="button"
             @click="setLanguage('ar')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
             :class="
               lang === 'ar'
                 ? 'bg-slate-900 text-white shadow-sm'
@@ -35,7 +35,7 @@
           <button
             type="button"
             @click="setLanguage('en')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all font-mono"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all font-mono cursor-pointer"
             :class="
               lang === 'en'
                 ? 'bg-slate-900 text-white shadow-sm'
@@ -90,7 +90,7 @@
       <button
         type="button"
         @click="goBackToStatement"
-        class="px-5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors"
+        class="px-5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
       >
         {{ t.backBtn }}
       </button>
@@ -103,7 +103,7 @@
     >
       <!-- 1. الترويسة الرسمية -->
       <header
-        class="artistic-header-banner bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-4 rounded-xl mb-4 flex justify-between items-center gap-4 border border-slate-800"
+        class="artistic-header-banner bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-4 rounded-xl mb-4 flex justify-between items-center gap-4 border border-slate-800 break-inside-avoid"
       >
         <!-- بيانات المؤسسة والشعار -->
         <div class="flex items-center gap-3">
@@ -167,7 +167,7 @@
 
       <!-- 2. بطاقة تعريف الحساب المالي -->
       <section
-        class="account-info-box bg-slate-50 border border-slate-300 rounded-lg px-4 py-2.5 mb-3.5 flex flex-wrap items-center justify-between gap-4"
+        class="account-info-box bg-slate-50 border border-slate-300 rounded-lg px-4 py-2.5 mb-3.5 flex flex-wrap items-center justify-between gap-4 break-inside-avoid"
       >
         <div class="flex items-center gap-2">
           <span class="text-[11px] font-bold text-slate-500">{{ t.accountLabel }}</span>
@@ -186,7 +186,7 @@
       </section>
 
       <!-- 3. ملخص الأرصدة (4 بطاقات مضغوطة) -->
-      <section class="grid grid-cols-4 gap-2.5 mb-4">
+      <section class="grid grid-cols-4 gap-2.5 mb-4 break-inside-avoid">
         <div class="summary-box border border-slate-300 rounded-lg p-2.5 bg-slate-50/70">
           <div class="text-[10px] font-bold text-slate-500 mb-0.5">{{ t.openingBalance }}</div>
           <div class="text-xs font-mono font-black text-slate-900 tabular-nums" dir="ltr">
@@ -221,7 +221,9 @@
       </section>
 
       <!-- 4. جدول الحركات التفصيلية -->
-      <section class="mb-5 rounded-lg overflow-hidden border border-slate-300">
+      <section
+        class="table-section mb-5 rounded-lg overflow-hidden border border-slate-300 print:overflow-visible print:rounded-none print:border-none print:mb-4"
+      >
         <table class="w-full border-collapse text-[11px] print-table">
           <thead>
             <tr class="table-head-row bg-slate-900 text-white font-bold text-[10px]">
@@ -354,9 +356,9 @@
 
       <!-- 5. التوقيعات والاعتمادات الثلاثية -->
       <footer
-        class="mt-8 pt-4 border-t border-slate-300 grid grid-cols-3 gap-6 text-center break-inside-avoid"
+        class="signatures-footer mt-7 pt-4 border-t border-slate-300 grid grid-cols-3 gap-6 text-center break-inside-avoid print:mt-6 print:pt-3"
       >
-        <div class="space-y-7">
+        <div class="space-y-7 print:space-y-6">
           <p class="font-bold text-slate-800 text-[11px]">{{ t.sigPrepared }}</p>
           <div class="space-y-1 text-[10px] text-slate-400">
             <div class="border-b border-slate-400 w-36 mx-auto"></div>
@@ -364,7 +366,7 @@
           </div>
         </div>
 
-        <div class="space-y-7">
+        <div class="space-y-7 print:space-y-6">
           <p class="font-bold text-slate-800 text-[11px]">{{ t.sigReviewed }}</p>
           <div class="space-y-1 text-[10px] text-slate-400">
             <div class="border-b border-slate-400 w-36 mx-auto"></div>
@@ -372,7 +374,7 @@
           </div>
         </div>
 
-        <div class="space-y-7">
+        <div class="space-y-7 print:space-y-6">
           <p class="font-bold text-slate-800 text-[11px]">{{ t.sigApproved }}</p>
           <div class="space-y-1 text-[10px] text-slate-400">
             <div class="border-b border-slate-400 w-36 mx-auto"></div>
@@ -385,12 +387,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBrandingStore } from '@/stores/brandingStore'
 
 const STORAGE_LANG_KEY = 'panda_account_statement_print_lang'
 const SESSION_DATA_KEY = 'printAccountStatementPayload'
+const PAGE_STYLE_ELEMENT_ID = 'account-statement-dynamic-page-style'
 
 const router = useRouter()
 const brandingStore = useBrandingStore()
@@ -486,6 +489,47 @@ const dictionary = {
 
 const t = computed(() => dictionary[lang.value])
 
+// ترقيم الصفحات عند الطباعة حسب اللغة المختارة
+const syncPrintPageStyle = () => {
+  if (typeof document === 'undefined') return
+
+  let styleEl = document.getElementById(PAGE_STYLE_ELEMENT_ID)
+  if (!styleEl) {
+    styleEl = document.createElement('style')
+    styleEl.id = PAGE_STYLE_ELEMENT_ID
+    document.head.appendChild(styleEl)
+  }
+
+  const counterContent =
+    lang.value === 'ar'
+      ? "'صفحة ' counter(page) ' من ' counter(pages)"
+      : "'Page ' counter(page) ' of ' counter(pages)"
+
+  styleEl.textContent = `
+    @page {
+      size: A4 portrait;
+      margin: 10mm 8mm 14mm 8mm;
+
+      @top-left { content: ''; }
+      @top-center { content: ''; }
+      @top-right { content: ''; }
+      @bottom-left { content: ''; }
+      @bottom-center {
+        content: ${counterContent};
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9.5pt;
+        font-weight: 700;
+        color: #334155;
+        vertical-align: top;
+        padding-top: 2mm;
+      }
+      @bottom-right { content: ''; }
+    }
+  `
+}
+
+watch(lang, syncPrintPageStyle, { immediate: true })
+
 // بيانات التقرير المستلمة من شاشة كشف الحساب
 const account = ref(null)
 const filters = ref({
@@ -518,7 +562,13 @@ const formatNumber = (num) => {
 }
 
 const printReport = () => {
+  syncPrintPageStyle()
+  const originalTitle = document.title
+  document.title = ''
   window.print()
+  setTimeout(() => {
+    document.title = originalTitle
+  }, 1000)
 }
 
 const goBackToStatement = () => {
@@ -526,6 +576,8 @@ const goBackToStatement = () => {
 }
 
 onMounted(async () => {
+  syncPrintPageStyle()
+
   if (!brandingStore.isLoaded) {
     await brandingStore.fetchBranding()
   }
@@ -546,15 +598,18 @@ onMounted(async () => {
     }
   }
 })
+
+onBeforeUnmount(() => {
+  if (typeof document === 'undefined') return
+  const styleEl = document.getElementById(PAGE_STYLE_ELEMENT_ID)
+  if (styleEl) {
+    styleEl.remove()
+  }
+})
 </script>
 
 <style scoped>
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm 8mm 10mm 8mm;
-  }
-
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -567,6 +622,14 @@ onMounted(async () => {
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .print-page-wrapper,
+  .a4-sheet {
+    overflow: visible !important;
+    height: auto !important;
   }
 
   /* تحويل الترويسة الداكنة إلى ترويسة رسمية بيضاء موفرة للحبر */
@@ -634,7 +697,32 @@ onMounted(async () => {
     color: #0f172a !important;
   }
 
-  /* تنسيق جدول الطباعة المضغوط */
+  /* ضبط جدول الطباعة لمنع قص الصفوف وتكرار الترويسة في كل صفحة */
+  .table-section {
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+  .print-table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    border: 1px solid #94a3b8 !important;
+  }
+
+  .print-table thead {
+    display: table-header-group !important;
+  }
+
+  .print-table tbody {
+    display: table-row-group !important;
+  }
+
+  /* إبقاء صف الإجماليات في نهاية الجدول بالصفحة الأخيرة فقط */
+  .print-table tfoot {
+    display: table-row-group !important;
+  }
+
   .table-head-row {
     background: #f1f5f9 !important;
     color: #0f172a !important;
@@ -644,21 +732,28 @@ onMounted(async () => {
     background: #f1f5f9 !important;
     color: #0f172a !important;
     border: 1px solid #94a3b8 !important;
-    padding: 4px 5px !important;
+    padding: 5px 6px !important;
     font-size: 9.5px !important;
   }
 
   .print-table td {
     border: 1px solid #cbd5e1 !important;
-    padding: 3px 5px !important;
+    padding: 4px 6px !important;
     font-size: 9.5px !important;
-    line-height: 1.2 !important;
+    line-height: 1.25 !important;
   }
 
   .print-table tfoot td {
     background: #f1f5f9 !important;
     border: 1px solid #94a3b8 !important;
+    border-top: 1.5px solid #475569 !important;
     color: #0f172a !important;
+    font-weight: 800 !important;
+  }
+
+  .signatures-footer {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
 

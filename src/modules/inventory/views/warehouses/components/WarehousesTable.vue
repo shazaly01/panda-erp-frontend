@@ -50,7 +50,7 @@
       <template #cell-actions="{ item }">
         <div class="flex items-center justify-end space-x-1 space-x-reverse" @click.stop>
           <button
-            v-if="authStore.can('warehouse.update')"
+            v-if="authStore.can('inventory.warehouses.update')"
             @click="$emit('edit', item)"
             class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
             title="تعديل بيانات المستودع"
@@ -67,7 +67,7 @@
           </button>
 
           <button
-            v-if="authStore.can('warehouse.delete')"
+            v-if="authStore.can('inventory.warehouses.delete')"
             @click="$emit('delete', item)"
             class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
             title="حذف المستودع"

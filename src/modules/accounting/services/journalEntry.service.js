@@ -4,14 +4,28 @@ import apiClient from '@/services/apiClient'
 const resource = '/accounting/journal-entries'
 
 export default {
-  // جلب القيود مع البحث والصفحات
-  get(page = 1, search = '', filters = {}) {
-    return apiClient.get(resource, {
-      params: {
-        page,
+  // جلب القيود مع البحث والفلاتر والصفحات (يدعم تمرير كائن params أو الصيغة القديمة للتوافق العكسي)
+  get(pageOrParams = {}, search = '', filters = {}) {
+    let rawParams = {}
+
+    if (pageOrParams !== null && typeof pageOrParams === 'object' && !Array.isArray(pageOrParams)) {
+      rawParams = { ...pageOrParams }
+    } else {
+      rawParams = {
+        page: pageOrParams || 1,
         search,
-        ...filters, // (تاريخ من، تاريخ إلى، الحالة)
-      },
+        ...(filters && typeof filters === 'object' ? filters : {}),
+      }
+    }
+
+    const cleanParams = Object.fromEntries(
+      Object.entries(rawParams).filter(
+        ([, value]) => value !== '' && value !== null && value !== undefined,
+      ),
+    )
+
+    return apiClient.get(resource, {
+      params: cleanParams,
     })
   },
 

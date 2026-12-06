@@ -8,47 +8,84 @@
       :row-clickable="canQuickEdit"
       @row-click="handleRowClick"
     >
-      <!-- الخلية الأولى: بيانات الصنف والـ SKU وطبيعته ونطاق تداوله -->
+      <!-- الخلية الأولى: صورة الصنف وبياناته والـ SKU وطبيعته ونطاق تداوله -->
       <template #cell-product_info="{ item }">
-        <div class="py-1 space-y-1">
-          <div class="font-bold text-sm text-text-primary">
-            {{ item.name }}
+        <div class="py-1 flex items-center gap-3">
+          <!-- الصورة المصغرة للصنف -->
+          <button
+            v-if="item.image_url"
+            type="button"
+            @click.stop="openImagePreview(item.image_url)"
+            class="w-11 h-11 rounded-lg overflow-hidden border border-surface-border bg-surface-card shrink-0 cursor-pointer hover:ring-2 hover:ring-primary/40 transition-all shadow-2xs"
+            title="اضغط لمعاينة صورة الصنف"
+          >
+            <img
+              :src="item.image_url"
+              :alt="item.name"
+              class="w-full h-full object-cover"
+              loading="lazy"
+            />
+          </button>
+          <div
+            v-else
+            class="w-11 h-11 rounded-lg border border-surface-border/80 bg-surface-ground/80 flex items-center justify-center text-text-muted/55 shrink-0"
+            title="لا توجد صورة لهذا الصنف"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.75"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
           </div>
 
-          <!-- عرض الأسماء البديلة إن وجدت -->
-          <div v-if="item.aliases" class="text-xs text-text-muted flex items-center gap-1.5">
-            <span
-              class="px-1.5 py-0.5 rounded bg-surface-border/60 text-text-secondary font-medium text-[10px]"
-            >
-              بدائل:
-            </span>
-            <span class="truncate max-w-[240px]" :title="item.aliases">
-              {{ item.aliases }}
-            </span>
-          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="font-bold text-sm text-text-primary truncate">
+              {{ item.name }}
+            </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-            <span
-              v-if="item.sku"
-              class="text-[11px] font-mono font-semibold text-blue-600 dark:text-sky-400 bg-blue-50 dark:bg-sky-500/10 px-2 py-0.5 rounded"
-            >
-              {{ item.sku }}
-            </span>
+            <!-- عرض الأسماء البديلة إن وجدت -->
+            <div v-if="item.aliases" class="text-xs text-text-muted flex items-center gap-1.5">
+              <span
+                class="px-1.5 py-0.5 rounded bg-surface-border/60 text-text-secondary font-medium text-[10px]"
+              >
+                بدائل:
+              </span>
+              <span class="truncate max-w-[240px]" :title="item.aliases">
+                {{ item.aliases }}
+              </span>
+            </div>
 
-            <span
-              class="text-[11px] font-semibold px-2 py-0.5 rounded border"
-              :class="getTypeBadgeClass(item.type)"
-            >
-              {{ getTypeLabel(item.type) }}
-            </span>
+            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+              <span
+                v-if="item.sku"
+                class="text-[11px] font-mono font-semibold text-blue-600 dark:text-sky-400 bg-blue-50 dark:bg-sky-500/10 px-2 py-0.5 rounded"
+              >
+                {{ item.sku }}
+              </span>
 
-            <span
-              v-if="getTradeScopeBadge(item)"
-              class="text-[10px] font-semibold px-2 py-0.5 rounded border"
-              :class="getTradeScopeBadge(item).class"
-            >
-              {{ getTradeScopeBadge(item).label }}
-            </span>
+              <span
+                class="text-[11px] font-semibold px-2 py-0.5 rounded border"
+                :class="getTypeBadgeClass(item.type)"
+              >
+                {{ getTypeLabel(item.type) }}
+              </span>
+
+              <span
+                v-if="getTradeScopeBadge(item)"
+                class="text-[10px] font-semibold px-2 py-0.5 rounded border"
+                :class="getTradeScopeBadge(item).class"
+              >
+                {{ getTradeScopeBadge(item).label }}
+              </span>
+            </div>
           </div>
         </div>
       </template>
@@ -148,6 +185,23 @@
         <div class="flex items-center justify-end space-x-1 space-x-reverse">
           <button
             v-if="authStore.can('inventory.products.update')"
+            @click.stop="$emit('edit-image', item)"
+            class="p-1.5 text-amber-600 dark:text-amber-400 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-500/10 rounded-lg transition-colors"
+            title="تعديل صورة الصنف"
+            type="button"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+          </button>
+
+          <button
+            v-if="authStore.can('inventory.products.update')"
             @click.stop="$emit('edit', item)"
             class="p-1.5 text-blue-600 dark:text-sky-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-sky-500/10 rounded-lg transition-colors"
             title="تعديل كامل للصنف"
@@ -184,16 +238,19 @@
     </AppTable>
 
     <AppPagination :meta="pagination" @page-change="$emit('page-change', $event)" />
+
+    <ImagePreviewModal v-model="isPreviewOpen" :image-url="previewImageUrl" />
   </AppCard>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { useAuthStore } from '@/stores/authStore'
 import { formatCurrency } from '@/utils/formatters'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
+import ImagePreviewModal from '@/components/ui/ImagePreviewModal.vue'
 
 defineProps({
   products: { type: Array, required: true },
@@ -201,9 +258,18 @@ defineProps({
   loading: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['page-change', 'quick-edit', 'edit', 'delete'])
+const emit = defineEmits(['page-change', 'quick-edit', 'edit-image', 'edit', 'delete'])
 
 const authStore = useAuthStore()
+
+const isPreviewOpen = ref(false)
+const previewImageUrl = ref(null)
+
+const openImagePreview = (url) => {
+  if (!url) return
+  previewImageUrl.value = url
+  isPreviewOpen.value = true
+}
 
 const canQuickEdit = computed(() => authStore.can('inventory.products.update'))
 
@@ -213,13 +279,13 @@ const handleRowClick = (item) => {
 }
 
 const tableHeaders = computed(() => [
-  { key: 'product_info', label: 'الصنف والطبيعة', class: 'min-w-[240px]' },
+  { key: 'product_info', label: 'الصنف والطبيعة', class: 'min-w-[260px]' },
   { key: 'category', label: 'التصنيف', class: 'min-w-[130px]' },
   { key: 'sale_price', label: 'سعر البيع', class: 'min-w-[130px]' },
   { key: 'cost_price', label: 'التكلفة', class: 'min-w-[120px]' },
   { key: 'current_stock', label: 'الرصيد المتاح', class: 'min-w-[120px]' },
   { key: 'status', label: 'الحالة', class: 'min-w-[95px]' },
-  { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[90px]' },
+  { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[125px]' },
 ])
 
 const getBaseUnit = (item) => {

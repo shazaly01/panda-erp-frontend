@@ -2,6 +2,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import posTerminalService from '../services/posTerminal.service'
+import { useAuthStore } from '@/stores/authStore'
 
 export const usePosTerminalStore = defineStore('salesPosTerminal', () => {
   // ==========================
@@ -9,6 +10,7 @@ export const usePosTerminalStore = defineStore('salesPosTerminal', () => {
   // ==========================
   const terminals = ref([])
   const availableTerminals = ref([])
+  const defaultTerminalId = ref(null)
   const pagination = ref(null)
   const currentTerminal = ref(null)
   const loading = ref(false)
@@ -67,10 +69,25 @@ export const usePosTerminalStore = defineStore('salesPosTerminal', () => {
     try {
       const response = await posTerminalService.getAvailable(cleaned)
       availableTerminals.value = response.data?.data || []
+
+      const serverDefaultId = response.data?.meta?.default_pos_terminal_id ?? null
+      defaultTerminalId.value = serverDefaultId ? Number(serverDefaultId) : null
+
+      // مزامنة القيمة الحية مع جلسة المستخدم المحلية إن اختلفت
+      const authStore = useAuthStore()
+      if (authStore.user && authStore.user.default_pos_terminal_id !== defaultTerminalId.value) {
+        authStore.user = {
+          ...authStore.user,
+          default_pos_terminal_id: defaultTerminalId.value,
+        }
+        localStorage.setItem('user', JSON.stringify(authStore.user))
+      }
+
       return availableTerminals.value
     } catch (err) {
       error.value = err.response?.data?.message || 'فشل في تحميل نقاط البيع المتاحة.'
       availableTerminals.value = []
+      defaultTerminalId.value = null
       console.error(err)
       throw err
     } finally {
@@ -190,6 +207,7 @@ export const usePosTerminalStore = defineStore('salesPosTerminal', () => {
   function resetStore() {
     terminals.value = []
     availableTerminals.value = []
+    defaultTerminalId.value = null
     pagination.value = null
     currentTerminal.value = null
     error.value = null
@@ -199,6 +217,7 @@ export const usePosTerminalStore = defineStore('salesPosTerminal', () => {
   return {
     terminals,
     availableTerminals,
+    defaultTerminalId,
     pagination,
     currentTerminal,
     loading,

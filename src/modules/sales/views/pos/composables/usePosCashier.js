@@ -123,7 +123,86 @@ export function usePosCashier(shiftRef, terminalRef) {
       : null
 
   // =========================================================
-  // 5. الحسابات المالية (مطابقة لـ StoreSalesInvoiceRequest)
+  // 5. إدارة الصفوف الفارغة النشطة والبنود الفعلية في السلة
+  // =========================================================
+  const createEmptyCartRow = () => ({
+    uid: `empty_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: null,
+    product_id: null,
+    product_name: '',
+    sku: '',
+    product_unit_id: null,
+    unit_id: null,
+    unit_name: '',
+    quantity: 1,
+    unit_price: 0,
+    min_allowed_price: 0,
+    discount_type: 'fixed',
+    discount_value: 0,
+    discount_amount: 0,
+    tax_rate: 0,
+    tax_amount: 0,
+    subtotal: 0,
+    total_amount: 0,
+    base_stock: null,
+    available_units: [],
+    is_price_overridden: false,
+    notes: '',
+    _flashing: false,
+    _popping: false,
+    _flashTimer: null,
+    _popTimer: null,
+  })
+
+  const ensureTrailingEmptyRow = () => {
+    if (!isRetailBarcode.value) return
+    const lastRow = cartItems.value[cartItems.value.length - 1]
+    if (!lastRow || lastRow.product_id) {
+      cartItems.value.push(createEmptyCartRow())
+    }
+  }
+
+  const appendEmptyCartRow = () => {
+    const row = createEmptyCartRow()
+    cartItems.value.push(row)
+    return row
+  }
+
+  const clearLineProduct = (index) => {
+    const line = cartItems.value[index]
+    if (!line) return
+    line.id = null
+    line.product_id = null
+    line.sku = ''
+    line.product_unit_id = null
+    line.unit_id = null
+    line.unit_name = ''
+    line.unit_price = 0
+    line.min_allowed_price = 0
+    line.discount_value = 0
+    line.discount_amount = 0
+    line.tax_rate = 0
+    line.tax_amount = 0
+    line.subtotal = 0
+    line.total_amount = 0
+    line.base_stock = null
+    line.available_units = []
+    line.is_price_overridden = false
+  }
+
+  // البنود الفعلية فقط (التي تم اختيار صنف لها)
+  const validCartItems = computed(() => cartItems.value.filter((item) => Boolean(item.product_id)))
+
+  watch(isRetailBarcode, (retail) => {
+    if (retail) {
+      ensureTrailingEmptyRow()
+    } else {
+      cartItems.value = cartItems.value.filter((item) => Boolean(item.product_id))
+    }
+  })
+
+  // =========================================================
+  // 6. الحسابات المالية (مطابقة لـ StoreSalesInvoiceRequest)
   // =========================================================
   const recalculateLine = (line) => {
     const qty = Number(line.quantity) || 0
@@ -147,11 +226,11 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   const subtotal = computed(() =>
-    roundMoney(cartItems.value.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0)),
+    roundMoney(validCartItems.value.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0)),
   )
 
   const itemsTaxAmount = computed(() =>
-    roundMoney(cartItems.value.reduce((sum, item) => sum + (Number(item.tax_amount) || 0), 0)),
+    roundMoney(validCartItems.value.reduce((sum, item) => sum + (Number(item.tax_amount) || 0), 0)),
   )
 
   const headerDiscountAmount = computed(() => {
@@ -183,18 +262,18 @@ export function usePosCashier(shiftRef, terminalRef) {
     )
   })
 
-  const totalItemsCount = computed(() => cartItems.value.length)
+  const totalItemsCount = computed(() => validCartItems.value.length)
 
   const totalQuantityCount = computed(() =>
-    roundMoney(cartItems.value.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)),
+    roundMoney(validCartItems.value.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)),
   )
 
   const hasMinPriceViolation = computed(() =>
-    cartItems.value.some((item) => isLinePriceBelowMin(item)),
+    validCartItems.value.some((item) => isLinePriceBelowMin(item)),
   )
 
   // =========================================================
-  // 6. أدوات الوحدات والحد الأدنى للسعر والمخزون
+  // 7. أدوات الوحدات والحد الأدنى للسعر والمخزون والأنيميشن
   // =========================================================
   const normalizeProductUnits = (units = []) => {
     if (!Array.isArray(units)) return []
@@ -241,39 +320,47 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   const isLinePriceBelowMin = (line) => {
+    if (!line?.product_id) return false
     const minPrice = getLineMinAllowedPrice(line)
     if (minPrice <= 0) return false
     return (Number(line.unit_price) || 0) < minPrice
   }
 
   const getLineAvailableStock = (line) => {
-    if (line.base_stock === null || line.base_stock === undefined) return null
+    if (!line?.product_id || line.base_stock === null || line.base_stock === undefined) return null
     const unit = findMatchedUnit(line.available_units, line.unit_id, line.product_unit_id)
     const factor = unit?.conversion_factor > 0 ? unit.conversion_factor : 1
     return roundMoney(Number(line.base_stock) / factor)
   }
 
   const triggerLineFeedback = (line, withFlash = true) => {
+    if (!line) return
+
     if (withFlash) {
+      if (line._flashTimer) clearTimeout(line._flashTimer)
       line._flashing = false
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         line._flashing = true
-      }, 10)
-      setTimeout(() => {
-        line._flashing = false
-      }, 780)
+        line._flashTimer = setTimeout(() => {
+          line._flashing = false
+          line._flashTimer = null
+        }, 1150)
+      })
     }
+
+    if (line._popTimer) clearTimeout(line._popTimer)
     line._popping = false
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       line._popping = true
-    }, 10)
-    setTimeout(() => {
-      line._popping = false
-    }, 380)
+      line._popTimer = setTimeout(() => {
+        line._popping = false
+        line._popTimer = null
+      }, 480)
+    })
   }
 
   // =========================================================
-  // 7. الحماية المحلية للسلة في localStorage مرتبطة بـ shift.id
+  // 8. الحماية المحلية للسلة في localStorage مرتبطة بـ shift.id
   // =========================================================
   const getCartStorageKey = () => (shiftId.value ? `erp_pos_cart_shift_${shiftId.value}` : null)
 
@@ -282,7 +369,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     if (!key) return
 
     try {
-      const serializedItems = cartItems.value.map((item) => ({
+      const serializedItems = validCartItems.value.map((item) => ({
         uid: item.uid,
         id: item.id || null,
         product_id: item.product_id,
@@ -299,6 +386,7 @@ export function usePosCashier(shiftRef, terminalRef) {
         tax_rate: Number(item.tax_rate) || 0,
         base_stock: item.base_stock ?? null,
         available_units: item.available_units || [],
+        is_price_overridden: Boolean(item.is_price_overridden),
         notes: item.notes || '',
       }))
 
@@ -358,17 +446,23 @@ export function usePosCashier(shiftRef, terminalRef) {
       partnerId.value = parsed.partnerId || null
       customerNameText.value = parsed.customerNameText || ''
 
-      cartItems.value = (Array.isArray(parsed.items) ? parsed.items : []).map((it) => {
-        const line = {
-          ...it,
-          uid: it.uid || `${it.product_id}_${it.unit_id}_${Date.now()}_${Math.random()}`,
-          _flashing: false,
-          _popping: false,
-        }
-        recalculateLine(line)
-        return line
-      })
+      cartItems.value = (Array.isArray(parsed.items) ? parsed.items : [])
+        .filter((it) => Boolean(it.product_id))
+        .map((it) => {
+          const line = {
+            ...it,
+            uid: it.uid || `${it.product_id}_${it.unit_id}_${Date.now()}_${Math.random()}`,
+            is_price_overridden: Boolean(it.is_price_overridden),
+            _flashing: false,
+            _popping: false,
+            _flashTimer: null,
+            _popTimer: null,
+          }
+          recalculateLine(line)
+          return line
+        })
 
+      ensureTrailingEmptyRow()
       return true
     } catch (err) {
       console.warn('تعذر استعادة السلة المؤقتة من الذاكرة المحلية:', err)
@@ -401,11 +495,9 @@ export function usePosCashier(shiftRef, terminalRef) {
   )
 
   // =========================================================
-  // 8. عمليات إضافة وتعديل وحذف أصناف السلة
+  // 9. عمليات تسكين وإضافة وتعديل وحذف أصناف السلة
   // =========================================================
-  const addProductToCart = (product, quantityToAdd = null, preferredUnit = null) => {
-    if (!product || !product.id) return null
-
+  const resolveProductSelectionDetails = (product, quantityToAdd = null, preferredUnit = null) => {
     const normalizedUnits = normalizeProductUnits(product.units)
     const matchedFromProduct = preferredUnit
       ? findMatchedUnit(normalizedUnits, preferredUnit.unit_id, preferredUnit.id)
@@ -431,7 +523,156 @@ export function usePosCashier(shiftRef, terminalRef) {
           ? Number(product.scanned_quantity)
           : 1
 
-    // دمج التكرار التلقائي لنفس الصنف ونفس الوحدة
+    return {
+      normalizedUnits,
+      resolvedUnitId,
+      resolvedProductUnitId,
+      resolvedUnitName,
+      resolvedPrice: Number(resolvedPrice) || 0,
+      minAllowed: Number(minAllowed) || 0,
+      qty,
+    }
+  }
+
+  /**
+   * تسكين صنف داخل صف محدد في الجدول مع دمج التكرار التلقائي وإبقاء صف فارغ نشط
+   */
+  const selectProductInRow = (rowIndex, product, quantityToAdd = null, preferredUnit = null) => {
+    const row = cartItems.value[rowIndex]
+    if (!row || !product || !product.id) return null
+
+    const {
+      normalizedUnits,
+      resolvedUnitId,
+      resolvedProductUnitId,
+      resolvedUnitName,
+      resolvedPrice,
+      minAllowed,
+      qty,
+    } = resolveProductSelectionDetails(product, quantityToAdd, preferredUnit)
+
+    // 1. فحص التكرار التلقائي في أي صف آخر بنفس الصنف ونفس الوحدة
+    const existingIndex = cartItems.value.findIndex(
+      (item, idx) =>
+        idx !== rowIndex &&
+        Number(item.product_id) === Number(product.id) &&
+        String(item.unit_id ?? '') === String(resolvedUnitId ?? ''),
+    )
+
+    if (existingIndex !== -1) {
+      const existingRow = cartItems.value[existingIndex]
+      existingRow.quantity = roundMoney((Number(existingRow.quantity) || 0) + qty)
+      if (product.available_quantity !== undefined && product.available_quantity !== null) {
+        existingRow.base_stock = Number(product.available_quantity)
+      }
+      recalculateLine(existingRow)
+      triggerLineFeedback(existingRow, true)
+
+      // تصفير صف البحث الحالي ليبقى فارغاً وجاهزاً لقراءة الصنف التالي فوراً
+      clearLineProduct(rowIndex)
+      row.product_name = ''
+      row.quantity = 1
+      ensureTrailingEmptyRow()
+
+      return {
+        merged: true,
+        targetIndex: existingIndex,
+        focusIndex: rowIndex,
+        line: existingRow,
+      }
+    }
+
+    // 2. تسكين الصنف الجديد في الصف المحدد
+    row.id = null
+    row.product_id = Number(product.id)
+    row.product_name = product.name || ''
+    row.sku = product.sku || ''
+    row.product_unit_id = resolvedProductUnitId
+    row.unit_id = resolvedUnitId
+    row.unit_name = resolvedUnitName
+    row.quantity = qty
+    row.unit_price = resolvedPrice
+    row.min_allowed_price = minAllowed
+    row.discount_type = 'fixed'
+    row.discount_value = 0
+    row.tax_rate = 0
+    row.base_stock =
+      product.available_quantity !== undefined && product.available_quantity !== null
+        ? Number(product.available_quantity)
+        : null
+    row.available_units = normalizedUnits
+    row.is_price_overridden = false
+
+    recalculateLine(row)
+    triggerLineFeedback(row, false)
+    ensureTrailingEmptyRow()
+
+    return {
+      merged: false,
+      targetIndex: rowIndex,
+      focusIndex: rowIndex,
+      line: row,
+    }
+  }
+
+  /**
+   * إضافة صنف من لوحة الأصناف السريعة أو قائمة اللمس
+   */
+  const addProductToCart = (product, quantityToAdd = null, preferredUnit = null) => {
+    if (!product || !product.id) return null
+
+    if (isRetailBarcode.value) {
+      const { resolvedUnitId, qty } = resolveProductSelectionDetails(
+        product,
+        quantityToAdd,
+        preferredUnit,
+      )
+
+      // فحص التكرار التلقائي أولاً
+      const existingIndex = cartItems.value.findIndex(
+        (item) =>
+          Number(item.product_id) === Number(product.id) &&
+          String(item.unit_id ?? '') === String(resolvedUnitId ?? ''),
+      )
+
+      if (existingIndex !== -1) {
+        const existingRow = cartItems.value[existingIndex]
+        existingRow.quantity = roundMoney((Number(existingRow.quantity) || 0) + qty)
+        if (product.available_quantity !== undefined && product.available_quantity !== null) {
+          existingRow.base_stock = Number(product.available_quantity)
+        }
+        recalculateLine(existingRow)
+        triggerLineFeedback(existingRow, true)
+        ensureTrailingEmptyRow()
+
+        const emptyIdx = cartItems.value.findIndex((it) => !it.product_id)
+        return {
+          merged: true,
+          targetIndex: existingIndex,
+          focusIndex: emptyIdx !== -1 ? emptyIdx : cartItems.value.length - 1,
+          line: existingRow,
+        }
+      }
+
+      // تسكين في أول صف فارغ نشط
+      ensureTrailingEmptyRow()
+      const targetEmptyIndex = cartItems.value.findIndex((it) => !it.product_id)
+      if (targetEmptyIndex !== -1) {
+        return selectProductInRow(targetEmptyIndex, product, quantityToAdd, preferredUnit)
+      }
+    }
+
+    // وضع شاشة اللمس (touch_menu)
+    const {
+      normalizedUnits,
+      resolvedUnitId,
+      resolvedProductUnitId,
+      resolvedUnitName,
+      resolvedPrice,
+      minAllowed,
+      qty,
+    } = resolveProductSelectionDetails(product, quantityToAdd, preferredUnit)
+
     const existing = cartItems.value.find(
       (item) =>
         Number(item.product_id) === Number(product.id) &&
@@ -458,8 +699,8 @@ export function usePosCashier(shiftRef, terminalRef) {
       unit_id: resolvedUnitId,
       unit_name: resolvedUnitName,
       quantity: qty,
-      unit_price: Number(resolvedPrice) || 0,
-      min_allowed_price: Number(minAllowed) || 0,
+      unit_price: resolvedPrice,
+      min_allowed_price: minAllowed,
       discount_type: 'fixed',
       discount_value: 0,
       discount_amount: 0,
@@ -472,9 +713,12 @@ export function usePosCashier(shiftRef, terminalRef) {
           ? Number(product.available_quantity)
           : null,
       available_units: normalizedUnits,
+      is_price_overridden: false,
       notes: '',
       _flashing: false,
       _popping: false,
+      _flashTimer: null,
+      _popTimer: null,
     }
 
     recalculateLine(newLine)
@@ -485,7 +729,7 @@ export function usePosCashier(shiftRef, terminalRef) {
 
   const updateLineQuantity = (index, newQuantity) => {
     const line = cartItems.value[index]
-    if (!line) return
+    if (!line || !line.product_id) return
     const parsed = Number(newQuantity)
     if (!Number.isFinite(parsed) || parsed <= 0) {
       removeCartItem(index)
@@ -497,7 +741,7 @@ export function usePosCashier(shiftRef, terminalRef) {
 
   const incrementLineQuantity = (index, step = 1) => {
     const line = cartItems.value[index]
-    if (!line) return
+    if (!line || !line.product_id) return
     line.quantity = roundMoney((Number(line.quantity) || 0) + step)
     recalculateLine(line)
     triggerLineFeedback(line, false)
@@ -505,7 +749,7 @@ export function usePosCashier(shiftRef, terminalRef) {
 
   const decrementLineQuantity = (index, step = 1) => {
     const line = cartItems.value[index]
-    if (!line) return
+    if (!line || !line.product_id) return
     const nextQty = roundMoney((Number(line.quantity) || 0) - step)
     if (nextQty <= 0) {
       removeCartItem(index)
@@ -513,11 +757,12 @@ export function usePosCashier(shiftRef, terminalRef) {
     }
     line.quantity = nextQty
     recalculateLine(line)
+    triggerLineFeedback(line, false)
   }
 
   const updateLineUnit = (index, targetUnitId) => {
     const line = cartItems.value[index]
-    if (!line) return
+    if (!line || !line.product_id) return
     const matched = findMatchedUnit(line.available_units, targetUnitId, null)
     if (!matched) return
 
@@ -534,7 +779,10 @@ export function usePosCashier(shiftRef, terminalRef) {
       target.quantity = roundMoney((Number(target.quantity) || 0) + (Number(line.quantity) || 1))
       recalculateLine(target)
       triggerLineFeedback(target, true)
+      if (line._flashTimer) clearTimeout(line._flashTimer)
+      if (line._popTimer) clearTimeout(line._popTimer)
       cartItems.value.splice(index, 1)
+      ensureTrailingEmptyRow()
       return
     }
 
@@ -543,20 +791,22 @@ export function usePosCashier(shiftRef, terminalRef) {
     line.unit_name = matched.unit_name
     line.unit_price = Number(matched.resolved_price) || 0
     line.min_allowed_price = Number(matched.min_allowed_price) || 0
+    line.is_price_overridden = false
     recalculateLine(line)
   }
 
   const updateLinePrice = (index, newPrice) => {
     const line = cartItems.value[index]
-    if (!line) return
+    if (!line || !line.product_id) return
     const parsed = Number(newPrice)
     line.unit_price = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+    line.is_price_overridden = true
     recalculateLine(line)
   }
 
   const updateLineDiscount = (index, value, type = null) => {
     const line = cartItems.value[index]
-    if (!line) return
+    if (!line || !line.product_id) return
     if (type) line.discount_type = type
     const parsed = Number(value)
     line.discount_value = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
@@ -565,19 +815,29 @@ export function usePosCashier(shiftRef, terminalRef) {
 
   const removeCartItem = (index) => {
     if (index < 0 || index >= cartItems.value.length) return
+    const target = cartItems.value[index]
+    if (target?._flashTimer) clearTimeout(target._flashTimer)
+    if (target?._popTimer) clearTimeout(target._popTimer)
+
     cartItems.value.splice(index, 1)
+    ensureTrailingEmptyRow()
   }
 
   const getProductQtyInCart = (productId) => {
     return roundMoney(
-      cartItems.value
+      validCartItems.value
         .filter((item) => Number(item.product_id) === Number(productId))
         .reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
     )
   }
 
   const resetCart = (keepDraftCleared = true) => {
+    cartItems.value.forEach((item) => {
+      if (item._flashTimer) clearTimeout(item._flashTimer)
+      if (item._popTimer) clearTimeout(item._popTimer)
+    })
     cartItems.value = []
+
     if (keepDraftCleared) {
       activeDraftId.value = null
       activeDraftNumber.value = ''
@@ -592,10 +852,11 @@ export function usePosCashier(shiftRef, terminalRef) {
     partnerId.value = null
     customerNameText.value = ''
     clearCartStorage()
+    ensureTrailingEmptyRow()
   }
 
   // =========================================================
-  // 9. الكتالوج والبحث الفوري المعزول بنقطة البيع
+  // 10. الكتالوج والبحث الفوري الهجين المعزول بنقطة البيع
   // =========================================================
   const loadCatalog = async (params = {}) => {
     if (!terminalId.value) return
@@ -648,7 +909,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     return list
   })
 
-  // دعم معامل الضرب مثل "3*628100..." قبل الباركود
+  // دعم معامل الضرب مثل "3*628100..." قبل الباركود أو اسم الصنف
   const parseMultiplierQuery = (rawInput) => {
     const trimmed = String(rawInput || '').trim()
     const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*[*xX×]\s*(.*)$/)
@@ -662,6 +923,59 @@ export function usePosCashier(shiftRef, terminalRef) {
     return { multiplier: 1, cleanQuery: trimmed }
   }
 
+  // بحث فوري محلي داخل الكتالوج المحمّل لتقليل زمن الاستجابة إلى صفر
+  const searchLocalCatalogProducts = (cleanQuery, limit = 15) => {
+    if (!Array.isArray(catalogProducts.value) || catalogProducts.value.length === 0) {
+      return []
+    }
+
+    const q = cleanQuery.toLowerCase()
+    const localMatches = []
+
+    for (const product of catalogProducts.value) {
+      let matchedBarcode = null
+      let matchedUnit = null
+
+      if (Array.isArray(product.units)) {
+        for (const u of product.units) {
+          if (Array.isArray(u.barcodes)) {
+            const foundB = u.barcodes.find((b) => b && String(b).toLowerCase() === q)
+            if (foundB) {
+              matchedBarcode = String(foundB)
+              matchedUnit = u
+              break
+            }
+          }
+        }
+      }
+
+      if (matchedBarcode) {
+        localMatches.unshift({
+          ...product,
+          matched_barcode: matchedBarcode,
+          matched_unit: matchedUnit,
+        })
+      } else {
+        const nameMatch = (product.name || '').toLowerCase().includes(q)
+        const skuMatch = (product.sku || '').toLowerCase().includes(q)
+        const idMatch = `prd-${product.id}` === q || String(product.id) === q
+        const aliasMatch = Array.isArray(product.aliases)
+          ? product.aliases.some((a) => String(a).toLowerCase().includes(q))
+          : String(product.aliases || '')
+              .toLowerCase()
+              .includes(q)
+
+        if (nameMatch || skuMatch || idMatch || aliasMatch) {
+          localMatches.push(product)
+        }
+      }
+
+      if (localMatches.length >= limit) break
+    }
+
+    return localMatches
+  }
+
   const searchTerminalProducts = async (rawQuery, limit = 15) => {
     const { multiplier, cleanQuery } = parseMultiplierQuery(rawQuery)
     if (!terminalId.value || !cleanQuery) {
@@ -669,6 +983,17 @@ export function usePosCashier(shiftRef, terminalRef) {
       return { results: [], multiplier }
     }
 
+    // 1. فحص المطابقة المحلية الفورية أولاً
+    const localMatches = searchLocalCatalogProducts(cleanQuery, limit)
+    if (localMatches.length > 0) {
+      searchResults.value = localMatches
+      // إذا طابق باركود صريح محلياً نعيده فوراً دون تأخير الشبكة
+      if (localMatches.some((p) => Boolean(p.matched_barcode))) {
+        return { results: localMatches, multiplier }
+      }
+    }
+
+    // 2. الاستعلام من الخادم المعزول بنقطة البيع لجلب أحدث الأرصدة أو الأصناف خارج الكتالوج
     searchingProducts.value = true
     try {
       const response = await posTerminalService.searchProducts(terminalId.value, {
@@ -676,41 +1001,48 @@ export function usePosCashier(shiftRef, terminalRef) {
         limit,
       })
       const results = Array.isArray(response.data?.data) ? response.data.data : []
-      searchResults.value = results
-      return { results, multiplier }
+      searchResults.value = results.length > 0 ? results : localMatches
+      return { results: searchResults.value, multiplier }
     } catch (err) {
       console.error('فشل البحث الفوري المعزول:', err)
-      searchResults.value = []
-      return { results: [], multiplier }
+      searchResults.value = localMatches
+      return { results: localMatches, multiplier }
     } finally {
       searchingProducts.value = false
     }
   }
 
-  // تنفيذ مسح باركود أو Enter فوري وإضافة الصنف للسلة مباشرة عند المطابقة
+  // تنفيذ مسح باركود أو Enter فوري وإرجاع النتيجة
   const scanOrAddByQuery = async (rawQuery) => {
     const { results, multiplier } = await searchTerminalProducts(rawQuery, 15)
 
     if (results.length === 0) {
       toast.warning('لم يتم العثور على صنف مطابق ضمن أصناف نقطة البيع.')
-      return { added: false, results: [] }
+      return { added: false, results: [], multiplier }
     }
 
     const exactBarcode = results.find((p) => Boolean(p.matched_barcode))
     const chosen = exactBarcode || (results.length === 1 ? results[0] : null)
 
     if (chosen) {
-      addProductToCart(chosen, multiplier)
-      searchResults.value = []
-      return { added: true, product: chosen, results: [] }
+      if (!isRetailBarcode.value) {
+        addProductToCart(chosen, multiplier)
+        searchResults.value = []
+      }
+      return {
+        added: true,
+        product: chosen,
+        isBarcode: Boolean(exactBarcode),
+        multiplier,
+        results: [],
+      }
     }
 
-    // أكثر من نتيجة اسمية: نترك القائمة مفتوحة ليختار الكاشير
-    return { added: false, results }
+    return { added: false, results, multiplier }
   }
 
   // =========================================================
-  // 10. السلال المعلّقة والطاولات المفتوحة (Drafts)
+  // 11. السلال المعلّقة والطاولات المفتوحة (Drafts)
   // =========================================================
   const fetchSuspendedOrders = async () => {
     if (!shiftId.value) {
@@ -734,10 +1066,9 @@ export function usePosCashier(shiftRef, terminalRef) {
     }
   }
 
-  // استدعاء عميل افتراضي احتياطي فقط إذا لم تكن نقطة البيع مربوطة بعميل افتراضي ولم يختر الكاشير عميلاً
   const resolveFallbackPartnerId = () => {
     if (partnerId.value) return Number(partnerId.value)
-    if (terminalRef.value?.default_partner_id) return null // الباك إند يورّثه تلقائياً
+    if (terminalRef.value?.default_partner_id) return null
 
     const list = customerStore.selectorCustomers || []
     const cashCustomer = list.find((c) => {
@@ -753,14 +1084,16 @@ export function usePosCashier(shiftRef, terminalRef) {
       return false
     }
 
-    if (cartItems.value.length === 0) {
+    if (validCartItems.value.length === 0) {
       toast.warning('السلة فارغة — أضف صنفاً واحداً على الأقل أولاً.')
       return false
     }
 
     for (let i = 0; i < cartItems.value.length; i++) {
       const item = cartItems.value[i]
-      if (!item.product_id || Number(item.quantity) <= 0) {
+      if (!item.product_id) continue
+
+      if (Number(item.quantity) <= 0) {
         toast.error(`السطر رقم (${i + 1}) يحتوي على كمية غير صالحة.`)
         return false
       }
@@ -793,7 +1126,7 @@ export function usePosCashier(shiftRef, terminalRef) {
       service_charge: effectiveServiceCharge.value,
       delivery_fee: effectiveDeliveryFee.value,
       notes: notes.value.trim() ? notes.value.trim() : null,
-      items: cartItems.value.map((item) => ({
+      items: validCartItems.value.map((item) => ({
         id: item.id || undefined,
         product_id: Number(item.product_id),
         unit_id: item.unit_id ? Number(item.unit_id) : null,
@@ -884,7 +1217,6 @@ export function usePosCashier(shiftRef, terminalRef) {
       notes.value = fullInvoice.notes || ''
       customerNameText.value = fullInvoice.customer_name_text || ''
 
-      // نثبت العميل فقط إذا كان مختلفاً عن العميل الافتراضي للنقطة
       if (
         fullInvoice.partner_id &&
         Number(fullInvoice.partner_id) !== Number(terminalRef.value?.default_partner_id)
@@ -921,14 +1253,18 @@ export function usePosCashier(shiftRef, terminalRef) {
               ? Number(it.current_stock)
               : null,
           available_units: normalizedUnits,
+          is_price_overridden: true,
           notes: it.notes || '',
           _flashing: false,
           _popping: false,
+          _flashTimer: null,
+          _popTimer: null,
         }
         recalculateLine(line)
         return line
       })
 
+      ensureTrailingEmptyRow()
       isSuspendedDrawerOpen.value = false
 
       if (openCheckoutImmediately) {
@@ -966,7 +1302,7 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   // =========================================================
-  // 11. التحصيل السريع وإغلاق الفاتورة (POS Checkout أو ترقية المسودة)
+  // 12. التحصيل السريع وإغلاق الفاتورة (POS Checkout أو ترقية المسودة)
   // =========================================================
   const openCheckoutModal = () => {
     if (!validateCartBeforeSubmit()) return
@@ -983,11 +1319,9 @@ export function usePosCashier(shiftRef, terminalRef) {
       const wasDraft = Boolean(activeDraftId.value)
 
       if (wasDraft) {
-        // تعديل وإغلاق وترحيل السلة/الطاولة المعلّقة ذرياً في طلب واحد
         const payload = buildBaseInvoicePayload(paymentsPayload, true)
         response = await salesInvoiceStore.updateInvoice(activeDraftId.value, payload)
       } else {
-        // بيع كاشير فوري في خطوة واحدة
         const payload = buildBaseInvoicePayload(paymentsPayload)
         response = await salesInvoiceStore.posCheckout(payload)
       }
@@ -1016,7 +1350,6 @@ export function usePosCashier(shiftRef, terminalRef) {
         isPreviewModalOpen.value = true
       }
 
-      // تحديث المسودات والكتالوج بالخلفية لتحديث الأرصدة
       const bgTasks = [fetchSuspendedOrders()]
       if (shouldLoadCatalog.value) {
         bgTasks.push(loadCatalog())
@@ -1056,7 +1389,7 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   // =========================================================
-  // 12. وضع ملء الشاشة والعميل المختار
+  // 13. وضع ملء الشاشة والعميل المختار
   // =========================================================
   const selectedPartner = computed(() => {
     const id = partnerId.value || terminalRef.value?.default_partner_id
@@ -1095,15 +1428,15 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   // =========================================================
-  // 13. التهيئة الأولية عند فتح أو تغيير الوردية
+  // 14. التهيئة الأولية عند فتح أو تغيير الوردية
   // =========================================================
   const initializeSession = async () => {
     if (!shiftId.value || !terminalId.value) return
 
-    // استعادة السلة المحفوظة لهذه الوردية أو ضبط الإعدادات الافتراضية
     const restored = restoreCartFromStorage()
     if (!restored) {
       orderType.value = effectiveSettings.value.enable_order_types ? 'dine_in' : 'standard'
+      ensureTrailingEmptyRow()
     }
 
     const tasks = [fetchSuspendedOrders()]
@@ -1135,6 +1468,10 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   onBeforeUnmount(() => {
+    cartItems.value.forEach((item) => {
+      if (item._flashTimer) clearTimeout(item._flashTimer)
+      if (item._popTimer) clearTimeout(item._popTimer)
+    })
     if (typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', checkFullscreen)
       document.removeEventListener('webkitfullscreenchange', checkFullscreen)
@@ -1170,6 +1507,7 @@ export function usePosCashier(shiftRef, terminalRef) {
 
     // السلة وحالة الطلب
     cartItems,
+    validCartItems,
     activeDraftId,
     activeDraftNumber,
     orderType,
@@ -1198,7 +1536,11 @@ export function usePosCashier(shiftRef, terminalRef) {
     getLineAvailableStock,
     getProductQtyInCart,
 
-    // إجراءات السلة
+    // إجراءات السلة والصفوف
+    appendEmptyCartRow,
+    ensureTrailingEmptyRow,
+    clearLineProduct,
+    selectProductInRow,
     addProductToCart,
     updateLineQuantity,
     incrementLineQuantity,

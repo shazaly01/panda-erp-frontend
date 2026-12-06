@@ -49,7 +49,7 @@
           type="button"
           :disabled="loadingReconcile || submitting"
           class="px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-card hover:border-primary text-xs font-bold text-text-secondary hover:text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-          @click="loadReconcileSummary"
+          @click="loadReconcileSummary(true)"
         >
           <ArrowPathIcon class="w-3.5 h-3.5" :class="{ 'animate-spin': loadingReconcile }" />
           <span>تحديث الأرقام</span>
@@ -149,10 +149,10 @@
                 type="button"
                 :disabled="submitting"
                 class="px-2.5 py-1.5 rounded-lg bg-primary/15 hover:bg-primary text-primary hover:text-white border border-primary/35 text-[11px] font-extrabold transition-colors cursor-pointer"
-                title="تعبئة النقد المتوقع كقيمة فعلية"
+                title="إعادة تعبئة النقد المتوقع كقيمة فعلية"
                 @click="fillExpectedCash"
               >
-                مطابقة تلقائية
+                إعادة المطابقة
               </button>
             </div>
           </div>
@@ -188,7 +188,7 @@
               <BanknotesIcon class="w-4 h-4 text-primary" />
               <span>النقد الفعلي المعدود بالدرج *</span>
             </span>
-            <span class="text-[11px] font-medium text-text-muted">شاملاً العهدة الافتتاحية</span>
+            <span class="text-[11px] font-medium text-text-muted">اضغط Enter للتأكيد ↵</span>
           </label>
 
           <input
@@ -269,7 +269,7 @@
         <span class="inline-flex items-center justify-center gap-2">
           <ArrowPathIcon v-if="submitting" class="w-4 h-4 animate-spin" />
           <LockClosedIcon v-else class="w-4 h-4" />
-          <span>{{ submitting ? 'جاري إقفال الوردية...' : 'تأكيد إقفال الوردية' }}</span>
+          <span>{{ submitting ? 'جاري إقفال الوردية...' : 'تأكيد إقفال الوردية ↵' }}</span>
         </span>
       </AppButton>
     </template>
@@ -381,12 +381,15 @@ const fillExpectedCash = () => {
   focusActualCash()
 }
 
-const loadReconcileSummary = async () => {
+const loadReconcileSummary = async (autoFill = true) => {
   if (!props.shift?.id || !canReconcile.value) return
   loadingReconcile.value = true
   generalError.value = ''
   try {
-    await posShiftStore.reconcileShift(props.shift.id)
+    const summary = await posShiftStore.reconcileShift(props.shift.id)
+    if (autoFill && summary && summary.expected_cash !== undefined) {
+      actualCash.value = String(roundMoney(summary.expected_cash))
+    }
   } catch (err) {
     generalError.value =
       err.response?.data?.message || posShiftStore.error || 'تعذر تحميل ملخص مطابقة الوردية.'
@@ -405,7 +408,7 @@ watch([() => props.modelValue, () => props.shift?.id], async ([isOpen, shiftId])
   posShiftStore.clearReconcileSummary()
 
   if (canReconcile.value) {
-    await loadReconcileSummary()
+    await loadReconcileSummary(true)
   }
 
   await focusActualCash()
@@ -422,7 +425,6 @@ const handleSubmit = async () => {
     notes: notes.value.trim() ? notes.value.trim() : null,
   }
 
-  // الاحتفاظ بتفاصيل المطابقة الأخيرة لتمريرها مع الوردية المغلقة للعرض في المعاينة
   const lastReconcileSnapshot = reconcileSummary.value ? { ...reconcileSummary.value } : null
 
   try {

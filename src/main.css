@@ -477,29 +477,37 @@ html:not(.dark) .bg-primary:hover {
 
 @keyframes invoiceFlashMerge {
   0% {
-    background-color: rgba(var(--primary-rgb), 0.35);
+    background-color: rgba(var(--primary-rgb), 0.42);
     box-shadow:
-      inset -4px 0 0 0 rgb(var(--color-primary)),
-      0 0 0 2px rgba(var(--primary-rgb), 0.5);
+      inset -5px 0 0 0 rgb(var(--color-primary)),
+      inset 0 0 0 2px rgba(var(--primary-rgb), 0.65),
+      0 0 18px rgba(var(--primary-rgb), 0.35);
   }
-  55% {
-    background-color: rgba(var(--primary-rgb), 0.15);
+  45% {
+    background-color: rgba(var(--primary-rgb), 0.24);
+    box-shadow:
+      inset -5px 0 0 0 rgb(var(--color-primary)),
+      inset 0 0 0 1px rgba(var(--primary-rgb), 0.4);
   }
   100% {
     background-color: transparent;
+    box-shadow: none;
   }
 }
 
 .animate-flash-merge {
-  animation: invoiceFlashMerge 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: invoiceFlashMerge 1.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes invoiceQtyPop {
   0% {
     transform: scale(1);
   }
-  35% {
-    transform: scale(1.16);
+  30% {
+    transform: scale(1.24);
+  }
+  65% {
+    transform: scale(0.96);
   }
   100% {
     transform: scale(1);
@@ -507,7 +515,7 @@ html:not(.dark) .bg-primary:hover {
 }
 
 .animate-qty-pop {
-  animation: invoiceQtyPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: invoiceQtyPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* =========================================================

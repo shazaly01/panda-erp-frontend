@@ -11,7 +11,7 @@
       "
       @click="toggle"
     >
-      <!-- العمود 1: الإزاحة الهرمية، أيقونة المجلد، والاسم (5 أعمدة) -->
+      <!-- العمود 1: الإزاحة الهرمية، الصورة المصغرة أو أيقونة المجلد، والاسم (5 أعمدة) -->
       <div class="col-span-5 flex items-center gap-2 overflow-hidden">
         <!-- مسافة الإزاحة بحسب المستوى الهرمي مع خط دليل بصري -->
         <div class="flex shrink-0 self-stretch items-center" v-if="level > 0">
@@ -41,8 +41,24 @@
           </svg>
         </div>
 
-        <!-- أيقونة حالة المجلد / التصنيف -->
-        <div class="w-6 h-6 flex items-center justify-center shrink-0">
+        <!-- الصورة المصغرة للتصنيف عند توفرها -->
+        <button
+          v-if="node.image_url"
+          type="button"
+          @click.stop="$emit('preview-image', node.image_url)"
+          class="w-8 h-8 rounded-lg overflow-hidden border border-surface-border bg-surface-card shrink-0 cursor-pointer hover:ring-2 hover:ring-primary/40 transition-all shadow-2xs"
+          title="اضغط لمعاينة صورة التصنيف"
+        >
+          <img
+            :src="node.image_url"
+            :alt="node.name"
+            class="w-full h-full object-cover"
+            loading="lazy"
+          />
+        </button>
+
+        <!-- أيقونة حالة المجلد / التصنيف الافتراضية في حال عدم وجود صورة -->
+        <div v-else class="w-6 h-6 flex items-center justify-center shrink-0">
           <!-- مجلد مفتوح -->
           <svg
             v-if="hasChildren && isExpanded"
@@ -123,10 +139,10 @@
         </AppBadge>
       </div>
 
-      <!-- العمود 4: إجراءات إضافة فرعي والتعديل والحذف (3 أعمدة) -->
+      <!-- العمود 4: إجراءات إضافة فرعي وتعديل الصورة والتعديل والحذف (3 أعمدة) -->
       <div class="col-span-3 flex items-center justify-end gap-1.5">
         <button
-          v-if="authStore.can('category.create')"
+          v-if="authStore.can('inventory.categories.create')"
           @click.stop="$emit('add-child', node)"
           class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-lg transition-colors shrink-0 cursor-pointer"
           title="إضافة تصنيف فرعي تحت هذا القسم"
@@ -144,7 +160,24 @@
         </button>
 
         <button
-          v-if="authStore.can('category.update')"
+          v-if="authStore.can('inventory.categories.update')"
+          @click.stop="$emit('edit-image', node)"
+          class="p-1.5 text-amber-600 dark:text-amber-400 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-500/10 rounded-lg transition-colors shrink-0 cursor-pointer"
+          title="تعديل صورة التصنيف"
+          type="button"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+            />
+          </svg>
+        </button>
+
+        <button
+          v-if="authStore.can('inventory.categories.update')"
           @click.stop="$emit('edit', node)"
           class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors shrink-0 cursor-pointer"
           title="تعديل التصنيف"
@@ -161,7 +194,7 @@
         </button>
 
         <button
-          v-if="authStore.can('category.delete')"
+          v-if="authStore.can('inventory.categories.delete')"
           @click.stop="$emit('delete', node)"
           class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors shrink-0 cursor-pointer"
           title="حذف التصنيف"
@@ -188,6 +221,8 @@
           :node="child"
           :level="level + 1"
           @add-child="$emit('add-child', $event)"
+          @edit-image="$emit('edit-image', $event)"
+          @preview-image="$emit('preview-image', $event)"
           @edit="$emit('edit', $event)"
           @delete="$emit('delete', $event)"
         />
@@ -211,7 +246,7 @@ const props = defineProps({
   level: { type: Number, default: 0 },
 })
 
-defineEmits(['add-child', 'edit', 'delete'])
+defineEmits(['add-child', 'edit-image', 'preview-image', 'edit', 'delete'])
 
 const authStore = useAuthStore()
 const categoryStore = useCategoryStore()

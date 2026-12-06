@@ -1,291 +1,376 @@
 <!-- src/modules/sales/views/pos/components/PosRetailWorkspace.vue -->
 <template>
-  <div class="flex-1 flex flex-col min-h-0 p-3 gap-3 overflow-hidden" dir="rtl">
-    <!-- 1. شريط مسح الباركود والبحث الفوري الدائم -->
-    <div
-      class="bg-surface-section rounded-xl border border-primary/40 p-2.5 shadow-sm flex flex-wrap items-center gap-2.5 shrink-0"
-    >
-      <div class="relative flex-1 min-w-[260px]">
-        <span class="absolute right-3 inset-y-0 flex items-center text-primary pointer-events-none">
-          <QrCodeIcon class="w-5 h-5" />
-        </span>
-
-        <input
-          ref="barcodeInputRef"
-          v-model="scanQuery"
-          type="text"
-          autocomplete="off"
-          placeholder="امسح الباركود أو اكتب اسم الصنف (مثال: 3*باركود) ثم اضغط Enter..."
-          class="w-full h-11 pr-10 pl-24 rounded-xl bg-surface-card border border-surface-border text-text-primary text-sm font-bold placeholder:text-text-muted placeholder:font-normal focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 transition-all"
-          @input="handleSearchInput"
-          @keydown="handleSearchKeydown"
-          @blur="closeDropdownDelayed"
-        />
-
-        <div class="absolute left-2.5 inset-y-0 flex items-center gap-1.5">
-          <span v-if="searchingProducts" class="text-[11px] font-bold text-primary animate-pulse">
-            بحث...
-          </span>
-          <kbd
-            class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-surface-ground border border-surface-border text-text-muted"
-          >
-            F2
-          </kbd>
-        </div>
-
-        <!-- قائمة نتائج البحث السريع -->
-        <div
-          v-if="isDropdownOpen && searchResults.length > 0"
-          class="absolute right-0 left-0 top-full mt-1.5 bg-surface-section border border-surface-border rounded-xl shadow-2xl z-50 max-h-72 overflow-y-auto divide-y divide-surface-border/60"
-        >
-          <button
-            v-for="(product, idx) in searchResults"
-            :key="product.id"
-            type="button"
-            class="w-full px-3.5 py-2.5 text-right flex items-center justify-between gap-3 transition-colors cursor-pointer"
-            :class="
-              highlightedIndex === idx
-                ? 'bg-primary/10 border-r-4 border-primary'
-                : 'hover:bg-surface-ground'
-            "
-            @mousedown.prevent="selectSearchProduct(product)"
-            @mouseenter="highlightedIndex = idx"
-          >
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm font-bold text-text-primary truncate">{{ product.name }}</span>
-                <span
-                  v-if="product.matched_barcode"
-                  class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20"
-                >
-                  {{ product.matched_barcode }}
-                </span>
-              </div>
-              <div class="flex items-center gap-3 mt-0.5 text-[11px] text-text-muted">
-                <span v-if="product.sku" class="font-mono">{{ product.sku }}</span>
-                <span
-                  >الرصيد:
-                  <strong class="font-mono text-info">{{
-                    product.available_quantity ?? 0
-                  }}</strong></span
-                >
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2.5 shrink-0">
-              <span class="font-mono font-black text-sm text-success">
-                {{
-                  formatCurrency(
-                    product.matched_unit?.resolved_price ?? product.resolved_price ?? 0,
-                  )
-                }}
-              </span>
-              <span class="text-[11px] font-bold px-2 py-1 rounded-lg bg-primary text-white">
-                إضافة ↵
-              </span>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      <!-- زر طي/إظهار لوحة الأصناف السريعة (يظهر فقط عند تفعيل enable_quick_items) -->
-      <button
-        v-if="effectiveSettings.enable_quick_items"
-        type="button"
-        class="h-11 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-        :class="
-          isQuickPanelOpen
-            ? 'border-primary bg-primary/10 text-primary'
-            : 'border-surface-border bg-surface-card text-text-secondary hover:text-text-primary'
-        "
-        @click="isQuickPanelOpen = !isQuickPanelOpen"
-      >
-        <BoltIcon class="w-4 h-4 shrink-0" />
-        <span>الأصناف السريعة</span>
-      </button>
-    </div>
-
-    <!-- 2. المنطقة الوسطى: جدول السلة (المساحة الأكبر) + لوحة الأصناف السريعة القابلة للطي -->
+  <div class="flex-1 flex flex-col min-h-0 p-3 gap-3 overflow-hidden font-sans" dir="rtl">
+    <!-- 1. المنطقة الرئيسية: جدول البحث والإدخال السطري + لوحة الأصناف السريعة القابلة للطي -->
     <div class="flex-1 min-h-0 flex gap-3 overflow-hidden">
-      <!-- جدول السلة الرئيسي -->
+      <!-- منصة جدول السلة المجسّمة (3D Elevated Stage) -->
       <div class="flex-1 min-w-0 invoice-stage-3d rounded-2xl flex flex-col overflow-hidden">
         <div class="flex-1 overflow-auto">
-          <table class="w-full border-collapse text-right text-xs">
-            <thead class="invoice-thead-3d sticky top-0 z-10 h-11 select-none">
+          <table class="w-full border-collapse text-right text-sm">
+            <thead class="invoice-thead-3d sticky top-0 z-10 h-12 select-none tracking-tight">
               <tr>
-                <th class="px-2.5 py-2 w-10 text-center font-mono">#</th>
-                <th class="px-3 py-2 min-w-[200px] text-right font-black">الصنف</th>
-                <th class="px-2.5 py-2 w-32 text-center font-bold">الوحدة</th>
-                <th class="px-2.5 py-2 w-36 text-center font-bold">الكمية</th>
-                <th class="px-2.5 py-2 w-32 text-center font-bold">السعر</th>
-                <th class="px-2.5 py-2 w-28 text-center font-bold">الخصم</th>
-                <th class="px-3 py-2 w-32 text-center font-black">الإجمالي</th>
-                <th class="px-2 py-2 w-12 text-center font-bold">حذف</th>
+                <th
+                  class="px-3 py-2.5 w-20 text-center text-slate-400 dark:text-slate-600 font-mono"
+                >
+                  #
+                </th>
+                <th
+                  class="px-3 py-2.5 min-w-[280px] text-right font-black text-white dark:text-slate-900 text-sm"
+                >
+                  <span class="inline-flex items-center gap-2">
+                    <span
+                      class="w-2.5 h-2.5 rounded-full bg-primary ring-4 ring-primary/25 inline-block"
+                    ></span>
+                    بيان الصنف أو مسح الباركود
+                  </span>
+                </th>
+                <th
+                  class="px-3 py-2.5 min-w-[130px] w-36 text-center font-bold text-slate-200 dark:text-slate-800"
+                >
+                  وحدة البيع
+                </th>
+                <th
+                  class="px-3 py-2.5 min-w-[155px] w-44 text-center font-bold text-slate-200 dark:text-slate-800"
+                >
+                  الكمية
+                </th>
+                <th
+                  class="px-3 py-2.5 min-w-[135px] w-36 text-center font-bold text-slate-200 dark:text-slate-800"
+                >
+                  سعر الوحدة
+                </th>
+                <th
+                  class="px-3 py-2.5 min-w-[140px] w-40 text-center font-black text-primary-light dark:text-primary-dark text-sm"
+                >
+                  الإجمالي
+                </th>
+                <th
+                  class="px-3 py-2.5 min-w-[95px] w-28 text-center font-bold text-slate-300 dark:text-slate-700"
+                >
+                  المخزون
+                </th>
+                <th
+                  class="px-3 py-2.5 w-14 text-center font-bold text-slate-400 dark:text-slate-600"
+                >
+                  حذف
+                </th>
               </tr>
             </thead>
 
             <tbody class="divide-y divide-surface-border/70">
               <tr
-                v-for="(item, index) in cartItems"
-                :key="item.uid"
-                class="invoice-row-3d invoice-row-filled animate-row-enter"
-                :class="{ 'animate-flash-merge': item._flashing }"
+                v-for="(row, index) in cartItems"
+                :key="row.uid"
+                :ref="(el) => setRowRef(el, index)"
+                class="invoice-row-3d animate-row-enter min-h-[64px]"
+                :class="[
+                  row.product_id ? 'invoice-row-filled' : 'invoice-row-empty',
+                  { 'animate-flash-merge': row._flashing },
+                ]"
               >
-                <!-- التسلسل -->
-                <td class="px-2.5 py-2.5 text-center font-mono font-bold text-text-muted">
-                  {{ index + 1 }}
-                </td>
-
-                <!-- الصنف والمخزون -->
-                <td class="px-3 py-2.5">
-                  <div class="font-extrabold text-sm text-text-primary leading-snug">
-                    {{ item.product_name }}
-                  </div>
-                  <div class="flex items-center gap-2 mt-0.5 text-[11px] text-text-muted">
-                    <span v-if="item.sku" class="font-mono">{{ item.sku }}</span>
-                    <span v-if="getLineAvailableStock(item) !== null">
-                      المتاح:
-                      <strong
-                        class="font-mono"
-                        :class="
-                          getLineAvailableStock(item) < item.quantity ? 'text-danger' : 'text-info'
-                        "
-                      >
-                        {{ getLineAvailableStock(item) }}
-                      </strong>
+                <!-- 1. تسلسل السطر وشارة الكود -->
+                <td class="px-3 py-3 text-center font-mono align-middle">
+                  <div class="flex items-center justify-center gap-1.5">
+                    <span
+                      class="w-6 h-6 rounded-lg flex items-center justify-center font-black text-xs"
+                      :class="
+                        row.product_id
+                          ? 'bg-primary text-white shadow-2xs'
+                          : 'bg-surface-ground text-text-muted border border-surface-border'
+                      "
+                    >
+                      {{ index + 1 }}
+                    </span>
+                    <span
+                      v-if="row.product_id"
+                      class="text-[11px] px-1.5 py-0.5 rounded font-mono font-bold bg-primary/10 text-primary border border-primary/25 whitespace-nowrap"
+                    >
+                      PRD-{{ row.product_id }}
+                    </span>
+                    <span
+                      v-else
+                      class="text-[10px] px-1.5 py-0.5 rounded font-sans font-bold bg-warning/15 text-warning border border-warning/30 whitespace-nowrap"
+                    >
+                      مسح
                     </span>
                   </div>
                 </td>
 
-                <!-- الوحدة -->
-                <td class="px-2.5 py-2.5 text-center">
-                  <select
-                    v-if="item.available_units && item.available_units.length > 1"
-                    :value="item.unit_id"
-                    class="invoice-pill-editable h-9 w-full px-2 rounded-xl border text-xs font-bold text-text-primary outline-none cursor-pointer"
-                    @change="$emit('update-unit', index, Number($event.target.value))"
-                  >
-                    <option
-                      v-for="u in item.available_units"
-                      :key="u.unit_id"
-                      :value="u.unit_id"
-                      class="bg-surface-section text-text-primary"
-                    >
-                      {{ u.unit_name }}
-                    </option>
-                  </select>
-                  <span v-else class="text-xs font-bold text-text-secondary">
-                    {{ item.unit_name || 'وحدة' }}
-                  </span>
-                </td>
-
-                <!-- الكمية -->
-                <td class="px-2.5 py-2.5">
-                  <div class="flex items-center justify-center gap-1">
-                    <button
-                      type="button"
-                      class="w-7 h-8 rounded-lg border border-surface-border bg-surface-card hover:border-primary text-text-primary font-black cursor-pointer"
-                      @click="$emit('decrement-qty', index)"
-                    >
-                      −
-                    </button>
+                <!-- 2. بيان الصنف والبحث والباركود المباشر -->
+                <td class="px-3 py-3 align-middle">
+                  <div class="relative w-full h-11 flex items-center">
                     <input
-                      type="number"
-                      min="0.01"
-                      step="any"
-                      :value="item.quantity"
-                      class="invoice-pill-editable w-16 h-8 px-1.5 text-center font-mono font-black text-sm border rounded-lg text-text-primary outline-none"
-                      :class="{ 'animate-qty-pop !border-primary !text-primary': item._popping }"
-                      @change="$emit('update-qty', index, $event.target.value)"
-                      @keydown.enter.prevent="focusBarcode"
+                      :ref="(el) => setCellRef(el, index, 'name')"
+                      type="text"
+                      autocomplete="off"
+                      v-model="row.product_name"
+                      @focus="onNameInputFocus(index, $event)"
+                      @input="onItemNameInput(row, index, $event)"
+                      @blur="closeSearchDropdownDelayed"
+                      @keydown="handleModernNameKeydown($event, row, index)"
+                      placeholder="امسح الباركود أو اكتب اسم الصنف (مثال: 2*باركود)..."
+                      :class="[
+                        'w-full h-11 pl-3 rounded-xl text-text-primary outline-none transition-all placeholder:text-text-muted placeholder:font-normal',
+                        row.product_id
+                          ? 'invoice-input-seamless pr-3.5 border text-base font-black'
+                          : 'invoice-cell-input-3d pr-10 bg-surface-card border border-primary/45 hover:border-primary focus:border-primary text-sm font-bold',
+                      ]"
                     />
+
+                    <span
+                      v-if="!row.product_id"
+                      class="absolute right-3 inset-y-0 flex items-center text-primary/85 pointer-events-none"
+                    >
+                      <QrCodeIcon class="w-5 h-5" />
+                    </span>
+
+                    <span
+                      v-if="!row.product_id && searchingProducts && activeDropdownIndex === index"
+                      class="absolute left-3 inset-y-0 flex items-center text-[11px] font-bold text-primary animate-pulse pointer-events-none"
+                    >
+                      بحث...
+                    </span>
+                  </div>
+                </td>
+
+                <!-- 3. وحدة البيع -->
+                <td class="px-3 py-3 text-center align-middle">
+                  <template v-if="row.product_id">
+                    <div
+                      v-if="row.available_units && row.available_units.length > 1"
+                      class="relative inline-flex items-center justify-center h-10 max-w-full"
+                    >
+                      <select
+                        :ref="(el) => setCellRef(el, index, 'unit')"
+                        :value="row.unit_id"
+                        @focus="handleFieldFocus($event)"
+                        @change="$emit('update-unit', index, Number($event.target.value))"
+                        @keydown="handleModernUnitKeydown($event, row, index)"
+                        class="invoice-pill-editable h-10 min-w-[100px] max-w-[142px] pr-3 pl-6 border rounded-xl text-text-primary text-xs font-extrabold outline-none appearance-none cursor-pointer transition-all"
+                      >
+                        <option
+                          v-for="u in row.available_units"
+                          :key="u.unit_id"
+                          :value="u.unit_id"
+                          class="bg-surface-section text-text-primary font-bold"
+                        >
+                          {{ u.unit_name }}
+                        </option>
+                      </select>
+                      <span
+                        class="absolute left-2.5 inset-y-0 flex items-center text-text-muted pointer-events-none text-[9px]"
+                      >
+                        ▼
+                      </span>
+                    </div>
+                    <span
+                      v-else
+                      class="inline-flex items-center justify-center h-10 px-3 rounded-xl bg-surface-ground/70 text-xs font-extrabold text-text-secondary"
+                    >
+                      {{ row.unit_name || 'وحدة' }}
+                    </span>
+                  </template>
+                  <span v-else class="text-text-muted/35 font-mono select-none">—</span>
+                </td>
+
+                <!-- 4. الكمية المباعة (بدون أسهم number + أزرار +/- خارج مسار Tab) -->
+                <td class="px-3 py-3 align-middle">
+                  <template v-if="row.product_id">
+                    <div class="h-10 flex items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        tabindex="-1"
+                        class="w-8 h-10 rounded-xl border border-surface-border bg-surface-card hover:border-primary hover:text-primary text-text-primary font-black text-base transition-colors cursor-pointer shrink-0"
+                        title="إنقاص الكمية"
+                        @click="$emit('decrement-qty', index)"
+                      >
+                        −
+                      </button>
+
+                      <input
+                        :ref="(el) => setCellRef(el, index, 'qty')"
+                        type="text"
+                        inputmode="decimal"
+                        :value="getQtyDisplayValue(row, index)"
+                        @focus="onQtyFocus(index, $event)"
+                        @blur="onQtyBlur(index, $event)"
+                        @input="onQtyInput(index, $event)"
+                        @keydown="handleModernQtyKeydown($event, row, index)"
+                        placeholder="0"
+                        :class="[
+                          'invoice-pill-editable w-20 h-10 px-2 text-center font-mono font-black text-base border rounded-xl text-text-primary outline-none transition-all',
+                          { 'animate-qty-pop !border-primary !text-primary': row._popping },
+                        ]"
+                      />
+
+                      <button
+                        type="button"
+                        tabindex="-1"
+                        class="w-8 h-10 rounded-xl border border-surface-border bg-surface-card hover:border-primary hover:text-primary text-text-primary font-black text-base transition-colors cursor-pointer shrink-0"
+                        title="زيادة الكمية"
+                        @click="$emit('increment-qty', index)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </template>
+                  <div
+                    v-else
+                    class="h-10 flex items-center justify-center text-text-muted/35 font-mono select-none"
+                  >
+                    —
+                  </div>
+                </td>
+
+                <!-- 5. سعر الوحدة (تنسيق فواصل الآلاف لحظياً أثناء الكتابة وعند الخروج) -->
+                <td class="px-3 py-3 align-middle">
+                  <template v-if="row.product_id">
+                    <div class="flex flex-col items-center justify-center">
+                      <input
+                        :ref="(el) => setCellRef(el, index, 'price')"
+                        type="text"
+                        inputmode="decimal"
+                        :value="getPriceDisplayValue(row, index)"
+                        @focus="onPriceFocus(index, $event)"
+                        @blur="onPriceBlur(index, $event)"
+                        @input="onPriceInput(index, $event)"
+                        @keydown="handleModernPriceKeydown($event, row, index)"
+                        placeholder="0"
+                        :class="[
+                          'w-full h-10 px-2.5 text-center font-mono font-black text-sm rounded-xl outline-none transition-all',
+                          isLinePriceBelowMin(row)
+                            ? 'bg-danger/10 text-danger border border-danger/60 focus:border-danger shadow-sm'
+                            : 'invoice-pill-editable border text-text-primary',
+                        ]"
+                      />
+                      <span
+                        v-if="isLinePriceBelowMin(row)"
+                        class="text-[10px] text-danger font-bold mt-1 whitespace-nowrap animate-pulse"
+                      >
+                        الأدنى: {{ formatSmartNumber(getLineMinAllowedPrice(row)) }}
+                      </span>
+                    </div>
+                  </template>
+                  <div
+                    v-else
+                    class="h-10 flex items-center justify-center text-text-muted/35 font-mono select-none"
+                  >
+                    —
+                  </div>
+                </td>
+
+                <!-- 6. الإجمالي (بدون كلمة جنيه وعلى سطر واحد واضح) -->
+                <td class="px-3 py-3 text-center align-middle select-none">
+                  <div class="h-10 flex items-center justify-center">
+                    <div
+                      v-if="row.product_id"
+                      :class="[
+                        'inline-flex items-center justify-center min-w-[104px] h-10 px-3.5 rounded-xl border transition-all whitespace-nowrap',
+                        Number(row.total_amount) > 0
+                          ? 'bg-primary/12 border-primary/35 text-primary shadow-2xs'
+                          : 'bg-surface-ground/80 border-surface-border/60 text-text-secondary',
+                        { 'animate-qty-pop !bg-primary/25 !border-primary': row._popping },
+                      ]"
+                    >
+                      <span class="font-mono font-black text-base tracking-tight">
+                        {{ formatSmartNumber(row.total_amount) }}
+                      </span>
+                    </div>
+                    <span v-else class="text-text-muted/35 font-mono">—</span>
+                  </div>
+                </td>
+
+                <!-- 7. المخزون المتاح -->
+                <td class="px-3 py-3 text-center align-middle select-none">
+                  <div class="h-10 flex items-center justify-center">
+                    <template v-if="row.product_id">
+                      <span
+                        v-if="getLineAvailableStock(row) !== null"
+                        class="font-mono font-extrabold text-xs px-2.5 py-1.5 rounded-lg bg-surface-ground/85"
+                        :class="
+                          getLineAvailableStock(row) < row.quantity ? 'text-danger' : 'text-info'
+                        "
+                      >
+                        {{ formatSmartNumber(getLineAvailableStock(row)) }}
+                      </span>
+                      <span v-else class="text-text-muted/50 font-mono">—</span>
+                    </template>
+                    <span v-else class="text-text-muted/35 font-mono">—</span>
+                  </div>
+                </td>
+
+                <!-- 8. زر الحذف -->
+                <td class="px-3 py-3 text-center align-middle">
+                  <div class="h-10 flex items-center justify-center">
                     <button
                       type="button"
-                      class="w-7 h-8 rounded-lg border border-surface-border bg-surface-card hover:border-primary text-text-primary font-black cursor-pointer"
-                      @click="$emit('increment-qty', index)"
+                      tabindex="-1"
+                      @click="handleRemoveRowWithFocus(index)"
+                      class="p-2 text-text-muted hover:text-danger hover:bg-danger/10 rounded-xl transition-colors cursor-pointer"
+                      title="حذف هذا السطر (Alt + Delete)"
                     >
-                      +
+                      <TrashIcon class="w-4 h-4" />
                     </button>
-                  </div>
-                </td>
-
-                <!-- السعر مع منع النزول تحت min_allowed_price -->
-                <td class="px-2.5 py-2.5 text-center">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    :value="item.unit_price"
-                    class="w-24 h-8 px-2 text-center font-mono font-bold text-xs rounded-lg outline-none border transition-all"
-                    :class="
-                      isLinePriceBelowMin(item)
-                        ? 'bg-danger/10 text-danger border-danger animate-pulse'
-                        : 'invoice-pill-editable text-text-primary'
-                    "
-                    @change="$emit('update-price', index, $event.target.value)"
-                    @keydown.enter.prevent="focusBarcode"
-                  />
-                  <div
-                    v-if="isLinePriceBelowMin(item)"
-                    class="text-[10px] font-bold text-danger mt-0.5 whitespace-nowrap"
-                  >
-                    الأدنى: {{ getLineMinAllowedPrice(item) }}
-                  </div>
-                </td>
-
-                <!-- الخصم السطري -->
-                <td class="px-2.5 py-2.5 text-center">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    :value="item.discount_value"
-                    placeholder="0"
-                    class="invoice-pill-editable w-20 h-8 px-2 text-center font-mono font-bold text-xs border rounded-lg text-danger outline-none"
-                    @change="$emit('update-discount', index, $event.target.value)"
-                    @keydown.enter.prevent="focusBarcode"
-                  />
-                </td>
-
-                <!-- الإجمالي -->
-                <td class="px-3 py-2.5 text-center">
-                  <span
-                    class="inline-flex items-center justify-center min-w-[82px] h-8 px-2.5 rounded-lg bg-primary/10 border border-primary/30 text-primary font-mono font-black text-sm"
-                  >
-                    {{ formatCurrency(item.total_amount) }}
-                  </span>
-                </td>
-
-                <!-- الحذف -->
-                <td class="px-2 py-2.5 text-center">
-                  <button
-                    type="button"
-                    class="p-1.5 text-text-muted hover:text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
-                    title="حذف الصنف من السلة"
-                    @click="$emit('remove-item', index)"
-                  >
-                    <TrashIcon class="w-4 h-4" />
-                  </button>
-                </td>
-              </tr>
-
-              <!-- حالة السلة الفارغة -->
-              <tr v-if="cartItems.length === 0">
-                <td colspan="8" class="py-16 text-center">
-                  <div class="flex flex-col items-center justify-center gap-2 text-text-muted">
-                    <QrCodeIcon class="w-10 h-10 opacity-40" />
-                    <p class="text-sm font-bold text-text-secondary">
-                      السلة فارغة — ابدأ بمسح الباركود أو البحث عن صنف أعلاه
-                    </p>
-                    <p class="text-xs">
-                      يمكنك استخدام <span class="font-mono font-bold text-primary">2*</span> قبل
-                      الباركود لمضاعفة الكمية فوراً
-                    </p>
                   </div>
                 </td>
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <!-- شريط الإضافة السريع والتلميحات أسفل الجدول -->
+        <div
+          class="px-4 py-2 bg-surface-ground/60 border-t border-surface-border/80 flex flex-wrap items-center justify-between gap-2 shrink-0"
+        >
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              tabindex="-1"
+              @click="handleAddNewLineWithFocus"
+              class="h-8 px-3.5 bg-surface-card hover:bg-primary hover:text-white text-primary border border-primary/45 hover:border-primary text-xs font-black rounded-xl transition-all flex items-center gap-1.5 active:scale-95 shadow-2xs cursor-pointer"
+            >
+              <PlusIcon class="w-3.5 h-3.5" />
+              <span>إضافة سطر جديد (Ctrl + Enter)</span>
+            </button>
+
+            <button
+              v-if="effectiveSettings.enable_quick_items"
+              type="button"
+              tabindex="-1"
+              class="h-8 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              :class="
+                isQuickPanelOpen
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-surface-border bg-surface-card text-text-secondary hover:text-text-primary'
+              "
+              @click="isQuickPanelOpen = !isQuickPanelOpen"
+            >
+              <BoltIcon class="w-3.5 h-3.5 shrink-0" />
+              <span>الأصناف السريعة</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs text-text-secondary">
+            <span class="hidden md:inline text-[11px] text-text-muted">
+              تلميح: اكتب
+              <kbd
+                class="px-1.5 py-0.5 bg-surface-card border border-surface-border rounded text-[10px] font-mono"
+                >2*</kbd
+              >
+              قبل الباركود لمضاعفة الكمية •
+              <kbd
+                class="px-1.5 py-0.5 bg-surface-card border border-surface-border rounded text-[10px] font-mono"
+                >F2</kbd
+              >
+              للعودة للبحث
+            </span>
+            <span
+              class="px-2.5 py-1 rounded-lg bg-surface-card border border-surface-border font-mono shadow-2xs"
+            >
+              الأصناف المدرجة:
+              <strong class="text-primary font-black text-sm mr-1">{{ validItemsCount }}</strong>
+            </span>
+          </div>
         </div>
       </div>
 
@@ -302,6 +387,7 @@
             </h3>
             <button
               type="button"
+              tabindex="-1"
               class="text-xs text-text-muted hover:text-text-primary cursor-pointer"
               @click="isQuickPanelOpen = false"
             >
@@ -334,6 +420,7 @@
               v-for="prod in quickItemsList"
               :key="prod.id"
               type="button"
+              tabindex="-1"
               class="p-2.5 rounded-xl border border-surface-border bg-surface-card hover:border-primary text-right transition-all cursor-pointer flex flex-col justify-between gap-1.5 min-h-[78px]"
               @click="onQuickItemClick(prod)"
             >
@@ -342,13 +429,13 @@
               </span>
               <div class="flex items-center justify-between gap-1">
                 <span class="text-xs font-mono font-black text-primary">
-                  {{ formatCurrency(prod.resolved_price ?? 0) }}
+                  {{ formatSmartNumber(prod.resolved_price ?? 0) }}
                 </span>
                 <span
                   v-if="getProductQtyInCart(prod.id) > 0"
                   class="px-1.5 py-0.2 rounded-full bg-primary text-white text-[10px] font-mono font-bold"
                 >
-                  {{ getProductQtyInCart(prod.id) }}
+                  {{ formatSmartNumber(getProductQtyInCart(prod.id)) }}
                 </span>
               </div>
             </button>
@@ -357,16 +444,16 @@
       </aside>
     </div>
 
-    <!-- 3. شريط الإجماليات والتحصيل السفلي -->
+    <!-- 2. شريط الإجماليات والخصم العام والتحصيل السفلي -->
     <div
       class="bg-surface-section rounded-2xl border border-surface-border p-3 shadow-sm flex flex-wrap items-center justify-between gap-3 shrink-0"
     >
-      <!-- خصم الفاتورة ومعلومات السلة -->
+      <!-- خصم الفاتورة ككل ومعلومات السلة -->
       <div class="flex flex-wrap items-center gap-3">
         <div
-          class="flex items-center gap-1.5 bg-surface-ground px-2.5 py-1.5 rounded-xl border border-surface-border"
+          class="flex items-center gap-1.5 bg-surface-ground px-3 py-1.5 rounded-xl border border-surface-border"
         >
-          <span class="text-xs font-bold text-text-secondary">خصم إضافي:</span>
+          <span class="text-xs font-bold text-text-secondary">خصم الفاتورة:</span>
           <select
             :value="discountType"
             class="bg-transparent text-xs font-bold text-text-primary outline-none cursor-pointer"
@@ -376,21 +463,18 @@
             <option value="percentage" class="bg-surface-section">%</option>
           </select>
           <input
-            type="number"
-            min="0"
-            step="0.01"
-            :value="discountValue"
-            class="w-20 h-7 px-2 rounded-lg bg-surface-card border border-surface-border text-xs font-mono font-bold text-danger text-center outline-none focus:border-primary"
-            @input="$emit('update:discountValue', Number($event.target.value) || 0)"
+            type="text"
+            inputmode="decimal"
+            :value="discountValue === 0 ? '' : discountValue"
+            placeholder="0"
+            class="w-20 h-8 px-2 rounded-lg bg-surface-card border border-surface-border text-xs font-mono font-bold text-danger text-center outline-none focus:border-primary"
+            @input="onHeaderDiscountInput($event)"
           />
         </div>
 
         <div class="text-xs text-text-secondary flex items-center gap-3">
-          <span>
-            الأصناف: <strong class="font-mono text-text-primary">{{ cartItems.length }}</strong>
-          </span>
-          <span v-if="headerDiscountAmount > 0" class="text-danger font-bold">
-            الخصم: -{{ formatCurrency(headerDiscountAmount) }}
+          <span v-if="headerDiscountAmount > 0" class="text-danger font-bold font-mono">
+            الخصم: -{{ formatSmartNumber(headerDiscountAmount) }}
           </span>
         </div>
       </div>
@@ -400,15 +484,15 @@
         <div
           class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/35 flex items-center gap-3"
         >
-          <span class="text-xs font-black text-primary">الإجمالي:</span>
+          <span class="text-xs font-black text-primary">الإجمالي النهائي:</span>
           <span class="text-xl sm:text-2xl font-mono font-black text-primary">
-            {{ formatCurrency(grandTotal) }}
+            {{ formatSmartNumber(grandTotal) }}
           </span>
         </div>
 
         <AppButton
           variant="secondary"
-          :disabled="cartItems.length === 0 || isSuspending || isCheckingOut"
+          :disabled="validItemsCount === 0 || isSuspending || isCheckingOut"
           @click="$emit('reset-cart')"
         >
           تفريغ
@@ -416,14 +500,14 @@
 
         <AppButton
           variant="secondary"
-          :disabled="cartItems.length === 0 || isSuspending || isCheckingOut"
+          :disabled="validItemsCount === 0 || isSuspending || isCheckingOut"
           @click="$emit('suspend-cart')"
         >
           {{ isSuspending ? 'جاري التعليق...' : 'تعليق السلة' }}
         </AppButton>
 
         <AppButton
-          :disabled="cartItems.length === 0 || hasMinPriceViolation || isCheckingOut"
+          :disabled="validItemsCount === 0 || hasMinPriceViolation || isCheckingOut"
           class="min-w-[165px]"
           @click="$emit('open-checkout')"
         >
@@ -431,17 +515,97 @@
         </AppButton>
       </div>
     </div>
+
+    <!-- 3. قائمة المقترحات الطافية الذكية عبر Teleport -->
+    <Teleport to="body">
+      <div
+        v-if="
+          activeDropdownIndex !== null && cartItems[activeDropdownIndex] && searchResults.length > 0
+        "
+        :style="dropdownStyle"
+        class="fixed bg-surface-section border border-surface-border rounded-xl shadow-2xl z-[9999] max-h-72 overflow-y-auto divide-y divide-surface-border/60 text-right font-sans transition-all"
+        dir="rtl"
+      >
+        <div
+          v-for="(product, pIndex) in searchResults"
+          :key="product.id"
+          :ref="(el) => setDropdownItemRef(el, pIndex)"
+          @mousedown.prevent="
+            handleSelectDropdownProduct(product, activeDropdownIndex, activeMultiplier, false)
+          "
+          @mouseenter="onDropdownItemHover(pIndex)"
+          class="p-3 cursor-pointer flex items-center justify-between gap-3 transition-colors"
+          :class="
+            highlightedProductIndex === pIndex
+              ? 'bg-primary/10 border-r-4 border-primary'
+              : 'hover:bg-surface-ground'
+          "
+        >
+          <div class="flex flex-col gap-1 pr-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold text-text-primary truncate">{{ product.name }}</span>
+              <span
+                v-if="product.matched_barcode"
+                class="text-[10px] bg-primary/15 text-primary px-1.5 py-0.5 rounded font-mono font-bold border border-primary/25"
+              >
+                باركود: {{ product.matched_barcode }}
+              </span>
+              <span
+                v-if="activeMultiplier > 1"
+                class="text-[10px] bg-warning/15 text-warning px-1.5 py-0.5 rounded font-mono font-black border border-warning/30"
+              >
+                × {{ activeMultiplier }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3 text-[11px] text-text-muted font-mono">
+              <span>كود: PRD-{{ product.id }}</span>
+              <span v-if="product.sku">{{ product.sku }}</span>
+              <span
+                v-if="product.units?.[0]?.unit_name || product.units?.[0]?.unit?.name"
+                class="font-sans text-text-secondary"
+              >
+                الوحدة: {{ product.units[0].unit_name || product.units[0].unit?.name }}
+              </span>
+              <span class="font-sans font-bold text-info">
+                الرصيد: {{ formatSmartNumber(product.available_quantity ?? 0) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 pl-1 shrink-0">
+            <span class="text-sm font-mono font-black text-success whitespace-nowrap">
+              {{
+                formatSmartNumber(
+                  product.matched_unit?.resolved_price ?? product.resolved_price ?? 0,
+                )
+              }}
+            </span>
+            <span
+              class="text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all whitespace-nowrap shadow-sm"
+              :class="
+                highlightedProductIndex === pIndex
+                  ? 'bg-primary text-white'
+                  : 'text-primary bg-primary/10 border border-primary/20'
+              "
+            >
+              اختيار ↵
+            </span>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { BoltIcon, QrCodeIcon, TrashIcon } from '@heroicons/vue/24/outline'
-import { formatCurrency } from '@/utils/formatters'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { BoltIcon, PlusIcon, QrCodeIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import AppButton from '@/components/ui/AppButton.vue'
 
 const props = defineProps({
   cartItems: { type: Array, required: true },
+  validItemsCount: { type: Number, default: 0 },
   effectiveSettings: { type: Object, required: true },
   catalogProducts: { type: Array, default: () => [] },
   loadingCatalog: { type: Boolean, default: false },
@@ -458,18 +622,21 @@ const props = defineProps({
   getLineMinAllowedPrice: { type: Function, required: true },
   getLineAvailableStock: { type: Function, required: true },
   getProductQtyInCart: { type: Function, required: true },
+  parseMultiplierQuery: { type: Function, required: true },
   searchProducts: { type: Function, required: true },
   scanOrAddByQuery: { type: Function, required: true },
+  selectProductInRow: { type: Function, required: true },
+  addProductToCart: { type: Function, required: true },
+  appendEmptyRow: { type: Function, required: true },
+  clearLineProduct: { type: Function, required: true },
 })
 
 const emit = defineEmits([
-  'add-product',
   'update-qty',
   'increment-qty',
   'decrement-qty',
   'update-unit',
   'update-price',
-  'update-discount',
   'remove-item',
   'reset-cart',
   'suspend-cart',
@@ -478,13 +645,64 @@ const emit = defineEmits([
   'update:discountValue',
 ])
 
-const barcodeInputRef = ref(null)
-const scanQuery = ref('')
-const isDropdownOpen = ref(false)
-const highlightedIndex = ref(0)
+// =========================================================
+// 1. تنسيق الأرقام الذكي (بفواصل آلاف وبدون كلمة جنيه)
+// =========================================================
+const formatSmartNumber = (value) => {
+  if (value === null || value === undefined || value === '') return '0'
+  const num = Number(value)
+  if (isNaN(num)) return '0'
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 4,
+  }).format(num)
+}
+
+const formatLiveDecimalString = (rawInput) => {
+  const cleaned = String(rawInput ?? '').replace(/[^0-9.]/g, '')
+  if (!cleaned) return ''
+
+  const firstDotIndex = cleaned.indexOf('.')
+  let integerPart = firstDotIndex === -1 ? cleaned : cleaned.slice(0, firstDotIndex)
+  const decimalPart =
+    firstDotIndex === -1 ? null : cleaned.slice(firstDotIndex + 1).replace(/\./g, '')
+
+  if (integerPart === '' && decimalPart !== null) {
+    integerPart = '0'
+  } else if (integerPart.length > 1) {
+    integerPart = integerPart.replace(/^0+/, '') || '0'
+  }
+
+  const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+  if (decimalPart !== null) {
+    return `${formattedInteger}.${decimalPart}`
+  }
+  return formattedInteger
+}
+
+const sanitizeNumericInput = (rawValue) => {
+  return String(rawValue ?? '').replace(/[^0-9.]/g, '')
+}
+
+const onHeaderDiscountInput = (event) => {
+  const cleaned = sanitizeNumericInput(event.target.value)
+  emit('update:discountValue', cleaned === '' ? 0 : Number(cleaned))
+}
+
+// =========================================================
+// 2. مراجع الخلايا والصفوف والتنقل الذكي بلوحة المفاتيح
+// =========================================================
+const rowRefs = ref({})
+const cellRefs = ref({})
+const dropdownItemRefs = ref([])
+
+const activeQtyIndex = ref(null)
+const activePriceIndex = ref(null)
+const editingPriceText = ref('')
+
 const isQuickPanelOpen = ref(false)
 const quickFilter = ref('')
-let searchTimer = null
 
 const quickItemsList = computed(() => {
   const q = quickFilter.value.trim().toLowerCase()
@@ -496,113 +714,700 @@ const quickItemsList = computed(() => {
     .slice(0, 60)
 })
 
-const focusBarcode = () => {
+const setRowRef = (el, rowIndex) => {
+  if (el) {
+    rowRefs.value[rowIndex] = el
+  }
+}
+
+const setCellRef = (el, rowIndex, colKey) => {
+  if (!cellRefs.value[rowIndex]) {
+    cellRefs.value[rowIndex] = {}
+  }
+  if (el) {
+    cellRefs.value[rowIndex][colKey] = el
+  }
+}
+
+const setDropdownItemRef = (el, index) => {
+  if (el) {
+    dropdownItemRefs.value[index] = el
+  }
+}
+
+const scrollRowIntoView = (rowIndex) => {
   nextTick(() => {
-    if (barcodeInputRef.value) {
-      barcodeInputRef.value.focus()
-      barcodeInputRef.value.select()
+    const tr = rowRefs.value[rowIndex]
+    if (tr && typeof tr.scrollIntoView === 'function') {
+      tr.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
     }
   })
 }
 
-const handleSearchInput = () => {
-  clearTimeout(searchTimer)
-  const val = scanQuery.value.trim()
-  if (!val) {
-    isDropdownOpen.value = false
+const focusModernCell = (rowIndex, colKey, shouldScroll = true) => {
+  nextTick(() => {
+    const target = cellRefs.value[rowIndex]?.[colKey]
+    if (target) {
+      target.focus()
+      nextTick(() => {
+        if (typeof target.select === 'function') {
+          target.select()
+        }
+      })
+      if (shouldScroll && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
+      }
+    }
+  })
+}
+
+const focusFirstEmptyNameCell = () => {
+  const emptyIdx = props.cartItems.findIndex((r) => !r.product_id)
+  const targetIdx = emptyIdx !== -1 ? emptyIdx : Math.max(0, props.cartItems.length - 1)
+  focusModernCell(targetIdx, 'name', true)
+}
+
+const handleFieldFocus = (event) => {
+  const el = event.target
+  if (el) {
+    if (typeof el.select === 'function') {
+      el.select()
+    }
+    if (typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
+    }
+  }
+}
+
+// =========================================================
+// 3. إدارة حقول الكمية والسعر (تنسيق عملة فواصل آلاف أثناء الكتابة وعند الترك)
+// =========================================================
+const getQtyDisplayValue = (row, index) => {
+  if (activeQtyIndex.value === index) {
+    return row.quantity === 0 || row.quantity === null ? '' : row.quantity
+  }
+  return formatSmartNumber(row.quantity)
+}
+
+const onQtyFocus = (index, event) => {
+  activeQtyIndex.value = index
+  nextTick(() => {
+    handleFieldFocus(event)
+  })
+}
+
+const onQtyBlur = (index, event) => {
+  activeQtyIndex.value = null
+  const val = sanitizeNumericInput(event.target.value)
+  const parsed = val === '' ? 0 : Number(val)
+  emit('update-qty', index, parsed)
+}
+
+const onQtyInput = (index, event) => {
+  const val = sanitizeNumericInput(event.target.value)
+  if (val === '' || val.endsWith('.')) return
+  const parsed = Number(val)
+  if (parsed > 0) {
+    emit('update-qty', index, parsed)
+  }
+}
+
+const getPriceDisplayValue = (row, index) => {
+  if (activePriceIndex.value === index) {
+    return editingPriceText.value
+  }
+  return formatSmartNumber(row.unit_price)
+}
+
+const onPriceFocus = (index, event) => {
+  activePriceIndex.value = index
+  const currentVal = props.cartItems[index]?.unit_price
+  editingPriceText.value =
+    currentVal === 0 || currentVal === null || currentVal === undefined
+      ? ''
+      : formatLiveDecimalString(String(currentVal))
+
+  nextTick(() => {
+    handleFieldFocus(event)
+  })
+}
+
+const onPriceBlur = (index, event) => {
+  const val = sanitizeNumericInput(event.target.value)
+  activePriceIndex.value = null
+  editingPriceText.value = ''
+  emit('update-price', index, val === '' ? 0 : Number(val))
+}
+
+const onPriceInput = (index, event) => {
+  const el = event.target
+  const rawValue = el.value
+  const cursorPosition = el.selectionStart ?? rawValue.length
+
+  const significantCharsBeforeCursor = rawValue
+    .slice(0, cursorPosition)
+    .replace(/[^0-9.]/g, '').length
+
+  const formatted = formatLiveDecimalString(rawValue)
+  editingPriceText.value = formatted
+
+  const numericString = formatted.replace(/,/g, '')
+  emit('update-price', index, numericString === '' ? 0 : Number(numericString))
+
+  nextTick(() => {
+    if (!el || document.activeElement !== el) return
+    if (el.value !== formatted) {
+      el.value = formatted
+    }
+
+    let newCursorPos = 0
+    let counted = 0
+    while (newCursorPos < formatted.length && counted < significantCharsBeforeCursor) {
+      if (/[0-9.]/.test(formatted[newCursorPos])) {
+        counted++
+      }
+      newCursorPos++
+    }
+    el.setSelectionRange(newCursorPos, newCursorPos)
+  })
+}
+
+// =========================================================
+// 4. التنقل الأفقي والعمودي والاختصارات
+// =========================================================
+const isCursorAtStart = (el) => {
+  if (!el || el.selectionStart === undefined) return true
+  return el.selectionStart === 0
+}
+
+const isCursorAtEnd = (el) => {
+  if (!el || el.selectionEnd === undefined) return true
+  return el.selectionEnd >= el.value.length
+}
+
+const isTextFullySelected = (el) => {
+  if (!el || el.selectionStart === undefined) return false
+  return el.selectionStart === 0 && el.selectionEnd === el.value.length
+}
+
+const getAvailableRowColumns = (row) => {
+  if (!row || !row.product_id) return ['name']
+  const cols = ['name']
+  if (row.available_units && row.available_units.length > 1) {
+    cols.push('unit')
+  }
+  cols.push('qty', 'price')
+  return cols
+}
+
+const navigateModernHorizontal = (rowIndex, currentColKey, direction) => {
+  const currentRow = props.cartItems[rowIndex]
+  const rowCols = getAvailableRowColumns(currentRow)
+
+  if (currentRow && !currentRow.product_id && currentColKey === 'name') {
+    if (direction < 0 && rowIndex > 0) {
+      const prevRow = props.cartItems[rowIndex - 1]
+      focusModernCell(rowIndex - 1, prevRow?.product_id ? 'price' : 'name', true)
+    }
     return
   }
 
-  searchTimer = setTimeout(async () => {
-    await props.searchProducts(val)
-    highlightedIndex.value = 0
-    isDropdownOpen.value = props.searchResults.length > 0
+  const currentIdx = rowCols.indexOf(currentColKey)
+  const targetIdx = currentIdx + direction
+
+  if (targetIdx >= 0 && targetIdx < rowCols.length) {
+    focusModernCell(rowIndex, rowCols[targetIdx], true)
+  } else if (targetIdx >= rowCols.length) {
+    if (rowIndex === props.cartItems.length - 1) {
+      handleAddNewLineWithFocus()
+    } else {
+      focusModernCell(rowIndex + 1, 'name', true)
+    }
+  } else if (targetIdx < 0 && rowIndex > 0) {
+    const prevRow = props.cartItems[rowIndex - 1]
+    focusModernCell(rowIndex - 1, prevRow?.product_id ? 'price' : 'name', true)
+  }
+}
+
+const handleAddNewLineWithFocus = async () => {
+  props.appendEmptyRow()
+  await nextTick()
+  const newIndex = props.cartItems.length - 1
+  focusModernCell(newIndex, 'name', true)
+}
+
+const handleRemoveRowWithFocus = async (index) => {
+  emit('remove-item', index)
+  await nextTick()
+  const targetIndex = Math.max(0, Math.min(index, props.cartItems.length - 1))
+  focusModernCell(targetIndex, 'name', true)
+}
+
+const checkModernShortcuts = (event, index) => {
+  if (event.ctrlKey && event.key === 'Enter') {
+    event.preventDefault()
+    handleAddNewLineWithFocus()
+    return true
+  }
+
+  if (
+    (event.altKey && event.key === 'Delete') ||
+    (event.ctrlKey && (event.key === 'Delete' || event.key === 'Backspace'))
+  ) {
+    event.preventDefault()
+    handleRemoveRowWithFocus(index)
+    return true
+  }
+
+  return false
+}
+
+// =========================================================
+// 5. قائمة المقترحات الطافية والبحث السطري والباركود
+// =========================================================
+const activeDropdownIndex = ref(null)
+const activeTargetInput = ref(null)
+const highlightedProductIndex = ref(0)
+const activeMultiplier = ref(1)
+const isDropdownManuallyNavigated = ref(false)
+let remoteSearchTimer = null
+
+const dropdownStyle = ref({
+  top: 'auto',
+  bottom: 'auto',
+  right: '0px',
+  width: '540px',
+})
+
+const updateDropdownPosition = (targetElement) => {
+  if (!targetElement) return
+  activeTargetInput.value = targetElement
+  const rect = targetElement.getBoundingClientRect()
+  const dropdownEstimatedHeight = 280
+  const spaceBelow = window.innerHeight - rect.bottom
+  const spaceAbove = rect.top
+
+  const shouldOpenUpwards = spaceBelow < dropdownEstimatedHeight && spaceAbove > spaceBelow
+
+  const preferredWidth = Math.max(rect.width, 540)
+  const maxWidth = Math.min(preferredWidth, window.innerWidth - 20)
+  const rightOffset = Math.max(10, window.innerWidth - rect.right)
+
+  if (shouldOpenUpwards) {
+    dropdownStyle.value = {
+      top: 'auto',
+      bottom: `${window.innerHeight - rect.top + 4}px`,
+      right: `${rightOffset}px`,
+      width: `${maxWidth}px`,
+    }
+  } else {
+    dropdownStyle.value = {
+      top: `${rect.bottom + 4}px`,
+      bottom: 'auto',
+      right: `${rightOffset}px`,
+      width: `${maxWidth}px`,
+    }
+  }
+}
+
+const scrollHighlightedDropdownItemIntoView = () => {
+  nextTick(() => {
+    const el = dropdownItemRefs.value[highlightedProductIndex.value]
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest' })
+    }
+  })
+}
+
+const onDropdownItemHover = (pIndex) => {
+  highlightedProductIndex.value = pIndex
+  isDropdownManuallyNavigated.value = true
+}
+
+const closeDropdownState = () => {
+  activeDropdownIndex.value = null
+  activeTargetInput.value = null
+  dropdownItemRefs.value = []
+  activeMultiplier.value = 1
+  isDropdownManuallyNavigated.value = false
+}
+
+const handleSelectDropdownProduct = async (product, index, multiplier = 1, isBarcode = false) => {
+  const result = props.selectProductInRow(index, product, multiplier)
+  closeDropdownState()
+
+  if (!result) return
+
+  if (result.merged) {
+    scrollRowIntoView(result.targetIndex)
+    focusModernCell(result.focusIndex, 'name', false)
+    return
+  }
+
+  if (isBarcode) {
+    const nextEmptyIndex = props.cartItems.findIndex((r, idx) => idx > index && !r.product_id)
+    if (nextEmptyIndex !== -1) {
+      focusModernCell(nextEmptyIndex, 'name', true)
+    } else {
+      await handleAddNewLineWithFocus()
+    }
+  } else {
+    focusModernCell(index, 'qty', true)
+  }
+}
+
+const executeRowSearch = async (rawQuery, rowIndex, immediate = false) => {
+  clearTimeout(remoteSearchTimer)
+  isDropdownManuallyNavigated.value = false
+
+  const { multiplier, cleanQuery } = props.parseMultiplierQuery(rawQuery)
+  activeMultiplier.value = multiplier
+
+  if (!cleanQuery) {
+    activeDropdownIndex.value = null
+    return
+  }
+
+  if (immediate) {
+    const scanRes = await props.scanOrAddByQuery(rawQuery)
+    if (scanRes?.added && scanRes.product) {
+      await handleSelectDropdownProduct(
+        scanRes.product,
+        rowIndex,
+        scanRes.multiplier || multiplier,
+        Boolean(scanRes.isBarcode),
+      )
+      return
+    }
+
+    if (scanRes?.results?.length > 0) {
+      activeDropdownIndex.value = rowIndex
+      highlightedProductIndex.value = 0
+      dropdownItemRefs.value = []
+      if (activeTargetInput.value) {
+        updateDropdownPosition(activeTargetInput.value)
+      }
+    }
+    return
+  }
+
+  remoteSearchTimer = setTimeout(async () => {
+    const res = await props.searchProducts(rawQuery, 15)
+    highlightedProductIndex.value = 0
+    dropdownItemRefs.value = []
+
+    if (res?.results?.length > 0) {
+      activeDropdownIndex.value = rowIndex
+      if (activeTargetInput.value) {
+        updateDropdownPosition(activeTargetInput.value)
+      }
+    } else {
+      activeDropdownIndex.value = null
+    }
   }, 180)
 }
 
-const selectSearchProduct = (product) => {
-  emit('add-product', product)
-  scanQuery.value = ''
-  isDropdownOpen.value = false
-  focusBarcode()
+const onNameInputFocus = (index, event) => {
+  handleFieldFocus(event)
+  activeTargetInput.value = event.target
+  const currentText = props.cartItems[index]?.product_name || ''
+  if (currentText.trim() && !props.cartItems[index]?.product_id) {
+    executeRowSearch(currentText, index, false)
+  }
+}
+
+const onItemNameInput = (row, index, event) => {
+  isDropdownManuallyNavigated.value = false
+  if (row.product_id) {
+    props.clearLineProduct(index)
+  }
+  activeTargetInput.value = event.target
+  executeRowSearch(row.product_name, index, false)
+}
+
+const closeSearchDropdownDelayed = () => {
+  setTimeout(() => {
+    closeDropdownState()
+  }, 200)
 }
 
 const onQuickItemClick = (product) => {
-  emit('add-product', product)
-  focusBarcode()
+  const result = props.addProductToCart(product)
+  if (!result) return
+
+  if (result.merged) {
+    scrollRowIntoView(result.targetIndex)
+    focusModernCell(result.focusIndex, 'name', false)
+  } else {
+    focusFirstEmptyNameCell()
+  }
 }
 
-const handleSearchKeydown = async (event) => {
-  if (isDropdownOpen.value && props.searchResults.length > 0) {
+// =========================================================
+// 6. معالجات لوحة المفاتيح للخلايا (Name, Unit, Qty, Price)
+// =========================================================
+const handleModernNameKeydown = async (event, row, index) => {
+  if (checkModernShortcuts(event, index)) return
+
+  const isDropdownOpen = activeDropdownIndex.value === index && props.searchResults.length > 0
+
+  if (isDropdownOpen) {
     if (event.key === 'ArrowDown') {
       event.preventDefault()
-      highlightedIndex.value = (highlightedIndex.value + 1) % props.searchResults.length
+      isDropdownManuallyNavigated.value = true
+      highlightedProductIndex.value =
+        (highlightedProductIndex.value + 1) % props.searchResults.length
+      scrollHighlightedDropdownItemIntoView()
       return
     }
+
     if (event.key === 'ArrowUp') {
       event.preventDefault()
-      highlightedIndex.value =
-        (highlightedIndex.value - 1 + props.searchResults.length) % props.searchResults.length
+      isDropdownManuallyNavigated.value = true
+      highlightedProductIndex.value =
+        (highlightedProductIndex.value - 1 + props.searchResults.length) %
+        props.searchResults.length
+      scrollHighlightedDropdownItemIntoView()
       return
     }
+
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault()
+      clearTimeout(remoteSearchTimer)
+      const selected = props.searchResults[highlightedProductIndex.value]
+      if (selected) {
+        const isBarcode = Boolean(selected.matched_barcode && !isDropdownManuallyNavigated.value)
+        await handleSelectDropdownProduct(selected, index, activeMultiplier.value, isBarcode)
+      }
+      return
+    }
+
     if (event.key === 'Escape') {
       event.preventDefault()
-      isDropdownOpen.value = false
+      closeDropdownState()
       return
     }
   }
 
   if (event.key === 'Enter') {
     event.preventDefault()
-    clearTimeout(searchTimer)
-
-    if (isDropdownOpen.value && props.searchResults[highlightedIndex.value]) {
-      selectSearchProduct(props.searchResults[highlightedIndex.value])
+    clearTimeout(remoteSearchTimer)
+    if (!row.product_id && row.product_name && row.product_name.trim().length > 0) {
+      activeTargetInput.value = event.target
+      await executeRowSearch(row.product_name, index, true)
       return
     }
+    closeDropdownState()
+    if (row.product_id) {
+      focusModernCell(index, 'qty', true)
+    }
+    return
+  }
 
-    const q = scanQuery.value.trim()
-    if (!q) return
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    closeDropdownState()
+    if (index < props.cartItems.length - 1) {
+      focusModernCell(index + 1, 'name', true)
+    } else {
+      handleAddNewLineWithFocus()
+    }
+    return
+  }
 
-    const res = await props.scanOrAddByQuery(q)
-    if (res?.added) {
-      scanQuery.value = ''
-      isDropdownOpen.value = false
-      focusBarcode()
-    } else if (res?.results?.length > 0) {
-      highlightedIndex.value = 0
-      isDropdownOpen.value = true
+  if (event.key === 'ArrowUp') {
+    if (index > 0) {
+      event.preventDefault()
+      closeDropdownState()
+      if (!row.product_name || row.product_name.trim() === '') {
+        const prevRow = props.cartItems[index - 1]
+        focusModernCell(index - 1, prevRow?.product_id ? 'qty' : 'name', true)
+      } else {
+        focusModernCell(index - 1, 'name', true)
+      }
+    }
+    return
+  }
+
+  if (event.key === 'ArrowLeft') {
+    const el = event.target
+    if (isTextFullySelected(el) || isCursorAtEnd(el) || !row.product_name) {
+      event.preventDefault()
+      closeDropdownState()
+      navigateModernHorizontal(index, 'name', 1)
+    }
+    return
+  }
+
+  if (event.key === 'ArrowRight') {
+    const el = event.target
+    if (isTextFullySelected(el) || isCursorAtStart(el)) {
+      if (index > 0) {
+        event.preventDefault()
+        closeDropdownState()
+        navigateModernHorizontal(index, 'name', -1)
+      }
     }
   }
 }
 
-const closeDropdownDelayed = () => {
-  setTimeout(() => {
-    isDropdownOpen.value = false
-  }, 180)
+const handleModernUnitKeydown = (event, row, index) => {
+  if (checkModernShortcuts(event, index)) return
+
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    navigateModernHorizontal(index, 'unit', 1)
+    return
+  }
+
+  if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    navigateModernHorizontal(index, 'unit', -1)
+    return
+  }
+
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    focusModernCell(index, 'qty', true)
+  }
+}
+
+const handleModernQtyKeydown = (event, row, index) => {
+  if (checkModernShortcuts(event, index)) return
+
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    focusModernCell(index, 'price', true)
+    return
+  }
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    if (index < props.cartItems.length - 1) {
+      const nextRow = props.cartItems[index + 1]
+      focusModernCell(index + 1, nextRow?.product_id ? 'qty' : 'name', true)
+    } else {
+      handleAddNewLineWithFocus()
+    }
+    return
+  }
+
+  if (event.key === 'ArrowUp') {
+    if (index > 0) {
+      event.preventDefault()
+      const prevRow = props.cartItems[index - 1]
+      focusModernCell(index - 1, prevRow?.product_id ? 'qty' : 'name', true)
+    }
+    return
+  }
+
+  const el = event.target
+  if (event.key === 'ArrowLeft') {
+    if (isTextFullySelected(el) || isCursorAtEnd(el)) {
+      event.preventDefault()
+      navigateModernHorizontal(index, 'qty', 1)
+    }
+    return
+  }
+
+  if (event.key === 'ArrowRight') {
+    if (isTextFullySelected(el) || isCursorAtStart(el)) {
+      event.preventDefault()
+      navigateModernHorizontal(index, 'qty', -1)
+    }
+  }
+}
+
+const handleModernPriceKeydown = (event, row, index) => {
+  if (checkModernShortcuts(event, index)) return
+
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    if (index < props.cartItems.length - 1) {
+      focusModernCell(index + 1, 'name', true)
+    } else {
+      handleAddNewLineWithFocus()
+    }
+    return
+  }
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    if (index < props.cartItems.length - 1) {
+      const nextRow = props.cartItems[index + 1]
+      focusModernCell(index + 1, nextRow?.product_id ? 'price' : 'name', true)
+    } else {
+      handleAddNewLineWithFocus()
+    }
+    return
+  }
+
+  if (event.key === 'ArrowUp') {
+    if (index > 0) {
+      event.preventDefault()
+      const prevRow = props.cartItems[index - 1]
+      focusModernCell(index - 1, prevRow?.product_id ? 'price' : 'name', true)
+    }
+    return
+  }
+
+  const el = event.target
+  if (event.key === 'ArrowLeft') {
+    if (isTextFullySelected(el) || isCursorAtEnd(el)) {
+      if (index < props.cartItems.length - 1) {
+        event.preventDefault()
+        focusModernCell(index + 1, 'name', true)
+      } else {
+        event.preventDefault()
+        handleAddNewLineWithFocus()
+      }
+    }
+    return
+  }
+
+  if (event.key === 'ArrowRight') {
+    if (isTextFullySelected(el) || isCursorAtStart(el)) {
+      event.preventDefault()
+      navigateModernHorizontal(index, 'price', -1)
+    }
+  }
+}
+
+// =========================================================
+// 7. اختصارات عامة وأحداث التمرير والتركيز
+// =========================================================
+const handleScrollOrResize = () => {
+  if (activeDropdownIndex.value !== null && activeTargetInput.value) {
+    updateDropdownPosition(activeTargetInput.value)
+  }
 }
 
 const handleGlobalKeydown = (event) => {
   if (event.key === 'F2') {
     event.preventDefault()
-    focusBarcode()
+    focusFirstEmptyNameCell()
   } else if (event.key === 'F9') {
     event.preventDefault()
-    if (props.cartItems.length > 0 && !props.hasMinPriceViolation && !props.isCheckingOut) {
+    if (props.validItemsCount > 0 && !props.hasMinPriceViolation && !props.isCheckingOut) {
       emit('open-checkout')
     }
   }
 }
 
 onMounted(() => {
-  window.addEventListener('pos:focus-barcode', focusBarcode)
+  window.addEventListener('scroll', handleScrollOrResize, true)
+  window.addEventListener('resize', handleScrollOrResize)
+  window.addEventListener('pos:focus-barcode', focusFirstEmptyNameCell)
   window.addEventListener('keydown', handleGlobalKeydown)
-  focusBarcode()
+
+  focusFirstEmptyNameCell()
 })
 
 onBeforeUnmount(() => {
-  clearTimeout(searchTimer)
-  window.removeEventListener('pos:focus-barcode', focusBarcode)
+  clearTimeout(remoteSearchTimer)
+  window.removeEventListener('scroll', handleScrollOrResize, true)
+  window.removeEventListener('resize', handleScrollOrResize)
+  window.removeEventListener('pos:focus-barcode', focusFirstEmptyNameCell)
   window.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>

@@ -56,7 +56,20 @@
       />
     </div>
 
-    <!-- 5. حالة التفعيل -->
+    <!-- 5. صورة التصنيف -->
+    <div>
+      <AppImageUpload
+        id="cat-image"
+        label="صورة التصنيف (اختياري)"
+        compact
+        :max-size-kb="1024"
+        :model-value="modelValue.image ?? null"
+        :error="imageError"
+        @update:model-value="handleImageChange"
+      />
+    </div>
+
+    <!-- 6. حالة التفعيل -->
     <div
       class="flex items-center justify-between px-3 py-2 rounded-lg bg-surface-card border border-surface-border"
     >
@@ -93,10 +106,12 @@
 import AppInput from '@/components/ui/AppInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
+import AppImageUpload from '@/components/ui/AppImageUpload.vue'
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
   flatCategories: { type: Array, default: () => [] },
+  imageError: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -105,6 +120,14 @@ const updateField = (field, value) => {
   emit('update:modelValue', {
     ...props.modelValue,
     [field]: value,
+  })
+}
+
+const handleImageChange = (value) => {
+  emit('update:modelValue', {
+    ...props.modelValue,
+    image: value,
+    remove_image: value === null,
   })
 }
 </script>

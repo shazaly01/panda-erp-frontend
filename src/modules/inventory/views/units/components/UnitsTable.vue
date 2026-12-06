@@ -27,7 +27,7 @@
       <template #cell-actions="{ item }">
         <div class="flex items-center justify-end space-x-1 space-x-reverse" @click.stop>
           <button
-            v-if="authStore.can('unit.update')"
+            v-if="authStore.can('inventory.units.update')"
             @click="$emit('edit', item)"
             class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
             title="تعديل وحدة القياس"
@@ -44,7 +44,7 @@
           </button>
 
           <button
-            v-if="authStore.can('unit.delete')"
+            v-if="authStore.can('inventory.units.delete')"
             @click="$emit('delete', item)"
             class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
             title="حذف وحدة القياس"

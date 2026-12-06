@@ -2,21 +2,19 @@
 <template>
   <button
     type="button"
-    :disabled="isOccupied"
-    :aria-pressed="isSelected && !isOccupied"
-    class="w-full text-right rounded-xl border p-4 transition-all duration-200 flex flex-col justify-between gap-3 relative overflow-hidden"
+    :aria-pressed="isSelected"
+    class="w-full text-right rounded-xl border p-4 transition-all duration-200 flex flex-col justify-between gap-3 relative overflow-hidden cursor-pointer"
     :class="cardClasses"
     @click="handleSelect"
   >
-    <!-- الصف العلوي: الأيقونة والاسم وحالة الاختيار/القفل -->
+    <!-- الصف العلوي: الأيقونة والاسم وحالة التحديد -->
     <div class="flex items-start justify-between gap-3">
       <div class="flex items-start gap-3 min-w-0">
         <div
           class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border transition-colors"
           :class="iconBoxClasses"
         >
-          <LockClosedIcon v-if="isOccupied" class="w-5 h-5" />
-          <Squares2X2Icon v-else-if="isTouchMenu" class="w-5 h-5" />
+          <Squares2X2Icon v-if="isTouchMenu" class="w-5 h-5" />
           <QrCodeIcon v-else class="w-5 h-5" />
         </div>
 
@@ -41,55 +39,39 @@
         </div>
       </div>
 
-      <!-- مؤشر التحديد أو القفل -->
+      <!-- مؤشر التحديد -->
       <div class="shrink-0">
-        <CheckCircleIcon
-          v-if="isSelected && !isOccupied"
-          class="w-6 h-6 text-primary drop-shadow-sm"
-        />
-        <AppBadge v-else-if="isOccupied" variant="danger" size="xs" dot pill> مشغولة </AppBadge>
+        <CheckCircleIcon v-if="isSelected" class="w-6 h-6 text-primary drop-shadow-sm" />
         <AppBadge v-else variant="success" size="xs" dot pill> متاحة </AppBadge>
       </div>
     </div>
 
-    <!-- الصف السفلي: وضع التشغيل وحالة الوردية المفتوحة إن وُجدت -->
-    <div class="pt-2.5 border-t border-surface-border/70 flex flex-col gap-2">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
+    <!-- الصف السفلي: وضع التشغيل وعدد الكاشيرات النشطين حالياً (معلوماتي فقط) -->
+    <div
+      class="pt-2.5 border-t border-surface-border/70 flex items-center justify-between gap-2 flex-wrap"
+    >
+      <div class="flex items-center gap-2 flex-wrap">
         <AppBadge :variant="isTouchMenu ? 'primary' : 'info'" size="xs" pill>
           {{ isTouchMenu ? 'مطعم / منيو لمس' : 'سوبرماركت / باركود' }}
         </AppBadge>
 
         <span
           v-if="terminal.cost_center?.name"
-          class="text-[11px] text-text-muted truncate max-w-[160px]"
+          class="text-[11px] text-text-muted truncate max-w-[150px]"
           :title="terminal.cost_center.name"
         >
           {{ terminal.cost_center.name }}
         </span>
       </div>
 
-      <!-- تفاصيل الكاشير الشاغل للنقطة في حال الانشغال -->
-      <div
-        v-if="isOccupied && terminal.open_shift"
-        class="rounded-lg px-2.5 py-2 bg-rose-50/90 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 text-xs space-y-1"
+      <span
+        v-if="activeCashiersCount > 0"
+        class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full"
+        :title="activeCashiersNames"
       >
-        <div class="flex items-center gap-1.5 text-rose-700 dark:text-rose-300 font-bold">
-          <UserIcon class="w-3.5 h-3.5 shrink-0" />
-          <span class="truncate">
-            مقفولة بواسطة: {{ terminal.open_shift.user_name || 'كاشير آخر' }}
-          </span>
-        </div>
-        <div
-          class="flex items-center justify-between gap-2 text-[11px] font-mono text-rose-600/80 dark:text-rose-300/80"
-        >
-          <span v-if="terminal.open_shift.shift_number">
-            {{ terminal.open_shift.shift_number }}
-          </span>
-          <span v-if="terminal.open_shift.opened_at">
-            منذ {{ formatOpenedAt(terminal.open_shift.opened_at) }}
-          </span>
-        </div>
-      </div>
+        <UsersIcon class="w-3.5 h-3.5 shrink-0" />
+        <span>{{ activeCashiersCount }} كاشير نشط</span>
+      </span>
     </div>
   </button>
 </template>
@@ -99,10 +81,9 @@ import { computed } from 'vue'
 import {
   BuildingStorefrontIcon,
   CheckCircleIcon,
-  LockClosedIcon,
   QrCodeIcon,
   Squares2X2Icon,
-  UserIcon,
+  UsersIcon,
 } from '@heroicons/vue/24/outline'
 import AppBadge from '@/components/ui/AppBadge.vue'
 
@@ -119,23 +100,33 @@ const props = defineProps({
 
 const emit = defineEmits(['select'])
 
-const isOccupied = computed(() => Boolean(props.terminal?.is_occupied))
 const isTouchMenu = computed(() => props.terminal?.ui_mode === 'touch_menu')
 
+const activeCashiersCount = computed(() => {
+  if (Array.isArray(props.terminal?.open_shifts)) {
+    return props.terminal.open_shifts.length
+  }
+  return Number(props.terminal?.open_shifts_count || (props.terminal?.is_occupied ? 1 : 0))
+})
+
+const activeCashiersNames = computed(() => {
+  if (!Array.isArray(props.terminal?.open_shifts) || props.terminal.open_shifts.length === 0) {
+    return ''
+  }
+  return props.terminal.open_shifts
+    .map((s) => s.user_name)
+    .filter(Boolean)
+    .join('، ')
+})
+
 const cardClasses = computed(() => {
-  if (isOccupied.value) {
-    return 'bg-surface-ground/70 border-surface-border/80 opacity-75 cursor-not-allowed'
-  }
   if (props.isSelected) {
-    return 'bg-surface-section border-primary ring-2 ring-primary/25 shadow-md cursor-pointer'
+    return 'bg-surface-section border-primary ring-2 ring-primary/25 shadow-md'
   }
-  return 'bg-surface-section border-surface-border hover:border-primary/60 cursor-pointer'
+  return 'bg-surface-section border-surface-border hover:border-primary/60'
 })
 
 const iconBoxClasses = computed(() => {
-  if (isOccupied.value) {
-    return 'bg-rose-100 text-rose-600 border-rose-200 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-500/30'
-  }
   if (props.isSelected) {
     return 'bg-primary text-white border-primary shadow-sm'
   }
@@ -143,17 +134,6 @@ const iconBoxClasses = computed(() => {
 })
 
 const handleSelect = () => {
-  if (isOccupied.value) return
   emit('select', props.terminal)
-}
-
-const formatOpenedAt = (isoString) => {
-  if (!isoString) return ''
-  const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleTimeString('ar-EG', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 </script>

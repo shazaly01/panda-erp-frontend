@@ -177,6 +177,7 @@
       <!-- 5. فوتر التقرير أسفل الصفحة -->
       <div class="report-footer">
         <span class="footer-url">{{ currentUrl }}</span>
+        <span class="footer-page-preview">Page 1 of 1</span>
         <span class="footer-date">{{ currentPrintDate }}</span>
       </div>
     </div>
@@ -312,10 +313,35 @@ const closeWindow = () => {
 </script>
 
 <style>
-/* فرض إزالة هوامش ترويسة وتذييل المتصفح التلقائية بشكل قطعي */
+/* ضبط هوامش الصفحة وإضافة ترقيم الصفحات التلقائي في أسفل كل صفحة مطبوعة */
 @page {
   size: A4 landscape;
-  margin: 0 !important;
+  margin: 8mm 10mm 13mm 10mm;
+
+  @top-left {
+    content: '';
+  }
+  @top-center {
+    content: '';
+  }
+  @top-right {
+    content: '';
+  }
+  @bottom-left {
+    content: '';
+  }
+  @bottom-center {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    font-weight: bold;
+    color: #374151;
+    vertical-align: top;
+    padding-top: 3mm;
+  }
+  @bottom-right {
+    content: '';
+  }
 }
 
 @media print {
@@ -498,6 +524,15 @@ const closeWindow = () => {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.report-table thead {
+  display: table-header-group;
+}
+
+.report-table tbody tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
 .report-table th,
 .report-table td {
   border: 1px solid #000;
@@ -609,6 +644,11 @@ const closeWindow = () => {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.footer-page-preview {
+  font-weight: bold;
+  color: #111827;
+}
+
 @media print {
   * {
     -webkit-print-color-adjust: exact !important;
@@ -622,13 +662,17 @@ const closeWindow = () => {
   }
 
   .report-paper {
-    padding: 8mm 10mm !important;
+    padding: 0 !important;
     margin: 0 auto !important;
     max-width: 100% !important;
     width: 100% !important;
     box-shadow: none !important;
     border: none !important;
     background: #fff !important;
+  }
+
+  .footer-page-preview {
+    display: none !important;
   }
 
   .signatures-section {

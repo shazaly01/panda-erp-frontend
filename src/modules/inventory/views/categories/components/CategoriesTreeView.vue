@@ -44,6 +44,8 @@
               :node="rootNode"
               :level="0"
               @add-child="$emit('add-child', $event)"
+              @edit-image="$emit('edit-image', $event)"
+              @preview-image="openImagePreview"
               @edit="$emit('edit', $event)"
               @delete="$emit('delete', $event)"
             />
@@ -99,12 +101,16 @@
         </div>
       </div>
     </template>
+
+    <!-- نافذة معاينة صورة التصنيف بالحجم الكامل -->
+    <ImagePreviewModal v-model="isPreviewOpen" :image-url="previewImageUrl" />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import CategoriesTreeNode from './CategoriesTreeNode.vue'
+import ImagePreviewModal from '@/components/ui/ImagePreviewModal.vue'
 
 defineOptions({
   name: 'CategoriesTreeView',
@@ -126,7 +132,16 @@ const props = defineProps({
   },
 })
 
-defineEmits(['add-child', 'edit', 'delete'])
+defineEmits(['add-child', 'edit-image', 'edit', 'delete'])
+
+const isPreviewOpen = ref(false)
+const previewImageUrl = ref(null)
+
+const openImagePreview = (url) => {
+  if (!url) return
+  previewImageUrl.value = url
+  isPreviewOpen.value = true
+}
 
 // حساب العدد الإجمالي لكافة التصنيفات (الرئيسية والفرعية) في الشجرة
 const countNodes = (nodes) => {

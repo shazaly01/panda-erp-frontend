@@ -434,16 +434,29 @@
           </div>
         </div>
 
-        <!-- 6. الوصف والملاحظات التشغيلية -->
-        <div>
-          <AppInput
-            id="product-description"
-            type="text"
-            label="الوصف والملاحظات"
-            :model-value="modelValue.description"
-            @update:model-value="updateField('description', $event)"
-            placeholder="ملاحظات تشغيلية أو وصف مختصر للصنف..."
-          />
+        <!-- 6. الوصف والملاحظات التشغيلية وصورة الصنف -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <div>
+            <AppInput
+              id="product-description"
+              type="text"
+              label="الوصف والملاحظات"
+              :model-value="modelValue.description"
+              @update:model-value="updateField('description', $event)"
+              placeholder="ملاحظات تشغيلية أو وصف مختصر للصنف..."
+            />
+          </div>
+
+          <div>
+            <AppImageUpload
+              id="product-image"
+              label="صورة الصنف (اختياري)"
+              compact
+              :max-size-kb="1024"
+              :model-value="modelValue.image ?? null"
+              @update:model-value="handleImageChange"
+            />
+          </div>
         </div>
 
         <!-- شريط هادئ لفتح التبويبات المتقدمة في الوضع المبسط (مخزني / مادة خام / خدمي) -->
@@ -495,6 +508,7 @@ import AppInput from '@/components/ui/AppInput.vue'
 import AppCurrencyInput from '@/components/ui/AppCurrencyInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppCategoryTreeSelect from '@/components/ui/AppCategoryTreeSelect.vue'
+import AppImageUpload from '@/components/ui/AppImageUpload.vue'
 import ProductAdvancedDetails from './ProductAdvancedDetails.vue'
 import {
   useProductPricing,
@@ -816,6 +830,14 @@ const updateField = (field, value) => {
   emit('update:modelValue', {
     ...props.modelValue,
     [field]: value,
+  })
+}
+
+const handleImageChange = (value) => {
+  emit('update:modelValue', {
+    ...props.modelValue,
+    image: value,
+    remove_image: value === null,
   })
 }
 

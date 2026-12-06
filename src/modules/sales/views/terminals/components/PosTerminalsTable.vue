@@ -103,9 +103,9 @@
         </div>
       </template>
 
-      <!-- عمود حالة الوردية الحية -->
+      <!-- عمود حالة الورديات الحية (يدعم تعدد الكاشيرات بالتوازي) -->
       <template #cell-live_shift="{ item }">
-        <div v-if="item.is_occupied && item.open_shift" class="flex flex-col gap-1">
+        <div v-if="getOpenShiftsList(item).length > 0" class="flex flex-col gap-1">
           <div class="inline-flex items-center gap-1.5 w-fit">
             <span class="relative flex h-2.5 w-2.5 shrink-0">
               <span
@@ -114,27 +114,36 @@
               <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
             </span>
             <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-              وردية مفتوحة الآن
+              {{
+                getOpenShiftsList(item).length === 1
+                  ? 'وردية مفتوحة الآن'
+                  : `${getOpenShiftsList(item).length} ورديات مفتوحة الآن`
+              }}
             </span>
           </div>
 
           <div class="text-xs text-text-secondary font-medium">
             الكاشير:
             <span class="font-bold text-text-primary">
-              {{ item.open_shift.user_name || 'مستخدم غير محدد' }}
+              {{ getOpenCashiersSummary(item) }}
             </span>
           </div>
 
-          <div class="flex items-center gap-2 text-[11px] text-text-muted font-mono">
-            <span v-if="item.open_shift.shift_number">{{ item.open_shift.shift_number }}</span>
-            <span v-if="item.open_shift.opened_at">
-              {{ formatOpenedAt(item.open_shift.opened_at) }}
+          <div
+            v-if="getOpenShiftsList(item).length === 1"
+            class="flex items-center gap-2 text-[11px] text-text-muted font-mono"
+          >
+            <span v-if="getOpenShiftsList(item)[0].shift_number">
+              {{ getOpenShiftsList(item)[0].shift_number }}
+            </span>
+            <span v-if="getOpenShiftsList(item)[0].opened_at">
+              {{ formatOpenedAt(getOpenShiftsList(item)[0].opened_at) }}
             </span>
           </div>
         </div>
 
         <div v-else class="flex flex-col gap-1">
-          <AppBadge variant="neutral" size="sm" dot pill> متاحة (لا توجد وردية مفتوحة) </AppBadge>
+          <AppBadge variant="neutral" size="sm" dot pill> متاحة (لا توجد ورديات مفتوحة) </AppBadge>
           <span v-if="Number(item.shifts_count || 0) > 0" class="text-[11px] text-text-muted">
             إجمالي الورديات المسجلة: {{ item.shifts_count }}
           </span>
@@ -175,7 +184,7 @@
             :disabled="item.is_occupied"
             :title="
               item.is_occupied
-                ? 'لا يمكن حذف نقطة بيع عليها وردية مفتوحة حالياً'
+                ? 'لا يمكن حذف نقطة بيع عليها ورديات مفتوحة حالياً'
                 : Number(item.shifts_count || 0) > 0
                   ? 'مرتبطة بورديات مسجلة (يفضل تعطيلها بدلاً من الحذف)'
                   : 'حذف نقطة البيع'
@@ -225,6 +234,23 @@ const tableHeaders = computed(() => [
   { key: 'is_active', label: 'الحالة', class: 'min-w-[100px]' },
   { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[95px]' },
 ])
+
+const getOpenShiftsList = (item) => {
+  if (Array.isArray(item?.open_shifts) && item.open_shifts.length > 0) {
+    return item.open_shifts
+  }
+  if (item?.open_shift) {
+    return [item.open_shift]
+  }
+  return []
+}
+
+const getOpenCashiersSummary = (item) => {
+  const names = getOpenShiftsList(item)
+    .map((s) => s.user_name)
+    .filter(Boolean)
+  return names.length > 0 ? names.join('، ') : 'مستخدم غير محدد'
+}
 
 const formatBankName = (bankAccount) => {
   if (!bankAccount) return ''

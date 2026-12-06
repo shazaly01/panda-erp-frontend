@@ -8,7 +8,11 @@
     border-color="border-primary"
     :loading="isSaving"
   >
-    <CategoryForm v-model="form" :flat-categories="filteredFlatCategories" />
+    <CategoryForm
+      v-model="form"
+      :flat-categories="filteredFlatCategories"
+      :image-error="imageError"
+    />
 
     <template #footer>
       <AppButton variant="secondary" size="sm" @click="close" :disabled="isSaving">
@@ -44,6 +48,7 @@ const categoryStore = useCategoryStore()
 const { flatCategories } = storeToRefs(categoryStore)
 
 const isSaving = ref(false)
+const imageError = ref('')
 const isEditMode = computed(() => !!props.categoryToEdit)
 
 const title = computed(() => (isEditMode.value ? 'تعديل بيانات التصنيف' : 'إضافة تصنيف جديد'))
@@ -85,6 +90,8 @@ const defaultForm = () => ({
   code: '',
   parent_id: props.initialParentId || null,
   description: '',
+  image: null,
+  remove_image: false,
   is_active: true,
 })
 
@@ -94,12 +101,15 @@ watch(
   () => props.modelValue,
   (isOpen) => {
     if (isOpen) {
+      imageError.value = ''
       if (isEditMode.value) {
         form.value = {
           name: props.categoryToEdit.name || '',
           code: props.categoryToEdit.code || '',
           parent_id: props.categoryToEdit.parent_id || null,
           description: props.categoryToEdit.description || '',
+          image: props.categoryToEdit.image_url || props.categoryToEdit.image?.url || null,
+          remove_image: false,
           is_active: props.categoryToEdit.is_active ?? true,
         }
       } else {
@@ -113,8 +123,16 @@ watch(
   { immediate: true },
 )
 
+watch(
+  () => form.value.image,
+  () => {
+    imageError.value = ''
+  },
+)
+
 const close = () => {
   if (isSaving.value) return
+  imageError.value = ''
   emit('update:modelValue', false)
 }
 
@@ -124,6 +142,8 @@ const submit = async () => {
   }
 
   isSaving.value = true
+  imageError.value = ''
+
   try {
     if (isEditMode.value) {
       await categoryStore.updateCategory(props.categoryToEdit.id, form.value)
@@ -136,7 +156,9 @@ const submit = async () => {
     emit('update:modelValue', false)
     emit('saved')
   } catch (error) {
-    toast.error(categoryStore.error || 'حدث خطأ أثناء الحفظ.')
+    const serverImageError = error.response?.data?.errors?.image?.[0] || ''
+    imageError.value = serverImageError
+    toast.error(serverImageError || categoryStore.error || 'حدث خطأ أثناء الحفظ.')
   } finally {
     isSaving.value = false
   }

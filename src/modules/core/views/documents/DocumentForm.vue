@@ -1,3 +1,4 @@
+<!--src\modules\core\views\documents\DocumentForm.vue--->
 <template>
   <form @submit.prevent="handleSubmit" class="font-sans">
     <div class="space-y-5 bg-surface-ground p-5 rounded-lg border border-surface-border">

@@ -1,14 +1,30 @@
 <!-- src/components/ui/AppCategoryTreeSelect.vue -->
 <template>
   <div ref="rootRef" class="relative w-full text-right font-sans" dir="rtl">
-    <div v-if="label" class="flex justify-between items-center mb-1.5">
+    <div
+      v-if="label || (multiple && showClear && !disabled && selectedNodes.length > 0)"
+      class="flex justify-between items-center gap-2 mb-1.5"
+    >
       <label
+        v-if="label"
         :for="id"
         class="block text-xs font-semibold text-text-muted tracking-normal select-none"
       >
         {{ label }}
+        <span v-if="required" class="text-danger mr-0.5">*</span>
       </label>
-      <slot name="label-append"></slot>
+
+      <div class="flex items-center gap-2 ms-auto">
+        <button
+          v-if="multiple && showClear && !disabled && selectedNodes.length > 0"
+          type="button"
+          class="text-[11px] font-bold text-text-muted hover:text-danger transition-colors cursor-pointer"
+          @click="clearSelection"
+        >
+          مسح الكل ({{ selectedNodes.length }})
+        </button>
+        <slot name="label-append"></slot>
+      </div>
     </div>
 
     <!-- زر/حقل التشغيل الرئيسي -->
@@ -21,11 +37,16 @@
       :tabindex="disabled ? -1 : 0"
       @click="toggleDropdown"
       @keydown="handleTriggerKeydown"
-      class="w-full inline-flex items-center justify-between gap-2 min-h-[42px] h-[42px] px-3 rounded-lg border transition-all duration-200 shadow-2xs select-none"
+      class="w-full inline-flex items-center justify-between gap-2 px-3 rounded-lg border transition-all duration-200 shadow-2xs select-none"
       :class="[
-        isOpen
-          ? 'bg-surface-section dark:bg-surface-section border-primary ring-2 ring-primary/20 outline-none'
-          : 'bg-surface-section dark:bg-surface-ground/85 border-surface-border hover:border-primary/70',
+        multiple && selectedNodes.length > 0
+          ? 'min-h-[42px] h-auto py-1.5'
+          : 'min-h-[42px] h-[42px]',
+        error
+          ? 'bg-surface-section dark:bg-surface-ground/85 border-danger ring-1 ring-danger/20'
+          : isOpen
+            ? 'bg-surface-section dark:bg-surface-section border-primary ring-2 ring-primary/20 outline-none'
+            : 'bg-surface-section dark:bg-surface-ground/85 border-surface-border hover:border-primary/70',
         disabled
           ? 'opacity-60 cursor-not-allowed pointer-events-none bg-surface-ground'
           : 'cursor-pointer',
@@ -33,7 +54,39 @@
     >
       <!-- محتوى القيمة المختارة أو النص التوضيحي -->
       <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-hidden text-sm">
-        <template v-if="selectedNode">
+        <!-- وضع الاختيار المتعدد -->
+        <template v-if="multiple && selectedNodes.length > 0">
+          <div class="flex flex-wrap items-center gap-1.5 w-full">
+            <span
+              v-for="node in selectedNodes"
+              :key="node.id"
+              :title="getNodeBreadcrumbText(node)"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary/10 text-primary border border-primary/25 dark:bg-primary/15 dark:text-primary-light dark:border-primary/30"
+            >
+              <span class="max-w-[180px] truncate">{{ node.name }}</span>
+              <button
+                v-if="!disabled"
+                type="button"
+                class="p-0.2 rounded hover:text-danger transition-colors cursor-pointer shrink-0"
+                :title="`إزالة ${node.name}`"
+                tabindex="-1"
+                @click.stop="removeSelectedId(node.id)"
+              >
+                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.4"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </span>
+          </div>
+        </template>
+
+        <!-- وضع الاختيار الفردي -->
+        <template v-else-if="!multiple && selectedNode">
           <!-- أيقونة وسم القسم المختار -->
           <svg
             class="w-4 h-4 text-primary shrink-0"
@@ -86,10 +139,32 @@
         </span>
       </div>
 
-      <!-- أيقونات المسح والسهم -->
+      <!-- أيقونات التحميل والمسح والسهم -->
       <div class="flex items-center gap-1 shrink-0">
+        <svg
+          v-if="loading"
+          class="animate-spin w-3.5 h-3.5 text-primary"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            class="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            stroke-width="4"
+          ></circle>
+          <path
+            class="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+          ></path>
+        </svg>
+
         <button
-          v-if="showClear && selectedNode && !disabled"
+          v-if="!multiple && showClear && selectedNode && !disabled"
           type="button"
           @click.stop="clearSelection"
           class="p-0.5 text-text-muted hover:text-danger rounded transition-colors cursor-pointer"
@@ -122,6 +197,14 @@
         </svg>
       </div>
     </div>
+
+    <!-- رسالة الخطأ أو التلميح -->
+    <p v-if="error" class="mt-1 text-xs font-medium text-danger">
+      {{ error }}
+    </p>
+    <p v-else-if="hint" class="mt-1 text-[11px] text-text-muted">
+      {{ hint }}
+    </p>
 
     <!-- القائمة الشجرية المنبثقة -->
     <Teleport to="body">
@@ -180,6 +263,7 @@
         <div
           ref="listContainerRef"
           role="tree"
+          :aria-multiselectable="multiple || undefined"
           class="p-1.5 max-h-64 overflow-y-auto custom-scrollbar space-y-0.5 bg-surface-section"
         >
           <template v-if="visibleRows.length > 0">
@@ -205,7 +289,7 @@
                       : 'text-text-secondary font-bold hover:bg-surface-ground/70 hover:text-text-primary',
               ]"
             >
-              <!-- الجانب الأيمن: الإزاحة + سهم التوسيع + الأيقونة + الاسم -->
+              <!-- الجانب الأيمن: الإزاحة + سهم التوسيع + مربع الاختيار (للمتعدد) + الأيقونة + الاسم -->
               <div class="flex items-center gap-1.5 min-w-0 flex-1">
                 <!-- إزاحة المستوى الهرمي -->
                 <div v-if="row.level > 0" class="flex items-center shrink-0 self-stretch">
@@ -232,6 +316,28 @@
                       stroke-width="2.5"
                       d="M19 9l-7 7-7-7"
                     />
+                  </svg>
+                </span>
+
+                <!-- مربع اختيار في وضع الاختيار المتعدد للأقسام الفرعية -->
+                <span
+                  v-if="multiple && !row.hasChildren"
+                  class="inline-flex items-center justify-center w-4 h-4 rounded border transition-colors shrink-0"
+                  :class="
+                    row.isSelected
+                      ? 'bg-primary border-primary text-white'
+                      : 'bg-surface-section border-surface-border'
+                  "
+                >
+                  <svg
+                    v-if="row.isSelected"
+                    class="w-3 h-3 text-white"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2.8"
+                  >
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 </span>
 
@@ -298,7 +404,7 @@
                 </span>
 
                 <svg
-                  v-else-if="row.isSelected"
+                  v-else-if="!multiple && row.isSelected"
                   class="w-4 h-4 text-primary"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -325,8 +431,13 @@
         <div
           class="px-3 py-1.5 bg-surface-ground/70 border-t border-surface-border text-[10px] text-text-muted flex items-center justify-between"
         >
-          <span>المجلدات الرئيسية للتنظيم فقط — اختر القسم الفرعي</span>
-          <span class="font-mono">Enter للاختيار</span>
+          <span v-if="multiple">
+            المجلدات الرئيسية للتنظيم — حدد الأقسام المطلوبة ({{ selectedNodes.length }})
+          </span>
+          <span v-else>المجلدات الرئيسية للتنظيم فقط — اختر القسم الفرعي</span>
+          <span class="font-mono">{{
+            multiple ? 'Enter للتحديد / الإلغاء' : 'Enter للاختيار'
+          }}</span>
         </div>
       </div>
     </Teleport>
@@ -339,13 +450,17 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 const props = defineProps({
   id: { type: String, required: true },
   label: { type: String, default: '' },
-  modelValue: { type: [Number, String], default: null },
+  modelValue: { type: [Number, String, Array], default: null },
   categories: { type: Array, default: () => [] },
+  multiple: { type: Boolean, default: false },
   placeholder: { type: String, default: 'اختر القسم...' },
   searchPlaceholder: { type: String, default: 'ابحث باسم القسم أو الكود...' },
+  loading: { type: Boolean, default: false },
   required: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   showClear: { type: Boolean, default: true },
+  error: { type: String, default: '' },
+  hint: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -391,17 +506,29 @@ const treeData = computed(() => {
   return { roots, nodeMap }
 })
 
-// التصنيف المختار حالياً
+// المعرّفات المختارة في وضع الاختيار المتعدد
+const selectedIdSet = computed(() => {
+  if (!props.multiple || !Array.isArray(props.modelValue)) return new Set()
+  return new Set(props.modelValue.map((id) => Number(id)))
+})
+
+// التصنيفات المختارة في وضع الاختيار المتعدد
+const selectedNodes = computed(() => {
+  if (!props.multiple || !Array.isArray(props.modelValue)) return []
+  return props.modelValue.map((id) => treeData.value.nodeMap.get(Number(id))).filter(Boolean)
+})
+
+// التصنيف المختار حالياً في وضع الاختيار الفردي
 const selectedNode = computed(() => {
+  if (props.multiple) return null
   if (props.modelValue === null || props.modelValue === undefined || props.modelValue === '') {
     return null
   }
   return treeData.value.nodeMap.get(Number(props.modelValue)) || null
 })
 
-// بناء مسار التتبع (Breadcrumbs) للتصنيف المختار
-const selectedBreadcrumbs = computed(() => {
-  const node = selectedNode.value
+// بناء مسار التتبع (Breadcrumbs) لأي عقدة
+const getNodeBreadcrumbs = (node) => {
   if (!node) return []
 
   const segments = []
@@ -415,6 +542,14 @@ const selectedBreadcrumbs = computed(() => {
   }
 
   return segments
+}
+
+const getNodeBreadcrumbText = (node) => {
+  return getNodeBreadcrumbs(node).join(' › ')
+}
+
+const selectedBreadcrumbs = computed(() => {
+  return getNodeBreadcrumbs(selectedNode.value)
 })
 
 // تصفية الشجرة عند البحث مع توسيع الفروع المطابقة تلقائياً
@@ -467,19 +602,22 @@ const filteredTree = computed(() => {
 const visibleRows = computed(() => {
   const rows = []
   const activeExpanded = filteredTree.value.autoExpanded || expandedIds.value
-  const selectedId = selectedNode.value ? selectedNode.value.id : null
+  const singleSelectedId = selectedNode.value ? selectedNode.value.id : null
 
   const traverse = (nodes, level = 0) => {
     nodes.forEach((node) => {
       const hasChildren = Array.isArray(node.children) && node.children.length > 0
       const isExpanded = hasChildren && activeExpanded.has(node.id)
+      const isSelected = props.multiple
+        ? selectedIdSet.value.has(node.id)
+        : singleSelectedId !== null && node.id === singleSelectedId
 
       rows.push({
         node,
         level,
         hasChildren,
         isExpanded,
-        isSelected: selectedId !== null && node.id === selectedId,
+        isSelected,
       })
 
       if (isExpanded) {
@@ -523,6 +661,23 @@ const toggleNodeExpand = (nodeId) => {
 }
 
 const selectLeafNode = (node) => {
+  if (props.multiple) {
+    const current = Array.isArray(props.modelValue) ? [...props.modelValue] : []
+    const existingIndex = current.findIndex((id) => Number(id) === node.id)
+
+    if (existingIndex !== -1) {
+      current.splice(existingIndex, 1)
+    } else {
+      current.push(node.id)
+    }
+
+    emit('update:modelValue', current)
+    nextTick(() => {
+      updatePanelPosition()
+    })
+    return
+  }
+
   emit('update:modelValue', node.id)
   closeDropdown()
   nextTick(() => {
@@ -530,8 +685,25 @@ const selectLeafNode = (node) => {
   })
 }
 
+const removeSelectedId = (categoryId) => {
+  if (!props.multiple || !Array.isArray(props.modelValue)) return
+  const targetId = Number(categoryId)
+  const updated = props.modelValue.filter((id) => Number(id) !== targetId)
+  emit('update:modelValue', updated)
+  if (isOpen.value) {
+    nextTick(() => {
+      updatePanelPosition()
+    })
+  }
+}
+
 const clearSelection = () => {
-  emit('update:modelValue', null)
+  emit('update:modelValue', props.multiple ? [] : null)
+  if (isOpen.value) {
+    nextTick(() => {
+      updatePanelPosition()
+    })
+  }
 }
 
 const handleRowClick = (row) => {
@@ -567,7 +739,9 @@ const openDropdown = () => {
   isOpen.value = true
   searchQuery.value = ''
 
-  if (selectedNode.value) {
+  if (props.multiple) {
+    selectedNodes.value.forEach((node) => expandAncestorsOf(node.id))
+  } else if (selectedNode.value) {
     expandAncestorsOf(selectedNode.value.id)
   }
 

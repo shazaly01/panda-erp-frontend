@@ -2,6 +2,15 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import journalEntryService from '../services/journalEntry.service'
 
+const createDefaultFilters = () => ({
+  page: 1,
+  search: '',
+  source: '',
+  status: '',
+  start_date: '',
+  end_date: '',
+})
+
 export const useJournalEntryStore = defineStore('journalEntry', () => {
   // ==========================
   // 1. State
@@ -11,25 +20,77 @@ export const useJournalEntryStore = defineStore('journalEntry', () => {
   const currentEntry = ref(null)
   const loading = ref(false)
   const error = ref(null)
+  const listFilters = ref(createDefaultFilters())
+
+  let latestRequestId = 0
 
   // ==========================
-  // 2. Actions
+  // 2. Helpers
   // ==========================
+  function setListFilters(partialFilters = {}) {
+    if (!partialFilters || typeof partialFilters !== 'object') return
 
-  // توحيد تمرير المعاملات كـ Object ليتوافق مع الفلاتر
-  async function fetchEntries(params = {}) {
+    const nextFilters = {
+      ...listFilters.value,
+      ...partialFilters,
+    }
+
+    const parsedPage = Number(nextFilters.page)
+    nextFilters.page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1
+    nextFilters.search = nextFilters.search ?? ''
+    nextFilters.source = nextFilters.source ?? ''
+    nextFilters.status = nextFilters.status ?? ''
+    nextFilters.start_date = nextFilters.start_date ?? ''
+    nextFilters.end_date = nextFilters.end_date ?? ''
+
+    listFilters.value = nextFilters
+  }
+
+  function resetListFilters() {
+    listFilters.value = createDefaultFilters()
+  }
+
+  // ==========================
+  // 3. Actions
+  // ==========================
+  async function fetchEntries(params = null) {
+    if (params && typeof params === 'object') {
+      setListFilters(params)
+    }
+
+    const requestId = ++latestRequestId
     loading.value = true
     error.value = null
+
     try {
-      const response = await journalEntryService.get(params)
-      entries.value = response.data.data
-      pagination.value = response.data.meta || {}
+      const response = await journalEntryService.get({ ...listFilters.value })
+
+      // تجاهل الاستجابات المتأخرة إذا تم إطلاق طلب أحدث منها
+      if (requestId !== latestRequestId) return
+
+      const responseData = response.data?.data || []
+      const responseMeta = response.data?.meta || {}
+      const currentPage = Number(responseMeta.current_page) || listFilters.value.page || 1
+      const lastPage = Number(responseMeta.last_page) || 1
+
+      // إذا أصبحت الصفحة الحالية فارغة بعد تعديل أو ترحيل أو حذف، ننتقل تلقائياً لآخر صفحة صالحة
+      if (responseData.length === 0 && currentPage > 1 && currentPage > lastPage) {
+        return await fetchEntries({ page: lastPage })
+      }
+
+      entries.value = responseData
+      pagination.value = responseMeta
+      listFilters.value.page = currentPage
     } catch (err) {
+      if (requestId !== latestRequestId) return
       error.value = 'فشل في تحميل القيود اليومية.'
       console.error(err)
       entries.value = []
+      throw err
     } finally {
-      loading.value = false
+      if (requestId === latestRequestId) {
+        loading.value = false
+      }
     }
   }
 
@@ -39,12 +100,7 @@ export const useJournalEntryStore = defineStore('journalEntry', () => {
     currentEntry.value = null
     try {
       const response = await journalEntryService.find(id)
-
-      // === السطر السحري لاكتشاف الخطأ ===
-      console.log('بيانات القيد القادمة من السيرفر:', response.data)
-
-      // حاول أخذ البيانات سواء كانت مغلفة بـ data أم لا
-      currentEntry.value = response.data.data || response.data
+      currentEntry.value = response.data?.data || response.data
     } catch (err) {
       error.value = 'فشل في تحميل تفاصيل القيد.'
       console.error(err)
@@ -86,12 +142,15 @@ export const useJournalEntryStore = defineStore('journalEntry', () => {
     try {
       await journalEntryService.postEntry(id)
 
-      // تحديث الحالة محلياً (تحسين أداء رائع من طرفك)
       if (currentEntry.value && currentEntry.value.id === id) {
         currentEntry.value.status = 'posted'
+        currentEntry.value.status_label = 'مُرحل'
       }
       const entryInList = entries.value.find((e) => e.id === id)
-      if (entryInList) entryInList.status = 'posted'
+      if (entryInList) {
+        entryInList.status = 'posted'
+        entryInList.status_label = 'مُرحل'
+      }
     } catch (err) {
       error.value = err.response?.data?.message || 'فشل ترحيل القيد'
       throw err
@@ -120,6 +179,9 @@ export const useJournalEntryStore = defineStore('journalEntry', () => {
     currentEntry,
     loading,
     error,
+    listFilters,
+    setListFilters,
+    resetListFilters,
     fetchEntries,
     fetchEntry,
     createEntry,

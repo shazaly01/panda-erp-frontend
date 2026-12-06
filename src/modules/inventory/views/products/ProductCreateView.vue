@@ -126,6 +126,8 @@ const buildFormData = (previousForm = null) => {
     aliases: '',
     cost_price: 0,
     description: '',
+    image: null,
+    remove_image: false,
     is_active: true,
 
     // الاحتفاظ بالتصنيف وطبيعة الصنف والوحدة الأساسية لتسريع الإدخال المتكرر
@@ -283,7 +285,8 @@ const submit = async (stayOnPage = false) => {
       router.push({ name: 'InventoryProductsList' })
     }
   } catch (error) {
-    toast.error(productStore.error || 'حدث خطأ أثناء حفظ الصنف.')
+    const imageError = error.response?.data?.errors?.image?.[0]
+    toast.error(imageError || productStore.error || 'حدث خطأ أثناء حفظ الصنف.')
   } finally {
     isSaving.value = false
   }

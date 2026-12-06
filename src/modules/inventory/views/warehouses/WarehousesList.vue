@@ -8,7 +8,11 @@
           إدارة مستودعات المنشأة والمقرات التخزينية وتحديد المسئولين عن كل مستودع.
         </p>
       </div>
-      <AppButton v-if="authStore.can('warehouse.create')" @click="openCreateModal" icon="plus">
+      <AppButton
+        v-if="authStore.can('inventory.warehouses.create')"
+        @click="openCreateModal"
+        icon="plus"
+      >
         إضافة مستودع
       </AppButton>
     </div>
