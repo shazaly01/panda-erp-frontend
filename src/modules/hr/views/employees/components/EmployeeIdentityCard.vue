@@ -51,7 +51,7 @@
 
         <!-- الترويسة العلوية للبطاقة -->
         <div
-          class="absolute top-0 left-0 w-full h-[155px] bg-gradient-to-br transition-all duration-500"
+          class="absolute top-0 left-0 w-full h-[148px] bg-gradient-to-br transition-all duration-500"
           :class="
             isIntern
               ? 'from-slate-900 via-amber-900 to-orange-950'
@@ -101,12 +101,12 @@
         </p>
 
         <!-- الصورة الشخصية -->
-        <div class="z-10 mt-4 relative">
+        <div class="z-10 mt-3.5 relative">
           <div
             class="absolute inset-0 blur-2xl opacity-25 rounded-full transition-all duration-500 bg-orange-500"
           ></div>
           <div
-            class="w-[136px] h-[136px] rounded-full border-[5px] border-white ring-2 ring-orange-500/40 shadow-[0_10px_30px_rgba(0,0,0,0.15)] bg-slate-50 overflow-hidden relative z-10"
+            class="w-[126px] h-[126px] rounded-full border-[5px] border-white ring-2 ring-orange-500/40 shadow-[0_10px_30px_rgba(0,0,0,0.15)] bg-slate-50 overflow-hidden relative z-10"
           >
             <img
               v-if="employee.profile_photo?.url || employee.photo_url || employee.avatar"
@@ -118,7 +118,7 @@
               v-else
               class="w-full h-full flex items-center justify-center text-slate-300 bg-gradient-to-br from-slate-100 to-slate-200"
             >
-              <svg class="w-20 h-20" fill="currentColor" viewBox="0 0 24 24">
+              <svg class="w-18 h-18" fill="currentColor" viewBox="0 0 24 24">
                 <path
                   d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
                 />
@@ -127,15 +127,30 @@
           </div>
         </div>
 
-        <!-- الاسم والرقم الوظيفي -->
+        <!-- الاسم، المسمى الوظيفي، والرقم الوظيفي -->
         <div class="mt-3 w-full px-6 flex flex-col items-center z-10">
           <h2 class="text-lg font-black text-slate-800 tracking-tight leading-snug line-clamp-2">
             {{ employee.full_name }}
           </h2>
 
+          <!-- شارة المسمى الوظيفي أو التخصص الأكاديمي للمتدرب -->
+          <div
+            v-if="jobTitle"
+            class="mt-1.5 inline-flex items-center justify-center px-3.5 py-0.5 rounded-full border max-w-full"
+            :class="
+              isIntern
+                ? 'bg-amber-50 text-amber-900 border-amber-200/90'
+                : 'bg-slate-100 text-slate-700 border-slate-200/90'
+            "
+          >
+            <span class="text-xs font-extrabold tracking-tight truncate">
+              {{ jobTitle }}
+            </span>
+          </div>
+
           <div class="mt-2 flex gap-2 justify-center w-full">
             <div
-              class="bg-orange-50/80 px-3.5 py-1 rounded-xl border border-orange-200/80 shadow-2xs flex items-center gap-2"
+              class="bg-orange-50/80 px-3.5 py-0.5 rounded-xl border border-orange-200/80 shadow-2xs flex items-center gap-2"
             >
               <span class="text-[8px] text-orange-600 font-black uppercase tracking-wider">
                 System ID
@@ -150,23 +165,23 @@
         <!-- منطقة المسح الضوئي الموحدة (رمز QR + الباركود الخطي) -->
         <div class="mt-auto mb-3.5 z-10 w-full px-6 flex justify-center">
           <div
-            class="w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs px-3.5 py-2.5 flex flex-col items-center transition-transform duration-300 group-hover:scale-[1.01]"
+            class="w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs px-3.5 py-2 flex flex-col items-center transition-transform duration-300 group-hover:scale-[1.01]"
           >
             <!-- رمز QR ثنائي الأبعاد -->
             <qrcode-vue
               :value="String(scanValue)"
-              :size="74"
+              :size="70"
               level="M"
               render-as="svg"
               class="rounded-md"
             />
 
             <!-- فاصل بصري دقيق -->
-            <div class="w-full border-t border-slate-100 my-2"></div>
+            <div class="w-full border-t border-slate-100 my-1.5"></div>
 
             <!-- الباركود الخطي CODE128 -->
             <div class="w-full flex justify-center px-1">
-              <svg ref="barcodeElementFront" class="w-full h-auto max-h-[30px]"></svg>
+              <svg ref="barcodeElementFront" class="w-full h-auto max-h-[28px]"></svg>
             </div>
           </div>
         </div>
@@ -239,6 +254,16 @@ const isIntern = computed(() => {
   return type === 'intern' || props.employee.employee_number?.toUpperCase().startsWith('INT-')
 })
 
+const jobTitle = computed(() => {
+  if (props.employee.position?.name) {
+    return props.employee.position.name
+  }
+  if (isIntern.value && props.employee.academic_major) {
+    return props.employee.academic_major
+  }
+  return ''
+})
+
 const scanValue = computed(() => {
   return props.employee.barcode || props.employee.employee_number || ''
 })
@@ -249,7 +274,7 @@ const generateBarcode = () => {
       JsBarcode(barcodeElementFront.value, String(scanValue.value), {
         format: 'CODE128',
         width: 1.8,
-        height: 30,
+        height: 28,
         displayValue: false,
         margin: 0,
         background: 'transparent',
