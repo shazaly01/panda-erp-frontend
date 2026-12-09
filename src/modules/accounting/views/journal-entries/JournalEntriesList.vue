@@ -129,8 +129,12 @@ const goToCreatePage = () => {
 }
 
 const goToEditPage = (entry) => {
-  if (entry.status === 'posted') {
-    toast.warning('القيود المُرحلة غير قابلة للتعديل.')
+  if (entry.source !== 'manual') {
+    toast.warning('لا يمكن تعديل القيود الآلية الناتجة عن الشاشات الأخرى من هنا.')
+    return
+  }
+  if (entry.status === 'void') {
+    toast.warning('القيود الملغاة غير قابلة للتعديل.')
     return
   }
   router.push({ name: 'journal-entries.edit', params: { id: entry.id } })

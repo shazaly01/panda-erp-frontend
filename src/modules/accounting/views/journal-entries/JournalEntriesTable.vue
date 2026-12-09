@@ -145,11 +145,15 @@
           </button>
 
           <button
-            v-if="item.status !== 'posted' && authStore.can('journal_entry.update')"
+            v-if="
+              item.source === 'manual' &&
+              item.status !== 'void' &&
+              authStore.can('journal_entry.update')
+            "
             type="button"
             @click.stop="$emit('edit', item)"
             class="p-1.5 text-emerald-500 hover:text-emerald-600 hover:bg-emerald-500/10 rounded-lg transition-colors cursor-pointer"
-            title="تعديل القيد"
+            title="تعديل القيد اليدوي"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path

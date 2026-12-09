@@ -31,7 +31,7 @@
           <p class="text-xs text-text-muted mt-0.5">
             {{
               isEditMode
-                ? 'تعديل بيانات وأطراف مسودة القيد المحددة'
+                ? 'تعديل بيانات وأطراف القيد اليدوي المحدد'
                 : 'إدخال عملية محاسبية مزدوجة بالبحث السطري السريع'
             }}
           </p>
@@ -213,8 +213,13 @@ const loadEntryData = async () => {
 
   if (journalStore.currentEntry) {
     const entry = journalStore.currentEntry
-    if (entry.status === 'posted') {
-      toast.warning('هذا القيد مُرحل ولا يمكن تعديله.')
+    if (entry.source !== 'manual') {
+      toast.warning('لا يمكن تعديل القيود الآلية الناتجة عن الشاشات الأخرى من هنا.')
+      router.push({ name: 'journal-entries.index' })
+      return
+    }
+    if (entry.status === 'void') {
+      toast.warning('هذا القيد ملغي ولا يمكن تعديله.')
       router.push({ name: 'journal-entries.index' })
       return
     }
