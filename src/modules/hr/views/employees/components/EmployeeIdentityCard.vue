@@ -49,19 +49,22 @@
           "
         ></div>
 
-        <!-- الترويسة العلوية للبطاقة -->
+        <!-- الترويسة العلوية الزرقاء للبطاقة -->
         <div
           class="absolute top-0 left-0 w-full h-[148px] bg-gradient-to-br transition-all duration-500"
           :class="
             isIntern
-              ? 'from-slate-900 via-amber-900 to-orange-950'
-              : 'from-slate-900 via-slate-800 to-slate-950'
+              ? 'from-amber-500 via-orange-600 to-amber-700'
+              : 'from-sky-500 via-blue-600 to-blue-700'
           "
         >
-          <!-- شريط الهوية البرتقالي العلوي -->
-          <div class="absolute top-0 inset-x-0 h-1.5 bg-orange-500"></div>
+          <!-- شريط الهوية العلوي -->
           <div
-            class="absolute inset-0 bg-white/5"
+            class="absolute top-0 inset-x-0 h-1.5"
+            :class="isIntern ? 'bg-amber-300' : 'bg-sky-300'"
+          ></div>
+          <div
+            class="absolute inset-0 bg-white/10"
             style="clip-path: polygon(0 0, 100% 0, 100% 35%, 0 95%)"
           ></div>
           <svg
@@ -80,7 +83,8 @@
         <!-- شعار واسم المنشأة -->
         <div class="z-10 mt-4 flex items-center justify-center gap-3 max-w-[90%] px-4">
           <div
-            class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow-md border border-orange-500/30 flex-shrink-0 logo-holder"
+            class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow-md border flex-shrink-0 logo-holder"
+            :class="isIntern ? 'border-amber-400/40' : 'border-sky-400/40'"
           >
             <img
               :src="brandingStore.logoMiniUrl || '/MainLogo2.png'"
@@ -89,13 +93,14 @@
             />
           </div>
           <h4
-            class="text-white font-black text-base tracking-tight drop-shadow-md truncate text-right"
+            class="text-white font-black text-base tracking-tight drop-shadow-sm truncate text-right"
           >
             {{ brandingStore.appName || 'محطة مياه المنارة' }}
           </h4>
         </div>
         <p
-          class="text-orange-300/80 text-[8px] font-black uppercase tracking-widest z-10 mt-1 w-full text-center"
+          class="text-[8px] font-black uppercase tracking-widest z-10 mt-1 w-full text-center"
+          :class="isIntern ? 'text-amber-100' : 'text-sky-100'"
         >
           {{ isIntern ? 'Official Intern Identity' : 'Official Employee Identity' }}
         </p>
@@ -103,10 +108,12 @@
         <!-- الصورة الشخصية -->
         <div class="z-10 mt-3.5 relative">
           <div
-            class="absolute inset-0 blur-2xl opacity-25 rounded-full transition-all duration-500 bg-orange-500"
+            class="absolute inset-0 blur-2xl opacity-25 rounded-full transition-all duration-500"
+            :class="isIntern ? 'bg-amber-400' : 'bg-sky-400'"
           ></div>
           <div
-            class="w-[126px] h-[126px] rounded-full border-[5px] border-white ring-2 ring-orange-500/40 shadow-[0_10px_30px_rgba(0,0,0,0.15)] bg-slate-50 overflow-hidden relative z-10"
+            class="w-[126px] h-[126px] rounded-full border-[5px] border-white ring-2 shadow-[0_10px_30px_rgba(0,0,0,0.14)] bg-slate-50 overflow-hidden relative z-10"
+            :class="isIntern ? 'ring-amber-500/40' : 'ring-sky-500/40'"
           >
             <img
               v-if="employee.profile_photo?.url || employee.photo_url || employee.avatar"
@@ -140,7 +147,7 @@
             :class="
               isIntern
                 ? 'bg-amber-50 text-amber-900 border-amber-200/90'
-                : 'bg-slate-100 text-slate-700 border-slate-200/90'
+                : 'bg-blue-50/80 text-blue-900 border-blue-200/90'
             "
           >
             <span class="text-xs font-extrabold tracking-tight truncate">
@@ -150,9 +157,15 @@
 
           <div class="mt-2 flex gap-2 justify-center w-full">
             <div
-              class="bg-orange-50/80 px-3.5 py-0.5 rounded-xl border border-orange-200/80 shadow-2xs flex items-center gap-2"
+              class="px-3.5 py-0.5 rounded-xl border shadow-2xs flex items-center gap-2"
+              :class="
+                isIntern ? 'bg-amber-50/80 border-amber-200/80' : 'bg-sky-50/80 border-sky-200/80'
+              "
             >
-              <span class="text-[8px] text-orange-600 font-black uppercase tracking-wider">
+              <span
+                class="text-[8px] font-black uppercase tracking-wider"
+                :class="isIntern ? 'text-amber-700' : 'text-sky-700'"
+              >
                 System ID
               </span>
               <span class="text-xs font-mono font-black text-slate-800">
@@ -187,31 +200,49 @@
         </div>
       </div>
 
-      <!-- 2. الوجه الخلفي للبطاقة (Back Side) -->
+      <!-- 2. الوجه الخلفي للبطاقة (Back Side - خلفية بيضاء ونصوص داكنة) -->
       <div
         v-if="!isPublic"
-        class="w-[340px] h-[540px] rounded-[2.5rem] shadow-[0_20px_50px_rgba(15,23,42,0.18)] overflow-hidden relative flex flex-col items-center text-center text-white border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 transition-all duration-500"
+        class="w-[340px] h-[540px] bg-white rounded-[2.5rem] shadow-[0_20px_50px_rgba(15,23,42,0.18)] overflow-hidden relative flex flex-col items-center text-center text-slate-800 border border-slate-200 transition-all duration-500"
       >
-        <div class="absolute top-0 inset-x-0 h-1.5 bg-orange-500"></div>
+        <!-- خلفية نقطية خفيفة متطابقة مع الوجه الأمامي -->
         <div
-          class="absolute top-[-10%] right-[-10%] w-60 h-60 rounded-full blur-[70px] bg-orange-500/15"
+          class="absolute inset-0 opacity-[0.03] pointer-events-none"
+          style="
+            background-image: radial-gradient(#1e293b 2px, transparent 2px);
+            background-size: 20px 20px;
+          "
+        ></div>
+
+        <!-- شريط الهوية العلوي -->
+        <div
+          class="absolute top-0 inset-x-0 h-1.5"
+          :class="isIntern ? 'bg-amber-500' : 'bg-sky-500'"
+        ></div>
+
+        <!-- لمسات لونية هادئة في الخلفية -->
+        <div
+          class="absolute top-[-10%] right-[-10%] w-60 h-60 rounded-full blur-[70px] pointer-events-none"
+          :class="isIntern ? 'bg-amber-400/10' : 'bg-sky-400/10'"
         ></div>
         <div
-          class="absolute bottom-[20%] left-[-15%] w-52 h-52 rounded-full blur-[60px] bg-amber-500/10"
+          class="absolute bottom-[18%] left-[-15%] w-52 h-52 rounded-full blur-[60px] pointer-events-none"
+          :class="isIntern ? 'bg-orange-400/10' : 'bg-blue-400/10'"
         ></div>
 
         <!-- تعليمات الاستخدام متوسطة عمودياً -->
         <div class="px-7 z-10 relative flex-1 flex flex-col justify-center">
           <div
-            class="w-12 h-1 mx-auto mb-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
+            class="w-12 h-1 mx-auto mb-4 rounded-full bg-gradient-to-r"
+            :class="isIntern ? 'from-amber-500 to-orange-400' : 'from-sky-500 to-blue-600'"
           ></div>
-          <h4 class="font-black text-lg text-white tracking-wide">تعليمات الاستخدام</h4>
+          <h4 class="font-black text-lg text-slate-900 tracking-wide">تعليمات الاستخدام</h4>
 
           <p
-            class="text-[11.5px] text-slate-300 mt-5 leading-relaxed font-medium text-justify bg-slate-950/45 p-4.5 rounded-2xl border border-slate-700/60 shadow-inner"
+            class="text-[11.5px] text-slate-700 mt-5 leading-relaxed font-semibold text-justify bg-slate-50/90 p-4.5 rounded-2xl border border-slate-200/90 shadow-2xs"
           >
             هذه البطاقة تعتبر مستنداً رسمياً يثبت هوية حاملها وتبقى ملكاً لشركة
-            <strong class="font-bold text-orange-400">
+            <strong class="font-black" :class="isIntern ? 'text-amber-700' : 'text-blue-700'">
               {{ brandingStore.appName || 'محطة مياه المنارة' }} </strong
             >. يلتزم حاملها بإبرازها وحملها بشكل دائم طوال فترة تواجده داخل مرافق وفروع المنشأة.
             تُستخدم لتسجيل الحضور والانصراف التلقائي وضبط أمن السلامة المهنية. في حال فقدانها، يرجى
@@ -221,12 +252,12 @@
 
         <!-- تذييل الوجه الخلفي -->
         <div
-          class="w-full flex justify-between items-center px-7 py-4 border-t border-slate-800/80 bg-slate-950/60 z-10"
+          class="w-full flex justify-between items-center px-7 py-4 border-t border-slate-200/80 bg-slate-50/80 z-10"
         >
-          <p class="text-[9px] text-slate-400 font-mono tracking-widest uppercase font-bold">
+          <p class="text-[9px] text-slate-600 font-mono tracking-widest uppercase font-bold">
             {{ brandingStore.appName ? 'SYSTEM-IDENTITY' : 'PANDA-ERP-SYS' }}
           </p>
-          <p class="text-[9px] text-slate-400 font-mono tracking-widest font-black">
+          <p class="text-[9px] text-slate-600 font-mono tracking-widest font-black">
             {{ new Date().getFullYear() }} ©
           </p>
         </div>
