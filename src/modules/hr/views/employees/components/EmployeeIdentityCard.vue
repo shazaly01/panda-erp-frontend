@@ -241,16 +241,21 @@
           ></div>
           <h4 class="font-black text-lg text-slate-900 tracking-wide">تعليمات الاستخدام</h4>
 
-          <p
-            class="text-[11.5px] text-slate-700 mt-5 leading-relaxed font-semibold text-justify bg-slate-50/90 p-4.5 rounded-2xl border border-slate-200/90 shadow-2xs"
+          <div
+            class="text-[11.5px] text-slate-700 mt-5 leading-relaxed font-semibold text-justify bg-slate-50/90 p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5"
           >
-            هذه البطاقة تعتبر مستنداً رسمياً يثبت هوية حاملها وتبقى ملكاً لشركة
-            <strong class="font-black" :class="isIntern ? 'text-amber-700' : 'text-blue-700'">
-              {{ brandingStore.appName || 'محطة مياه المنارة' }} </strong
-            >. يلتزم حاملها بإبرازها وحملها بشكل دائم طوال فترة تواجده داخل مرافق وفروع المنشأة.
-            تُستخدم لتسجيل الحضور والانصراف التلقائي وضبط أمن السلامة المهنية. في حال فقدانها، يرجى
-            إخطار إدارة الموارد البشرية فوراً.
-          </p>
+            <p>
+              هذه البطاقة تعتبر مستنداً رسمياً يثبت هوية حاملها وتبقى ملكاً لشركة
+              <strong class="font-black" :class="isIntern ? 'text-amber-700' : 'text-blue-700'">
+                {{ brandingStore.appName || 'محطة مياه المنارة' }} </strong
+              >. يلتزم حاملها بإبرازها وحملها بشكل دائم طوال فترة تواجده داخل مرافق وفروع المنشأة.
+              تُستخدم في عمليات التحقق وضبط الأمن والسلامة المهنية.
+            </p>
+
+            <p class="pt-2 border-t border-slate-200/80 font-bold text-slate-800">
+              في حالة فقدانها، يرجى إخطار إدارة الموارد البشرية فوراً.
+            </p>
+          </div>
         </div>
 
         <!-- تذييل الوجه الخلفي -->
