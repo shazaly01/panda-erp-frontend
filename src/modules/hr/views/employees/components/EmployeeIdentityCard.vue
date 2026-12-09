@@ -51,7 +51,7 @@
 
         <!-- الترويسة العلوية الزرقاء للبطاقة -->
         <div
-          class="absolute top-0 left-0 w-full h-[148px] bg-gradient-to-br transition-all duration-500"
+          class="absolute top-0 left-0 w-full h-[154px] bg-gradient-to-br transition-all duration-500"
           :class="
             isIntern
               ? 'from-amber-500 via-orange-600 to-amber-700'
@@ -80,11 +80,11 @@
           </svg>
         </div>
 
-        <!-- شعار واسم المنشأة -->
-        <div class="z-10 mt-4 flex items-center justify-center gap-3 max-w-[90%] px-4">
+        <!-- شعار واسم المنشأة (الشعار مكبّر ومحاذي للحافة اليمنى) -->
+        <div class="z-10 mt-3.5 w-full px-4 flex items-center justify-start gap-3">
           <div
-            class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow-md border flex-shrink-0 logo-holder"
-            :class="isIntern ? 'border-amber-400/40' : 'border-sky-400/40'"
+            class="w-16 h-16 bg-white rounded-2xl flex items-center justify-center p-0.5 shadow-md border-2 flex-shrink-0 overflow-hidden logo-holder"
+            :class="isIntern ? 'border-amber-300/70' : 'border-sky-300/70'"
           >
             <img
               :src="brandingStore.logoMiniUrl || '/MainLogo2.png'"
@@ -92,21 +92,24 @@
               class="w-full h-full object-contain"
             />
           </div>
-          <h4
-            class="text-white font-black text-base tracking-tight drop-shadow-sm truncate text-right"
-          >
-            {{ brandingStore.appName || 'محطة مياه المنارة' }}
-          </h4>
+
+          <div class="flex flex-col items-start text-right flex-1 min-w-0">
+            <h4
+              class="text-white font-black text-[15px] leading-snug tracking-tight drop-shadow-sm line-clamp-2"
+            >
+              {{ brandingStore.appName || 'محطة مياه المنارة' }}
+            </h4>
+            <p
+              class="text-[8.5px] font-black uppercase tracking-wider mt-0.5"
+              :class="isIntern ? 'text-amber-100' : 'text-sky-100'"
+            >
+              {{ isIntern ? 'Official Intern Identity' : 'Official Employee Identity' }}
+            </p>
+          </div>
         </div>
-        <p
-          class="text-[8px] font-black uppercase tracking-widest z-10 mt-1 w-full text-center"
-          :class="isIntern ? 'text-amber-100' : 'text-sky-100'"
-        >
-          {{ isIntern ? 'Official Intern Identity' : 'Official Employee Identity' }}
-        </p>
 
         <!-- الصورة الشخصية -->
-        <div class="z-10 mt-3.5 relative">
+        <div class="z-10 mt-2.5 relative">
           <div
             class="absolute inset-0 blur-2xl opacity-25 rounded-full transition-all duration-500"
             :class="isIntern ? 'bg-amber-400' : 'bg-sky-400'"
@@ -327,7 +330,6 @@ watch([scanValue, () => props.isPublic], () => {
 <style scoped>
 .logo-holder img {
   image-rendering: -webkit-optimize-contrast;
-  image-rendering: crisp-edges;
 }
 
 @media print {
