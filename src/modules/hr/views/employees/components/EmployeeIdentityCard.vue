@@ -51,7 +51,7 @@
 
         <!-- الترويسة العلوية للبطاقة -->
         <div
-          class="absolute top-0 left-0 w-full h-[160px] bg-gradient-to-br transition-all duration-500"
+          class="absolute top-0 left-0 w-full h-[155px] bg-gradient-to-br transition-all duration-500"
           :class="
             isIntern
               ? 'from-slate-900 via-amber-900 to-orange-950'
@@ -78,7 +78,7 @@
         </div>
 
         <!-- شعار واسم المنشأة -->
-        <div class="z-10 mt-5 flex items-center justify-center gap-3 max-w-[90%] px-4">
+        <div class="z-10 mt-4 flex items-center justify-center gap-3 max-w-[90%] px-4">
           <div
             class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow-md border border-orange-500/30 flex-shrink-0 logo-holder"
           >
@@ -101,12 +101,12 @@
         </p>
 
         <!-- الصورة الشخصية -->
-        <div class="z-10 mt-5 relative">
+        <div class="z-10 mt-4 relative">
           <div
             class="absolute inset-0 blur-2xl opacity-25 rounded-full transition-all duration-500 bg-orange-500"
           ></div>
           <div
-            class="w-36 h-36 rounded-full border-[5px] border-white ring-2 ring-orange-500/40 shadow-[0_10px_30px_rgba(0,0,0,0.15)] bg-slate-50 overflow-hidden relative z-10"
+            class="w-[136px] h-[136px] rounded-full border-[5px] border-white ring-2 ring-orange-500/40 shadow-[0_10px_30px_rgba(0,0,0,0.15)] bg-slate-50 overflow-hidden relative z-10"
           >
             <img
               v-if="employee.profile_photo?.url || employee.photo_url || employee.avatar"
@@ -128,14 +128,14 @@
         </div>
 
         <!-- الاسم والرقم الوظيفي -->
-        <div class="mt-4 w-full px-6 flex flex-col items-center">
-          <h2 class="text-xl font-black text-slate-800 tracking-tight leading-tight">
+        <div class="mt-3 w-full px-6 flex flex-col items-center z-10">
+          <h2 class="text-lg font-black text-slate-800 tracking-tight leading-snug line-clamp-2">
             {{ employee.full_name }}
           </h2>
 
-          <div class="mt-3 flex gap-2 justify-center w-full">
+          <div class="mt-2 flex gap-2 justify-center w-full">
             <div
-              class="bg-orange-50/70 px-3.5 py-1 rounded-xl border border-orange-200/80 shadow-2xs flex items-center gap-2"
+              class="bg-orange-50/80 px-3.5 py-1 rounded-xl border border-orange-200/80 shadow-2xs flex items-center gap-2"
             >
               <span class="text-[8px] text-orange-600 font-black uppercase tracking-wider">
                 System ID
@@ -147,23 +147,27 @@
           </div>
         </div>
 
-        <!-- رمز QR والباركود -->
-        <div class="mt-auto pb-4 z-10 flex flex-col items-center justify-center w-full">
+        <!-- منطقة المسح الضوئي الموحدة (رمز QR + الباركود الخطي) -->
+        <div class="mt-auto mb-3.5 z-10 w-full px-6 flex justify-center">
           <div
-            class="p-2.5 bg-slate-50 rounded-2xl border border-slate-200/80 shadow-2xs transition-transform duration-300 group-hover:scale-102"
+            class="w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs px-3.5 py-2.5 flex flex-col items-center transition-transform duration-300 group-hover:scale-[1.01]"
           >
+            <!-- رمز QR ثنائي الأبعاد -->
             <qrcode-vue
               :value="String(scanValue)"
-              :size="85"
+              :size="74"
               level="M"
               render-as="svg"
-              class="rounded-lg"
+              class="rounded-md"
             />
-          </div>
 
-          <!-- الباركود الخطي في الوجه الأمامي عند التصفح العام الخارجي -->
-          <div v-if="isPublic" class="w-full flex justify-center px-6 mt-3">
-            <svg ref="barcodeElementFront" class="w-full h-auto max-h-[35px]"></svg>
+            <!-- فاصل بصري دقيق -->
+            <div class="w-full border-t border-slate-100 my-2"></div>
+
+            <!-- الباركود الخطي CODE128 -->
+            <div class="w-full flex justify-center px-1">
+              <svg ref="barcodeElementFront" class="w-full h-auto max-h-[30px]"></svg>
+            </div>
           </div>
         </div>
       </div>
@@ -181,14 +185,15 @@
           class="absolute bottom-[20%] left-[-15%] w-52 h-52 rounded-full blur-[60px] bg-amber-500/10"
         ></div>
 
-        <div class="mt-10 px-8 z-10 relative flex-1">
+        <!-- تعليمات الاستخدام متوسطة عمودياً -->
+        <div class="px-7 z-10 relative flex-1 flex flex-col justify-center">
           <div
-            class="w-12 h-1 mx-auto mb-5 rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
+            class="w-12 h-1 mx-auto mb-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-400"
           ></div>
           <h4 class="font-black text-lg text-white tracking-wide">تعليمات الاستخدام</h4>
 
           <p
-            class="text-[11px] text-slate-300 mt-6 leading-relaxed font-medium text-justify px-3 bg-slate-950/40 p-4 rounded-2xl border border-slate-700/60 shadow-inner"
+            class="text-[11.5px] text-slate-300 mt-5 leading-relaxed font-medium text-justify bg-slate-950/45 p-4.5 rounded-2xl border border-slate-700/60 shadow-inner"
           >
             هذه البطاقة تعتبر مستنداً رسمياً يثبت هوية حاملها وتبقى ملكاً لشركة
             <strong class="font-bold text-orange-400">
@@ -199,21 +204,16 @@
           </p>
         </div>
 
+        <!-- تذييل الوجه الخلفي -->
         <div
-          class="mt-auto w-full flex flex-col items-center z-10 bg-white pt-5 pb-5 rounded-b-[2.5rem] border-t-2 border-orange-500"
+          class="w-full flex justify-between items-center px-7 py-4 border-t border-slate-800/80 bg-slate-950/60 z-10"
         >
-          <div class="w-full flex justify-center px-4 mb-3">
-            <svg ref="barcodeElementBack" class="w-full h-auto max-h-[50px]"></svg>
-          </div>
-
-          <div class="w-full flex justify-between items-center px-6 border-t border-slate-100 pt-3">
-            <p class="text-[9px] text-slate-500 font-mono tracking-widest uppercase font-bold">
-              {{ brandingStore.appName ? 'SYSTEM-IDENTITY' : 'PANDA-ERP-SYS' }}
-            </p>
-            <p class="text-[9px] text-slate-500 font-mono tracking-widest font-black">
-              {{ new Date().getFullYear() }} ©
-            </p>
-          </div>
+          <p class="text-[9px] text-slate-400 font-mono tracking-widest uppercase font-bold">
+            {{ brandingStore.appName ? 'SYSTEM-IDENTITY' : 'PANDA-ERP-SYS' }}
+          </p>
+          <p class="text-[9px] text-slate-400 font-mono tracking-widest font-black">
+            {{ new Date().getFullYear() }} ©
+          </p>
         </div>
       </div>
     </div>
@@ -233,7 +233,6 @@ const props = defineProps({
 
 const brandingStore = useBrandingStore()
 const barcodeElementFront = ref(null)
-const barcodeElementBack = ref(null)
 
 const isIntern = computed(() => {
   const type = props.employee.employment_type?.value || props.employee.employment_type
@@ -246,13 +245,11 @@ const scanValue = computed(() => {
 
 const generateBarcode = () => {
   nextTick(() => {
-    const targetElement = props.isPublic ? barcodeElementFront.value : barcodeElementBack.value
-
-    if (targetElement && scanValue.value) {
-      JsBarcode(targetElement, String(scanValue.value), {
+    if (barcodeElementFront.value && scanValue.value) {
+      JsBarcode(barcodeElementFront.value, String(scanValue.value), {
         format: 'CODE128',
-        width: 2.0,
-        height: props.isPublic ? 35 : 40,
+        width: 1.8,
+        height: 30,
         displayValue: false,
         margin: 0,
         background: 'transparent',
@@ -266,7 +263,7 @@ onMounted(() => {
   generateBarcode()
 })
 
-watch(scanValue, () => {
+watch([scanValue, () => props.isPublic], () => {
   generateBarcode()
 })
 </script>
