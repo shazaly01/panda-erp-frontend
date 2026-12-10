@@ -1,8 +1,9 @@
-//src\router\navigation.js
+// src/router/navigation.js
 import accountingNav from '@/modules/accounting/menu'
 import inventoryNav from '@/modules/inventory/menu'
 import purchasingNav from '@/modules/purchasing/menu'
 import salesNav from '@/modules/sales/menu'
+import clinicNav from '@/modules/clinic/menu'
 import {
   HomeIcon,
   Cog6ToothIcon,
@@ -62,7 +63,13 @@ export const navigationMenu = [
   },
 
   // ============================================
-  // 7. إدارة النظام
+  // 7. العيادات والأرشفة الطبية
+  // ============================================
+  { isModuleHeader: true, label: 'العيادات والأرشفة الطبية' },
+  ...clinicNav,
+
+  // ============================================
+  // 8. إدارة النظام
   // ============================================
   { isModuleHeader: true, label: 'إعدادات النظام' },
   {

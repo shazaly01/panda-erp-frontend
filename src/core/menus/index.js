@@ -12,6 +12,7 @@ import hrMenu from '@/modules/hr/menu'
 import inventoryMenu from '@/modules/inventory/menu'
 import purchasingMenu from '@/modules/purchasing/menu'
 import salesMenu from '@/modules/sales/menu'
+import clinicMenu from '@/modules/clinic/menu'
 
 // قائمة إدارة النظام المشتركة بين الموديولات
 export const systemSettingsMenu = {
@@ -52,4 +53,5 @@ export const appMenus = {
   hr: [...hrMenu, systemSettingsMenu],
   inventory: [...inventoryMenu, systemSettingsMenu],
   purchasing: [...purchasingMenu, systemSettingsMenu],
+  clinic: [...clinicMenu, systemSettingsMenu],
 }

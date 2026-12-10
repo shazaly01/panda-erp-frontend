@@ -86,6 +86,7 @@ import {
   UserGroupIcon,
   CubeIcon,
   ShoppingCartIcon,
+  HeartIcon,
 } from '@heroicons/vue/24/outline'
 
 const emit = defineEmits(['open-sidebar', 'module-selected'])
@@ -100,6 +101,7 @@ const allModulesConfig = [
   { key: 'purchasing', label: 'المشتريات', icon: ShoppingCartIcon },
   { key: 'inventory', label: 'المخازن', icon: CubeIcon },
   { key: 'hr', label: 'الموارد البشرية', icon: UserGroupIcon },
+  { key: 'clinic', label: 'العيادات', icon: HeartIcon },
 ]
 
 // عرض الموديولات التي يملك المستخدم صلاحيات تشغيلية داخلها فقط

@@ -2,7 +2,7 @@
 import { appMenus, systemSettingsMenu } from '@/core/menus'
 
 // الترتيب القياسي لموديولات النظام عند البحث عن أول موديول متاح للمستخدم
-export const MODULE_ORDER = ['accounting', 'sales', 'purchasing', 'inventory', 'hr']
+export const MODULE_ORDER = ['accounting', 'sales', 'purchasing', 'inventory', 'hr', 'clinic']
 
 /**
  * التحقق مما إذا كان المستخدم يملك صلاحية الوصول إلى مسار معين (بما في ذلك المسارات الأب والابن)

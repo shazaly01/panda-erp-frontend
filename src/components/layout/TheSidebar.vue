@@ -224,6 +224,7 @@ import {
   ShoppingCartIcon,
   CubeIcon,
   UserGroupIcon,
+  HeartIcon,
 } from '@heroicons/vue/24/outline'
 import { appMenus } from '@/core/menus'
 
@@ -294,6 +295,15 @@ const moduleMetaMap = {
     titleColor: 'text-slate-700 dark:text-slate-200',
     dotColor: 'bg-slate-500',
   },
+  clinic: {
+    label: 'العيادات والأرشفة الطبية',
+    subtitle: 'إدارة المراكز والطابور والملفات',
+    icon: HeartIcon,
+    bannerBg: 'bg-teal-500/10 border-teal-500/30 dark:bg-teal-400/10 dark:border-teal-400/30',
+    iconBox: 'bg-teal-500 text-white shadow-sm shadow-teal-500/30',
+    titleColor: 'text-teal-700 dark:text-teal-300',
+    dotColor: 'bg-teal-500',
+  },
 }
 
 const activeModuleMeta = computed(() => {
@@ -358,6 +368,17 @@ const moduleThemes = {
       'bg-slate-200/80 text-slate-900 dark:bg-slate-700/60 dark:text-slate-100 font-bold border-r-2 border-slate-500 rounded-r-none',
     activeDot: 'bg-slate-500 scale-125',
   },
+  teal: {
+    rootIcon: 'text-teal-500 dark:text-teal-400',
+    iconContainer: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400',
+    groupOpenHeader: 'bg-teal-50/70 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300',
+    activeGroupHeader: 'text-teal-600 dark:text-teal-400 font-bold',
+    subContainer: 'bg-teal-50/40 dark:bg-teal-950/30 border-r-2 border-teal-500/50',
+    subHeaderColor: 'text-teal-700 dark:text-teal-300',
+    activeSubLink:
+      'bg-teal-100/90 text-teal-800 dark:bg-teal-900/50 dark:text-teal-200 font-bold border-r-2 border-teal-500 rounded-r-none',
+    activeDot: 'bg-teal-500 scale-125',
+  },
 }
 
 // ربط افتراضي بين موديولات الـ ERP والسمات اللونية في حال عدم تحديد theme داخل العنصر
@@ -367,6 +388,7 @@ const defaultModuleThemeMap = {
   purchasing: 'indigo',
   inventory: 'sky',
   hr: 'slate',
+  clinic: 'teal',
 }
 
 const getTheme = (themeName) => {

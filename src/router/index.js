@@ -39,13 +39,14 @@ import LoginView from '@/views/LoginView.vue'
 import DashboardView from '@/views/dashboard/DashboardView.vue'
 
 // ==============================================================
-// 🌟 استيراد مسارات الموديولات (المحاسبة، الموارد البشرية، المخازن، المشتريات، المبيعات)
+// 🌟 استيراد مسارات الموديولات (المحاسبة، الموارد البشرية، المخازن، المشتريات، المبيعات، العيادات)
 // ==============================================================
 import accountingRoutes, { accountingStandaloneRoutes } from '@/modules/accounting/router'
 import { hrDashboardRoutes, hrPublicRoutes } from '@/modules/hr/router'
 import inventoryRoutes from '@/modules/inventory/router'
 import purchasingRoutes from '@/modules/purchasing/router'
 import salesRoutes, { salesPosStandaloneRoutes } from '@/modules/sales/router'
+import clinicRoutes from '@/modules/clinic/router'
 
 const routes = [
   // --- المسارات العامة (لا تتطلب مصادقة) ---
@@ -108,6 +109,7 @@ const routes = [
       ...inventoryRoutes,
       ...purchasingRoutes,
       ...salesRoutes,
+      ...clinicRoutes,
 
       // --- مسارات طلبات الدعم والمنح المؤسسية ---
       {
