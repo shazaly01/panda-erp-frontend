@@ -29,10 +29,19 @@ export default {
 
   /**
    * اعتماد مسير الرواتب أو تحديث مسير قائم وترحيله للمحاسبة
-   * @param {Object} payload - { batch_id?, employee_ids, pay_period_id, run_type, description, disbursed_amount?, disbursement_percentage? }
+   * @param {Object} payload - { batch_id?, employee_ids, pay_period_id, run_type, description, disbursed_amount?, disbursement_percentage?, disbursement_mode?, bank_account_id?, box_id? }
    */
   postBatch(payload) {
     return apiClient.post(`${resource}/post-batch`, payload)
+  },
+
+  /**
+   * تسجيل وترحيل قيد الصرف المحاسبي المباشر لمسير معتمد من البنك و/أو الخزينة
+   * @param {number|string} batchId
+   * @param {Object} payload - { bank_account_id?, box_id?, disbursement_date? }
+   */
+  disburseBatch(batchId, payload) {
+    return apiClient.post(`${resource}/batches/${batchId}/disburse`, payload)
   },
 
   /**
@@ -65,9 +74,16 @@ export default {
   },
 
   /**
-   * تحميل ملف البنك للتحويلات بصيغة CSV وفق المبالغ المصروفة فعلياً
+   * تحميل ملف البنك للتحويلات بصيغة CSV لموظفي التحويل البنكي فقط
    */
   exportBankFile(batchId) {
     return apiClient.get(`${resource}/batches/${batchId}/export-bank`, { responseType: 'blob' })
+  },
+
+  /**
+   * تحميل كشف الصرف النقدي (كاش) بصيغة CSV لموظفي الكاش فقط
+   */
+  exportCashSheet(batchId) {
+    return apiClient.get(`${resource}/batches/${batchId}/export-cash`, { responseType: 'blob' })
   },
 }

@@ -20,6 +20,7 @@
       v-else
       :initial-data="initialData"
       :employees="formattedEmployees"
+      :salary-rules="salaryRuleStore.rules"
       :is-saving="isSubmitting"
       :server-errors="validationErrors"
       @submit="saveInput"
@@ -33,6 +34,7 @@ import { ref, computed, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { usePayrollInputStore } from '@/modules/hr/stores/payrollInputStore'
 import { useEmployeeStore } from '@/modules/hr/stores/employeeStore'
+import { useSalaryRuleStore } from '@/modules/hr/stores/salaryRuleStore'
 
 import AppDialog from '@/components/ui/AppDialog.vue'
 import PayrollInputForm from './PayrollInputForm.vue'
@@ -47,6 +49,7 @@ const emit = defineEmits(['update:modelValue', 'close', 'saved'])
 const toast = useToast()
 const payrollInputStore = usePayrollInputStore()
 const employeeStore = useEmployeeStore()
+const salaryRuleStore = useSalaryRuleStore()
 
 const isSubmitting = ref(false)
 const isLoadingData = ref(false)
@@ -81,6 +84,7 @@ const formattedEmployees = computed(() => {
 
 const buildDefaultFormData = () => ({
   employee_id: '',
+  salary_rule_id: null,
   type: 'bonus',
   amount: '',
   date: new Date().toISOString().split('T')[0],
@@ -109,6 +113,7 @@ const openModalData = async () => {
       return {
         id: props.inputToEdit.id,
         employee_id: props.inputToEdit.employee_id,
+        salary_rule_id: props.inputToEdit.salary_rule_id || null,
         type: props.inputToEdit.type || 'bonus',
         amount: Number(props.inputToEdit.amount) || '',
         date: props.inputToEdit.date || new Date().toISOString().split('T')[0],
@@ -116,6 +121,10 @@ const openModalData = async () => {
       }
     }
     return buildDefaultFormData()
+  }
+
+  if (salaryRuleStore.rules.length === 0) {
+    salaryRuleStore.fetchRules().catch(() => {})
   }
 
   // فتح فوري بدون شاشة انتظار إذا كانت قائمة الموظفين محمّلة مسبقاً في Pinia

@@ -403,7 +403,13 @@
     <!-- ========================================================= -->
     <!-- التاب 4: مكونات التجميع (BOM) بالعرض ولوحة المفاتيح -->
     <!-- ========================================================= -->
-    <template v-else-if="activeTab === 'bom' && modelValue.type === 'composite'">
+    <template
+      v-else-if="
+        activeTab === 'bom' &&
+        modelValue.type === 'composite' &&
+        modelValue.inventory_policy !== 'no_stock_deduction'
+      "
+    >
       <BomItemsTable
         :model-value="modelValue.bom_items || []"
         :current-product-id="currentProductId"
@@ -416,7 +422,13 @@
     <!-- ========================================================= -->
     <!-- التاب 5: حد الأمان والمستودعات (جدول أفقي) -->
     <!-- ========================================================= -->
-    <template v-else-if="activeTab === 'reorder' && modelValue.type !== 'service'">
+    <template
+      v-else-if="
+        activeTab === 'reorder' &&
+        modelValue.type !== 'service' &&
+        modelValue.inventory_policy !== 'no_stock_deduction'
+      "
+    >
       <div
         class="bg-surface-header rounded-xl border border-surface-border shadow-xs overflow-hidden flex flex-col justify-between transition-colors duration-200"
       >
@@ -737,11 +749,7 @@
               id="adv-product-policy"
               label="سياسة الخصم من المخزون *"
               :model-value="modelValue.inventory_policy"
-              :options="[
-                { id: 'direct_deduction', name: 'خصم مباشر عند العمليات' },
-                { id: 'auto_deduct_bom_on_sale', name: 'خصم تلقائي للمكونات (BOM)' },
-                { id: 'production_order_required', name: 'يتطلب أمر تشغيل / إنتاج' },
-              ]"
+              :options="inventoryPolicyOptions"
               @update:model-value="updateField('inventory_policy', $event)"
             />
           </div>
@@ -788,6 +796,22 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue'])
+
+const inventoryPolicyOptions = computed(() => {
+  if (props.modelValue.type === 'composite') {
+    return [
+      { id: 'auto_deduct_bom_on_sale', name: 'خصم تلقائي لمكونات الوصفة (BOM)' },
+      { id: 'no_stock_deduction', name: 'تحضير عند الطلب (بدون خصم مخزون)' },
+      { id: 'production_order_required', name: 'إنتاج مسبق بأمر تشغيل (خصم من المنتج التام)' },
+    ]
+  }
+
+  return [
+    { id: 'direct_deduction', name: 'خصم مباشر من رصيد الصنف عند العمليات' },
+    { id: 'no_stock_deduction', name: 'بدون خصم مخزون عند البيع' },
+    { id: 'production_order_required', name: 'يتطلب أمر تشغيل / إنتاج' },
+  ]
+})
 
 const toNumericPrice = (value) => {
   if (value === null || value === undefined || value === '') return 0

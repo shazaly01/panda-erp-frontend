@@ -346,6 +346,86 @@
         </div>
       </div>
 
+      <!-- الرقابة المخزنية ومستودع خصم مكونات الوصفات (BOM) -->
+      <div class="rounded-xl border border-surface-border bg-surface-ground/50 p-4 space-y-3.5">
+        <div class="pb-2 border-b border-surface-border/70">
+          <h4 class="text-sm font-bold text-text-primary">
+            الرقابة المخزنية ومستودع المواد الأولية (BOM)
+          </h4>
+          <p class="text-[11px] text-text-muted mt-0.5">
+            تحكّم بمرونة في سلوك نقطة البيع عند نقص الرصيد (للمطاعم والسوبرماركت معاً) ومكان خصم
+            خامات الوصفات.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <button
+            v-for="modeOpt in stockEnforcementOptions"
+            :key="modeOpt.value"
+            type="button"
+            :aria-pressed="currentStockEnforcementMode === modeOpt.value"
+            class="p-3 rounded-xl border text-right transition-all cursor-pointer flex flex-col gap-1"
+            :class="
+              currentStockEnforcementMode === modeOpt.value
+                ? 'border-primary bg-primary/8 ring-1 ring-primary/25 shadow-2xs'
+                : 'border-surface-border bg-surface-section hover:border-primary/50'
+            "
+            @click="updateSetting('stock_enforcement_mode', modeOpt.value)"
+          >
+            <div class="flex items-center justify-between gap-1.5">
+              <span
+                class="text-xs font-extrabold"
+                :class="
+                  currentStockEnforcementMode === modeOpt.value
+                    ? 'text-primary'
+                    : 'text-text-primary'
+                "
+              >
+                {{ modeOpt.label }}
+              </span>
+              <span
+                v-if="modeOpt.badge"
+                class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0"
+                :class="
+                  currentStockEnforcementMode === modeOpt.value
+                    ? 'bg-primary text-white'
+                    : 'bg-surface-ground text-text-muted border border-surface-border'
+                "
+              >
+                {{ modeOpt.badge }}
+              </span>
+            </div>
+            <p class="text-[11px] text-text-muted leading-snug">{{ modeOpt.description }}</p>
+          </button>
+        </div>
+
+        <p v-if="getFieldError('settings.stock_enforcement_mode')" class="text-xs font-medium text-danger">
+          {{ getFieldError('settings.stock_enforcement_mode') }}
+        </p>
+
+        <div>
+          <AppDropdown
+            id="terminal-bom-warehouse"
+            label="مستودع خصم المواد الأولية للوصفات BOM (اختياري)"
+            :model-value="modelValue.bom_warehouse_id"
+            :options="warehouseOptions"
+            option-label="name"
+            option-value="id"
+            placeholder="نفس المستودع الرئيسي لنقطة البيع (افتراضي)"
+            :loading="warehouseLoading"
+            :show-clear="true"
+            @update:model-value="updateField('bom_warehouse_id', $event || null)"
+          />
+          <p v-if="getFieldError('bom_warehouse_id')" class="mt-1 text-xs font-medium text-danger">
+            {{ getFieldError('bom_warehouse_id') }}
+          </p>
+          <p v-else class="mt-1 text-[11px] text-text-muted">
+            مفيد عند فصل مخزن الصالة (للمشروبات المعلبة) عن مخزن المطبخ (للمواد الخام). اتركه
+            فارغاً للخصم من نفس المستودع الرئيسي للنقطة.
+          </p>
+        </div>
+      </div>
+
       <!-- مفاتيح تبديل خصائص شاشة الكاشير (settings) -->
       <div class="rounded-xl border border-surface-border bg-surface-ground/50 p-4 space-y-3">
         <div
@@ -551,6 +631,29 @@ const userOptions = computed(() =>
   }),
 )
 
+// -- خيارات سياسة الرقابة المخزنية عند البيع --
+const stockEnforcementOptions = [
+  {
+    value: 'strict',
+    label: 'منع صارم للكل',
+    badge: 'سوبرماركت',
+    description: 'يمنع ترحيل الفاتورة عند نقص رصيد أي صنف مخزني أو أي مادة خام ضمن الوصفة.',
+  },
+  {
+    value: 'allow_bom_negative',
+    label: 'صارم للجاهز · مرن للوصفات',
+    badge: 'مُوصى للمطاعم',
+    description:
+      'يمنع بيع الصنف الجاهز/المعلّب بدون رصيد، ويسمح ببيع وجبات BOM مع تسجيل فارق الخامات بالسالب للمراجعة.',
+  },
+  {
+    value: 'allow_all_negative',
+    label: 'سماح بالسالب للكل',
+    badge: 'مرونة كاملة',
+    description: 'لا يُوقف الكاشير أبداً مع تسجيل كامل الحركات السالبة للمطابقة في الجرد.',
+  },
+]
+
 // -- تعريفات مفاتيح إعدادات الواجهة الستة --
 const settingDefinitions = [
   {
@@ -595,7 +698,25 @@ const getDefaultSettingsByMode = (mode) => {
     enable_delivery_fee: isTouchMenu,
     enable_quick_items: !isTouchMenu,
     auto_print_receipt: true,
+    stock_enforcement_mode: isTouchMenu ? 'allow_bom_negative' : 'strict',
   }
+}
+
+const currentStockEnforcementMode = computed(() => {
+  const defaults = getDefaultSettingsByMode(props.modelValue.ui_mode)
+  return props.modelValue.settings?.stock_enforcement_mode || defaults.stock_enforcement_mode
+})
+
+const updateSetting = (key, value) => {
+  const currentSettings =
+    props.modelValue.settings || getDefaultSettingsByMode(props.modelValue.ui_mode)
+  emit('update:modelValue', {
+    ...props.modelValue,
+    settings: {
+      ...currentSettings,
+      [key]: value,
+    },
+  })
 }
 
 const updateField = (field, value) => {
@@ -666,6 +787,7 @@ const basicErrorFields = [
 ]
 
 const advancedErrorFields = [
+  'bom_warehouse_id',
   'cost_center_id',
   'price_list_id',
   'allowed_category_ids',

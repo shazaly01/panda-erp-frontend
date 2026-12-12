@@ -44,19 +44,43 @@ export const useAccountMappingStore = defineStore('accountingMapping', () => {
     }
   }
 
-  async function updateMapping(id, accountId) {
+  async function createMapping(payload) {
     loading.value = true
     error.value = null
     try {
-      await accountMappingService.update(id, accountId)
-      // تحديث الحالة محلياً لتجنب إعادة تحميل كل البيانات
-      const item = mappings.value.find((m) => m.id === id)
-      if (item) {
-        item.account_id = accountId
-        await fetchMappings() // جلب البيانات المحدثة للحصول على كود واسم الحساب المرتبط
-      }
+      const response = await accountMappingService.create(payload)
+      await fetchMappings()
+      return response.data?.data ?? response.data
+    } catch (err) {
+      error.value = err.response?.data?.message || 'فشل إنشاء مفتاح الربط المخصص'
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function updateMapping(id, payload) {
+    loading.value = true
+    error.value = null
+    try {
+      await accountMappingService.update(id, payload)
+      await fetchMappings()
     } catch (err) {
       error.value = err.response?.data?.message || 'فشل حفظ الإعدادات'
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function deleteMapping(id) {
+    loading.value = true
+    error.value = null
+    try {
+      await accountMappingService.delete(id)
+      mappings.value = mappings.value.filter((m) => m.id !== id)
+    } catch (err) {
+      error.value = err.response?.data?.message || 'فشل حذف مفتاح الربط المخصص'
       throw err
     } finally {
       loading.value = false
@@ -93,6 +117,8 @@ export const useAccountMappingStore = defineStore('accountingMapping', () => {
     groupedMappings,
     fetchMappings,
     fetchCandidates,
+    createMapping,
     updateMapping,
+    deleteMapping,
   }
 })

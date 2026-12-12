@@ -152,6 +152,19 @@
                       >#{{ employee?.employee_number }}</span
                     >
                   </div>
+                  <div class="flex">
+                    <span class="w-24 text-gray-500">طريقة الصرف:</span>
+                    <span
+                      class="font-bold px-2 py-0.2 rounded text-[11px]"
+                      :class="
+                        paymentMethod === 'cash'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-sky-100 text-sky-800'
+                      "
+                    >
+                      {{ paymentMethod === 'cash' ? 'نقدي (كاش)' : 'تحويل بنكي' }}
+                    </span>
+                  </div>
                 </div>
                 <div class="space-y-1.5">
                   <div class="flex">
@@ -494,17 +507,19 @@
                   </table>
                 </div>
 
-                <!-- جدول الاستقطاعات -->
+                <!-- جدول الاستقطاعات (مقسّم تلقائياً لمرحلتين عند وجود خصومات ما بعد الصافي) -->
                 <div>
                   <div class="border-b border-gray-300 pb-2 mb-2 flex justify-between items-center">
-                    <span class="font-bold text-sm text-gray-800">الاستقطاعات (يُخصم)</span>
+                    <span class="font-bold text-sm text-gray-800">
+                      {{ hasPostNetDeductions ? 'الاستقطاعات القانونية (قبل الصافي)' : 'الاستقطاعات (يُخصم)' }}
+                    </span>
                     <span class="text-[10px] text-gray-400 font-mono">DEDUCTIONS</span>
                   </div>
                   <table class="w-full text-xs">
                     <tbody>
                       <tr
-                        v-for="(item, i) in deductions"
-                        :key="'deduction-' + i"
+                        v-for="(item, i) in preNetDeductions"
+                        :key="'pre-deduction-' + i"
                         class="border-b border-gray-100"
                       >
                         <td class="py-2 text-gray-700">{{ item.name }}</td>
@@ -512,13 +527,41 @@
                           {{ formatCurrency(item.amount) }}
                         </td>
                       </tr>
-                      <tr v-if="deductions.length === 0">
-                        <td colspan="2" class="py-3 text-center text-gray-400 italic">
-                          لا توجد استقطاعات
+                      <tr v-if="preNetDeductions.length === 0">
+                        <td colspan="2" class="py-2.5 text-center text-gray-400 italic">
+                          {{ hasPostNetDeductions ? 'لا توجد استقطاعات قانونية' : 'لا توجد استقطاعات' }}
                         </td>
                       </tr>
                     </tbody>
                   </table>
+
+                  <!-- المرحلة 2: الصافي الأول (Net) + خصومات ما بعد الصافي -->
+                  <div v-if="hasPostNetDeductions" class="mt-3 pt-2 border-t border-dashed border-gray-300">
+                    <div
+                      class="flex justify-between items-center bg-blue-50 border border-blue-200 rounded-md px-2.5 py-1.5 mb-2 text-xs font-bold text-blue-900"
+                    >
+                      <span>صافي الراتب الأول (Net):</span>
+                      <span class="font-mono">{{ formatCurrency(totals.net_before_post_deductions) }}</span>
+                    </div>
+
+                    <div class="text-[11px] font-bold text-gray-700 mb-1">
+                      خصومات ما بعد الصافي (السلف والاستقطاعات المخصصة):
+                    </div>
+                    <table class="w-full text-xs">
+                      <tbody>
+                        <tr
+                          v-for="(item, i) in postNetDeductions"
+                          :key="'post-deduction-' + i"
+                          class="border-b border-gray-100"
+                        >
+                          <td class="py-1.5 text-gray-700">{{ item.name }}</td>
+                          <td class="py-1.5 text-left font-mono font-bold text-rose-600">
+                            {{ formatCurrency(item.amount) }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
 
@@ -751,22 +794,28 @@
                   </span>
                 </div>
 
-                <!-- تفاصيل الصرف الفعلي والمتبقي في حساب الموظف -->
+                <!-- تفاصيل الصرف الفعلي والمتبقي التراكمي في حساب الموظف -->
                 <div
-                  class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-gray-700 text-xs"
+                  class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-gray-700 text-xs"
                 >
                   <div class="bg-gray-800/80 rounded-lg p-2.5 border border-gray-700">
                     <span class="text-gray-400 block text-[11px]">
-                      المصروف هذه الدفعة ({{ liveDisbursement.percentage }}%)
+                      إجمالي المصروف ({{ paymentMethod === 'cash' ? 'كاش' : 'بنك' }})
                     </span>
                     <span class="font-mono font-bold text-sm text-emerald-300">
                       {{ formatCurrency(liveDisbursement.paid_amount) }}
+                    </span>
+                    <span
+                      v-if="liveDisbursement.paid_for_arrears > 0"
+                      class="block text-[10px] text-blue-300 font-mono mt-0.5"
+                    >
+                      حالي {{ formatCurrency(liveDisbursement.paid_for_current) }} + تراكمي {{ formatCurrency(liveDisbursement.paid_for_arrears) }}
                     </span>
                   </div>
 
                   <div class="bg-gray-800/80 rounded-lg p-2.5 border border-gray-700">
                     <span class="text-gray-400 block text-[11px]">
-                      المتبقي من هذا الشهر (مديونية للموظف)
+                      المتبقي من هذا الشهر
                     </span>
                     <span
                       class="font-mono font-bold text-sm"
@@ -780,10 +829,24 @@
 
                   <div class="bg-gray-800/80 rounded-lg p-2.5 border border-gray-700">
                     <span class="text-gray-400 block text-[11px]">
-                      رصيد متراكم من فترات سابقة
+                      تراكمي سابق
                     </span>
                     <span class="font-mono font-bold text-sm text-blue-300">
                       {{ formatCurrency(previousUnpaidBalance) }}
+                    </span>
+                  </div>
+
+                  <div class="bg-gray-800/80 rounded-lg p-2.5 border border-amber-500/40">
+                    <span class="text-gray-300 block text-[11px]">
+                      إجمالي التراكمي المتبقي الجديد
+                    </span>
+                    <span
+                      class="font-mono font-bold text-sm"
+                      :class="
+                        liveDisbursement.closing_unpaid_balance > 0 ? 'text-amber-300' : 'text-emerald-300'
+                      "
+                    >
+                      {{ formatCurrency(liveDisbursement.closing_unpaid_balance) }}
                     </span>
                   </div>
                 </div>
@@ -1037,6 +1100,16 @@ const deductions = computed(() => {
   return lines.filter((l) => l.category === 'deduction')
 })
 
+const preNetDeductions = computed(() => {
+  return deductions.value.filter((l) => l.deduction_stage !== 'post_net')
+})
+
+const postNetDeductions = computed(() => {
+  return deductions.value.filter((l) => l.deduction_stage === 'post_net')
+})
+
+const hasPostNetDeductions = computed(() => postNetDeductions.value.length > 0)
+
 const companyContributions = computed(() => {
   if (!payrollStore.payslipPreview) return []
   const lines = payrollStore.payslipPreview.lines || []
@@ -1047,27 +1120,64 @@ const totals = computed(() => {
   const t = payrollStore.payslipPreview?.totals
   return {
     total_allowances: Number(t?.total_allowances || 0),
+    total_pre_net_deductions: Number(t?.total_pre_net_deductions || 0),
+    total_post_net_deductions: Number(t?.total_post_net_deductions || 0),
     total_deductions: Number(t?.total_deductions || 0),
+    net_before_post_deductions: Number(t?.net_before_post_deductions ?? t?.net_salary ?? 0),
     total_company_contributions: Number(t?.total_company_contributions || 0),
     net_salary: Number(t?.net_salary || 0),
   }
 })
 
-// حساب الصرف الفعلي والمتبقي للموظف وفق نسبة الصرف النشطة في المسير
-const liveDisbursement = computed(() => {
-  const net = totals.value.net_salary
-  const pct = Number(payrollStore.disbursementPercentage ?? 100)
-  const paid = roundNumber(Math.min(net, Math.max(0, (net * pct) / 100)))
-  const remaining = roundNumber(Math.max(0, net - paid))
-  return {
-    percentage: pct,
-    paid_amount: paid,
-    remaining_amount: remaining,
-  }
+const paymentMethod = computed(() => {
+  return (
+    payrollStore.payslipPreview?.payment_method ||
+    payrollStore.payslipPreview?.disbursement?.payment_method ||
+    props.employee?.payment_method ||
+    'bank'
+  )
 })
 
 const previousUnpaidBalance = computed(() => {
   return Number(payrollStore.payslipPreview?.disbursement?.previous_unpaid_balance || 0)
+})
+
+// حساب الصرف الفعلي والمتبقي والتراكمي الجديد للموظف متطابقاً مع توزيع المسير الحالي
+const liveDisbursement = computed(() => {
+  const empId = props.employee?.id
+  const summaryIds = Object.keys(payrollStore.batchSummary.items || {}).map((id) => Number(id))
+  if (empId && summaryIds.includes(Number(empId))) {
+    const map = payrollStore.computeEmployeesDisbursement(summaryIds)
+    const row = map[Number(empId)] || map[empId]
+    if (row) {
+      return {
+        percentage: Number(payrollStore.disbursementPercentage ?? 100),
+        paid_amount: row.paid_amount,
+        paid_for_current: row.paid_for_current,
+        paid_for_arrears: row.paid_for_arrears,
+        remaining_amount: row.remaining_amount,
+        closing_unpaid_balance: row.closing_unpaid_balance,
+      }
+    }
+  }
+
+  const net = totals.value.net_salary
+  const prev = previousUnpaidBalance.value
+  const d = payrollStore.payslipPreview?.disbursement
+  const paid = d ? Number(d.paid_amount ?? net) : net
+  const paidCurrent = d ? Number(d.paid_for_current ?? Math.min(net, paid)) : Math.min(net, paid)
+  const paidArrears = d ? Number(d.paid_for_arrears ?? Math.max(0, paid - paidCurrent)) : 0
+  const remaining = roundNumber(Math.max(0, net - paidCurrent))
+  const closing = roundNumber(Math.max(0, prev - paidArrears) + remaining)
+
+  return {
+    percentage: Number(d?.disbursement_percentage ?? payrollStore.disbursementPercentage ?? 100),
+    paid_amount: paid,
+    paid_for_current: paidCurrent,
+    paid_for_arrears: paidArrears,
+    remaining_amount: remaining,
+    closing_unpaid_balance: closing,
+  }
 })
 
 const close = () => {

@@ -119,6 +119,28 @@
             {{ getFieldError('amount') }}
           </p>
         </div>
+
+        <!-- اختيار قاعدة الراتب المرتبطة اختيارياً لتوجيه الحركة لحسابها المستقل -->
+        <div class="md:col-span-12">
+          <label
+            for="payroll-input-rule"
+            class="block text-xs font-bold text-text-secondary mb-1.5"
+          >
+            توجيه لبند راتب محدد (اختياري — لتوجيه الاستقطاع أو البدل إلى حسابه المستقل في القيد)
+          </label>
+          <AppDropdown
+            id="payroll-input-rule"
+            v-model="form.salary_rule_id"
+            :options="compatibleRuleOptions"
+            option-label="displayLabel"
+            option-value="id"
+            placeholder="بند عام (حوافز/جزاءات افتراضية) — أو اختر قاعدة راتب لتوجيهها لحسابها المستقل"
+            class="bg-surface-section"
+          />
+          <p v-if="getFieldError('salary_rule_id')" class="mt-1 text-xs text-danger font-bold">
+            {{ getFieldError('salary_rule_id') }}
+          </p>
+        </div>
       </div>
     </div>
 
@@ -227,6 +249,7 @@ import AppCurrencyInput from '@/components/ui/AppCurrencyInput.vue'
 const props = defineProps({
   initialData: { type: Object, default: null },
   employees: { type: Array, default: () => [] },
+  salaryRules: { type: Array, default: () => [] },
   isSaving: { type: Boolean, default: false },
   serverErrors: { type: Object, default: () => ({}) },
 })
@@ -263,6 +286,7 @@ const movementTypes = [
 const form = ref({
   id: null,
   employee_id: '',
+  salary_rule_id: null,
   type: 'bonus',
   amount: '',
   date: new Date().toISOString().split('T')[0],
@@ -270,6 +294,20 @@ const form = ref({
 })
 
 const isAddition = computed(() => form.value.type === 'bonus' || form.value.type === 'allowance')
+
+const compatibleRuleOptions = computed(() => {
+  const expectedCategory = isAddition.value ? 'allowance' : 'deduction'
+  return (props.salaryRules || [])
+    .filter((r) => r.is_active && r.category === expectedCategory && r.code !== 'BASIC')
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      displayLabel:
+        r.category === 'deduction' && r.deduction_stage === 'post_net'
+          ? `${r.name} (${r.code}) — بعد الصافي`
+          : `${r.name} (${r.code})`,
+    }))
+})
 
 const numericAmount = computed(() => {
   const val = Number(form.value.amount)
@@ -304,6 +342,7 @@ watch(
       form.value = {
         id: newVal.id || null,
         employee_id: newVal.employee_id || '',
+        salary_rule_id: newVal.salary_rule_id || null,
         type: newVal.type || 'bonus',
         amount: newVal.amount !== undefined && newVal.amount !== null ? Number(newVal.amount) : '',
         date: newVal.date || new Date().toISOString().split('T')[0],
@@ -313,6 +352,7 @@ watch(
       form.value = {
         id: null,
         employee_id: '',
+        salary_rule_id: null,
         type: 'bonus',
         amount: '',
         date: new Date().toISOString().split('T')[0],
@@ -339,8 +379,25 @@ watch(
 )
 
 const selectMovementType = (typeId) => {
+  const prevWasAddition = isAddition.value
   form.value.type = typeId
+  const nowIsAddition = typeId === 'bonus' || typeId === 'allowance'
+  if (prevWasAddition !== nowIsAddition) {
+    form.value.salary_rule_id = null
+  }
 }
+
+watch(
+  () => form.value.salary_rule_id,
+  (newRuleId) => {
+    if (!isPopulating.value && newRuleId && !form.value.reason?.trim()) {
+      const selected = compatibleRuleOptions.value.find((r) => Number(r.id) === Number(newRuleId))
+      if (selected?.name) {
+        form.value.reason = selected.name
+      }
+    }
+  },
+)
 
 const focusInput = (elementId) => {
   const el = document.getElementById(elementId)
@@ -379,6 +436,7 @@ const handleSubmit = () => {
 
   emit('submit', {
     employee_id: Number(form.value.employee_id),
+    salary_rule_id: form.value.salary_rule_id ? Number(form.value.salary_rule_id) : null,
     type: form.value.type,
     amount: numericAmount.value,
     date: form.value.date,

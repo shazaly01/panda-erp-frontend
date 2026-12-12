@@ -18,7 +18,7 @@
         </span>
       </div>
 
-      <AppButton v-if="authStore.can('loan.create')" size="sm" @click="openCreateModal" icon="plus">
+      <AppButton v-if="canCreateLoan" size="sm" @click="openCreateModal" icon="plus">
         طلب سلفة جديدة
       </AppButton>
     </div>
@@ -39,6 +39,10 @@
       @page-change="handlePageChange"
       @edit="openEditModal"
       @delete="openDeleteDialog"
+      @approve="openApproveDialog"
+      @reject="openRejectDialog"
+      @disburse="openDisburseModal"
+      @view-installments="openInstallmentsModal"
     />
 
     <!-- نافذة تقديم / تعديل طلب سلفة -->
@@ -47,6 +51,41 @@
       v-model="isModalOpen"
       :loan-to-edit="loanToEdit"
       @saved="onLoanSaved"
+    />
+
+    <!-- نافذة صرف السلفة للموظف محاسبياً -->
+    <LoanDisburseModal
+      v-if="isDisburseModalOpen"
+      v-model="isDisburseModalOpen"
+      :loan="loanToDisburse"
+      @disbursed="onLoanSaved"
+    />
+
+    <!-- نافذة عرض جدول الأقساط -->
+    <LoanInstallmentsModal
+      v-if="isInstallmentsModalOpen"
+      v-model="isInstallmentsModalOpen"
+      :loan="loanForInstallments"
+    />
+
+    <!-- نافذة تأكيد اعتماد السلفة وتوليد الأقساط -->
+    <AppConfirmDialog
+      v-model="isApproveDialogOpen"
+      title="تأكيد اعتماد السلفة وتوليد الأقساط"
+      :message="`هل تريد اعتماد سلفة الموظف (${loanToApprove?.employee_name}) بمبلغ (${loanToApprove?.amount}) على (${loanToApprove?.installments_count}) قسط؟ سيتم توليد جدول الأقساط آلياً.`"
+      confirm-text="اعتماد السلفة"
+      confirm-variant="primary"
+      @confirmed="confirmApprove"
+    />
+
+    <!-- نافذة تأكيد رفض السلفة -->
+    <AppConfirmDialog
+      v-model="isRejectDialogOpen"
+      title="تأكيد رفض طلب السلفة"
+      :message="`هل أنت متأكد من رفض طلب سلفة الموظف (${loanToReject?.employee_name})؟`"
+      confirm-text="رفض الطلب"
+      confirm-variant="danger"
+      @confirmed="confirmReject"
     />
 
     <!-- نافذة تأكيد إلغاء الطلب -->
@@ -62,7 +101,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
 import { useAuthStore } from '@/stores/authStore'
@@ -73,12 +112,21 @@ import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import LoansFilter from './components/LoansFilter.vue'
 import LoansTable from './components/LoansTable.vue'
 import LoanModal from './components/LoanModal.vue'
+import LoanDisburseModal from './components/LoanDisburseModal.vue'
+import LoanInstallmentsModal from './components/LoanInstallmentsModal.vue'
 
 const authStore = useAuthStore()
 const loanStore = useLoanStore()
 const toast = useToast()
 
 const { loans, pagination, loading } = storeToRefs(loanStore)
+
+const canCreateLoan = computed(
+  () =>
+    authStore.can('hr.loans.request') ||
+    authStore.can('hr.loans.manage') ||
+    authStore.can('loan.create'),
+)
 
 // -- الفلاتر والبحث --
 const searchQuery = ref('')
@@ -130,6 +178,68 @@ const openEditModal = (loan) => {
 
 const onLoanSaved = () => {
   handlePageChange(pagination.value?.current_page || 1)
+}
+
+// -- اعتماد السلفة --
+const isApproveDialogOpen = ref(false)
+const loanToApprove = ref(null)
+
+const openApproveDialog = (loan) => {
+  loanToApprove.value = loan
+  isApproveDialogOpen.value = true
+}
+
+const confirmApprove = async () => {
+  if (!loanToApprove.value) return
+  try {
+    await loanStore.approveLoan(loanToApprove.value.id)
+    toast.success('تم اعتماد السلفة وتوليد جدول الأقساط بنجاح.')
+  } catch {
+    toast.error(loanStore.error || 'فشل اعتماد السلفة.')
+  } finally {
+    isApproveDialogOpen.value = false
+    loanToApprove.value = null
+  }
+}
+
+// -- رفض السلفة --
+const isRejectDialogOpen = ref(false)
+const loanToReject = ref(null)
+
+const openRejectDialog = (loan) => {
+  loanToReject.value = loan
+  isRejectDialogOpen.value = true
+}
+
+const confirmReject = async () => {
+  if (!loanToReject.value) return
+  try {
+    await loanStore.rejectLoan(loanToReject.value.id)
+    toast.success('تم رفض طلب السلفة.')
+  } catch {
+    toast.error(loanStore.error || 'فشل رفض السلفة.')
+  } finally {
+    isRejectDialogOpen.value = false
+    loanToReject.value = null
+  }
+}
+
+// -- صرف السلفة للموظف محاسبياً --
+const isDisburseModalOpen = ref(false)
+const loanToDisburse = ref(null)
+
+const openDisburseModal = (loan) => {
+  loanToDisburse.value = loan
+  isDisburseModalOpen.value = true
+}
+
+// -- عرض جدول الأقساط --
+const isInstallmentsModalOpen = ref(false)
+const loanForInstallments = ref(null)
+
+const openInstallmentsModal = (loan) => {
+  loanForInstallments.value = loan
+  isInstallmentsModalOpen.value = true
 }
 
 // -- إدارة الحذف (إلغاء الطلب) --

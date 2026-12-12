@@ -16,12 +16,25 @@
       </template>
 
       <template #cell-category="{ item }">
-        <span
-          class="px-2 py-1 text-[11px] font-bold rounded-md"
-          :class="getCategoryClass(item.category)"
-        >
-          {{ getCategoryLabel(item.category) }}
-        </span>
+        <div class="flex flex-col items-start gap-1">
+          <span
+            class="px-2 py-1 text-[11px] font-bold rounded-md"
+            :class="getCategoryClass(item.category)"
+          >
+            {{ getCategoryLabel(item.category) }}
+          </span>
+          <span
+            v-if="item.category === 'deduction'"
+            class="text-[10px] font-semibold px-1.5 py-0.5 rounded border"
+            :class="
+              item.deduction_stage === 'post_net'
+                ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20'
+                : 'bg-surface-ground text-text-muted border-surface-border'
+            "
+          >
+            {{ item.deduction_stage === 'post_net' ? 'بعد الصافي' : 'قبل الصافي' }}
+          </span>
+        </div>
       </template>
 
       <template #cell-calculation="{ item }">
@@ -39,6 +52,9 @@
             :title="item.formula_expression"
           >
             {{ item.formula_expression }}
+          </span>
+          <span v-else-if="item.type === 'bracket'" class="text-text-muted">
+            {{ item.brackets?.length || 0 }} شرائح (الوعاء: {{ item.formula_expression || item.percentage_of_code || 'BASIC' }})
           </span>
           <span v-else class="text-text-muted italic">إدخال يدوي</span>
         </div>
@@ -224,6 +240,7 @@ const getTypeLabel = (type) => {
     percentage: 'نسبة مئوية',
     formula: 'معادلة',
     input: 'مدخل يدوي',
+    bracket: 'شرائح متدرجة',
   }
   return types[type] || type
 }

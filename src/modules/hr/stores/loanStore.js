@@ -103,38 +103,61 @@ export const useLoanStore = defineStore('hrLoan', () => {
     error.value = null
     try {
       const response = await loanService.approve(id)
-      // تحديث حالة السلفة محلياً في المصفوفة ليتغير الزر/الحالة في الجدول فوراً
+      const updated = response.data.data
       const index = loans.value.findIndex((l) => l.id === id)
       if (index !== -1) {
-        loans.value[index] = response.data.data
+        loans.value[index] = updated
       }
-      // إذا كنا في صفحة التفاصيل، نحدثها أيضاً لتظهر الأقساط الجديدة
       if (singleLoan.value && singleLoan.value.id === id) {
-        singleLoan.value = response.data.data
+        singleLoan.value = updated
       }
+      return updated
     } catch (err) {
-      error.value = err.response?.data?.message || 'فشل اعتماد السلفة'
+      error.value = err.response?.data?.message || err.response?.data?.error || 'فشل اعتماد السلفة'
       throw err
     } finally {
       loading.value = false
     }
   }
 
-  async function markLoanAsPaid(id, voucherId) {
+  async function rejectLoan(id) {
     loading.value = true
     error.value = null
     try {
-      const response = await loanService.markAsPaid(id, voucherId)
-      // تحديث الحالة محلياً لتصبح "مصروفة"
+      const response = await loanService.reject(id)
+      const updated = response.data.data
       const index = loans.value.findIndex((l) => l.id === id)
       if (index !== -1) {
-        loans.value[index] = response.data.data
+        loans.value[index] = updated
       }
       if (singleLoan.value && singleLoan.value.id === id) {
-        singleLoan.value = response.data.data
+        singleLoan.value = updated
       }
+      return updated
     } catch (err) {
-      error.value = err.response?.data?.message || 'فشل تأكيد صرف السلفة'
+      error.value = err.response?.data?.message || err.response?.data?.error || 'فشل رفض السلفة'
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function markLoanAsPaid(id, payload) {
+    loading.value = true
+    error.value = null
+    try {
+      const response = await loanService.markAsPaid(id, payload)
+      const updated = response.data.data
+      const index = loans.value.findIndex((l) => l.id === id)
+      if (index !== -1) {
+        loans.value[index] = updated
+      }
+      if (singleLoan.value && singleLoan.value.id === id) {
+        singleLoan.value = updated
+      }
+      return updated
+    } catch (err) {
+      error.value = err.response?.data?.message || err.response?.data?.error || 'فشل صرف السلفة'
       throw err
     } finally {
       loading.value = false
@@ -154,6 +177,7 @@ export const useLoanStore = defineStore('hrLoan', () => {
     updateLoan,
     deleteLoan,
     approveLoan,
+    rejectLoan,
     markLoanAsPaid,
   }
 })

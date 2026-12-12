@@ -100,10 +100,10 @@
                 <td class="px-4 py-3">
                   <AppDropdown
                     v-model="ruleRow.rule_id"
-                    :options="salaryRuleStore.rules"
-                    option-label="name"
+                    :options="formattedRuleOptions"
+                    option-label="displayLabel"
                     option-value="id"
-                    placeholder="-- اختر القاعدة --"
+                    placeholder="-- ابحث باسم القاعدة أو الكود --"
                   />
                 </td>
                 <td class="px-4 py-3 text-left w-20">
@@ -170,6 +170,25 @@ const structureId = computed(() => route.params.id)
 
 const isLoadingData = ref(false)
 const isSaving = ref(false)
+
+const formatRuleTypeBadge = (rule) => {
+  if (rule.category === 'allowance') return 'استحقاق'
+  if (rule.category === 'company_contribution') return 'مساهمة شركة'
+  if (rule.category === 'deduction') {
+    return rule.deduction_stage === 'post_net' ? 'استقطاع بعد الصافي' : 'استقطاع قبل الصافي'
+  }
+  return ''
+}
+
+const formattedRuleOptions = computed(() =>
+  (salaryRuleStore.rules || []).map((rule) => {
+    const badge = formatRuleTypeBadge(rule)
+    return {
+      ...rule,
+      displayLabel: `${rule.name} (${rule.code})${badge ? ` — ${badge}` : ''}`,
+    }
+  }),
+)
 
 // --- نموذج البيانات (Form State) ---
 const form = ref({

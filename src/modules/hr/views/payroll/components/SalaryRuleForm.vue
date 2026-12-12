@@ -46,11 +46,33 @@
         />
       </div>
 
-      <div v-if="['fixed', 'percentage'].includes(modelValue.type)" class="md:col-span-1">
+      <!-- مرحلة الاستقطاع (تظهر فقط لفئة الاستقطاع للتفريق بين القانوني قبل الصافي والشخصي بعد الصافي) -->
+      <div v-if="modelValue.category === 'deduction'" class="md:col-span-2">
+        <AppDropdown
+          id="rule-deduction-stage"
+          label="مرحلة تطبيق الاستقطاع *"
+          :model-value="modelValue.deduction_stage || 'pre_net'"
+          @update:model-value="updateField('deduction_stage', $event)"
+          :options="deductionStageOptions"
+          help-text="قبل الصافي: الاستقطاعات القانونية كضريبة الدخل والتأمينات (تُحسب لإظهار الـ Net). بعد الصافي: السلف والاستقطاعات الشخصية أو لصالح جهات خارجية (تُخصم للوصول للمستحق النهائي)."
+        />
+      </div>
+
+      <div v-if="modelValue.type === 'fixed'" class="md:col-span-1">
+        <AppCurrencyInput
+          id="rule-value"
+          label="المبلغ الثابت"
+          :model-value="modelValue.value"
+          @update:model-value="updateField('value', $event ?? 0)"
+          placeholder="0.00"
+        />
+      </div>
+
+      <div v-if="modelValue.type === 'percentage'" class="md:col-span-1">
         <AppInput
           id="rule-value"
           type="number"
-          :label="modelValue.type === 'percentage' ? 'النسبة المئوية (%)' : 'المبلغ الثابت'"
+          label="النسبة المئوية (%)"
           :model-value="modelValue.value"
           @update:model-value="updateField('value', $event)"
           step="0.01"
@@ -69,43 +91,187 @@
         />
       </div>
 
-      <div v-if="modelValue.type === 'formula'" class="md:col-span-2">
+      <div v-if="modelValue.type === 'formula'" class="md:col-span-2 space-y-2">
         <AppTextarea
           id="rule-formula"
           label="المعادلة البرمجية (Formula)"
           :model-value="modelValue.formula_expression"
           @update:model-value="updateField('formula_expression', $event)"
-          placeholder="مثلاً: (BASIC + HOUSING) * 0.08"
+          placeholder="مثلاً: IF(BASIC > 50000, (BASIC - 50000) * 0.15, 0)"
           rows="2"
           class="font-mono"
           dir="ltr"
         />
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="text-text-muted font-bold">إدراج سريع:</span>
+          <button
+            v-for="chip in formulaChips"
+            :key="chip.label"
+            type="button"
+            @click="appendFormulaToken(chip.snippet)"
+            class="px-2 py-0.5 rounded-md font-mono bg-surface-ground border border-surface-border text-text-secondary hover:text-primary hover:border-primary/50 transition-colors cursor-pointer"
+          >
+            {{ chip.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- محرر الشرائح المتدرجة (ضريبة الدخل وحد الإعفاء) مع حاسبة محاكاة فورية -->
+      <div
+        v-if="modelValue.type === 'bracket'"
+        class="md:col-span-2 space-y-3 p-4 rounded-xl bg-surface-ground/80 border border-surface-border"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-surface-border">
+          <div>
+            <h4 class="text-xs font-black text-text-primary">إعداد الشرائح المتدرجة وحد الإعفاء</h4>
+            <p class="text-[11px] text-text-muted mt-0.5">
+              اجعل الشريحة الأولى بنسبة 0% لتعريف حد الإعفاء الضريبي، واترك الحد الأقصى للشريحة الأخيرة فارغاً لتكون مفتوحة.
+            </p>
+          </div>
+          <button
+            type="button"
+            @click="addBracketRow"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors cursor-pointer"
+          >
+            + إضافة شريحة
+          </button>
+        </div>
+
+        <div>
+          <AppInput
+            id="rule-bracket-base"
+            label="وعاء الاحتساب (كود أو معادلة — الافتراضي BASIC)"
+            :model-value="modelValue.formula_expression"
+            @update:model-value="updateField('formula_expression', $event)"
+            placeholder="BASIC أو GROSS أو BASIC - GOSI_EMP"
+            class="font-mono text-left"
+            dir="ltr"
+          />
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-surface-border bg-surface-section">
+          <table class="w-full text-xs text-right">
+            <thead class="bg-surface-ground text-text-muted border-b border-surface-border">
+              <tr>
+                <th class="py-2 px-2.5 font-bold w-8">#</th>
+                <th class="py-2 px-2.5 font-bold">من (الحد الأدنى)</th>
+                <th class="py-2 px-2.5 font-bold">إلى (فارغ = مفتوح)</th>
+                <th class="py-2 px-2.5 font-bold">النسبة (%)</th>
+                <th class="py-2 px-2.5 font-bold">مبلغ ثابت</th>
+                <th class="py-2 px-2 text-center w-12">حذف</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-border/70">
+              <tr v-for="(bracket, idx) in bracketsList" :key="idx">
+                <td class="py-2 px-2.5 font-mono font-bold text-text-muted">{{ idx + 1 }}</td>
+                <td class="py-1.5 px-2">
+                  <AppCurrencyInput
+                    :id="`bracket-min-${idx}`"
+                    :model-value="bracket.min_amount"
+                    @update:model-value="updateBracketField(idx, 'min_amount', $event)"
+                    symbol=""
+                    placeholder="0"
+                    input-class="!h-[34px] !py-1 !px-2 !text-xs !text-left"
+                  />
+                </td>
+                <td class="py-1.5 px-2">
+                  <AppCurrencyInput
+                    :id="`bracket-max-${idx}`"
+                    :model-value="bracket.max_amount ?? ''"
+                    @update:model-value="updateBracketField(idx, 'max_amount', $event)"
+                    symbol=""
+                    placeholder="بلا سقف"
+                    input-class="!h-[34px] !py-1 !px-2 !text-xs !text-left"
+                  />
+                </td>
+                <td class="py-1.5 px-2">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    :value="bracket.rate"
+                    @input="updateBracketField(idx, 'rate', $event.target.value)"
+                    class="w-full h-[34px] px-2 py-1 rounded-lg bg-surface-ground border border-surface-border text-text-primary font-mono text-xs text-left focus:border-primary outline-none"
+                    dir="ltr"
+                  />
+                </td>
+                <td class="py-1.5 px-2">
+                  <AppCurrencyInput
+                    :id="`bracket-fixed-${idx}`"
+                    :model-value="bracket.fixed_amount ?? 0"
+                    @update:model-value="updateBracketField(idx, 'fixed_amount', $event)"
+                    symbol=""
+                    placeholder="0"
+                    input-class="!h-[34px] !py-1 !px-2 !text-xs !text-left"
+                  />
+                </td>
+                <td class="py-1.5 px-2 text-center">
+                  <button
+                    type="button"
+                    @click="removeBracketRow(idx)"
+                    :disabled="bracketsList.length <= 1"
+                    class="p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded disabled:opacity-30 cursor-pointer"
+                    title="حذف الشريحة"
+                  >
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- آلة محاكاة فورية لاختبار الشرائح قبل الحفظ -->
+        <div
+          class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-2.5 rounded-lg bg-surface-section border border-primary/25 text-xs"
+        >
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-text-secondary whitespace-nowrap">اختبار سريع بمبلغ:</span>
+            <div class="w-44">
+              <AppCurrencyInput
+                id="bracket-test-base"
+                v-model="testBaseAmount"
+                placeholder="مثال: 120,000"
+                input-class="!h-[34px] !py-1 !text-xs"
+              />
+            </div>
+          </div>
+          <div class="flex items-center gap-2 justify-end">
+            <span class="text-text-muted">الناتج المتوقع:</span>
+            <span class="font-mono font-black text-sm text-primary">
+              {{ simulatedBracketResult.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
+            </span>
+          </div>
+        </div>
       </div>
 
       <div :class="isCompanyContribution ? 'md:col-span-1' : 'md:col-span-2'">
-        <AppDropdown
-          id="rule-mapping"
+        <AccountCandidateSelect
+          id="rule-account-id"
           :label="
-            isCompanyContribution ? 'حساب المصروف (المدين) *' : 'الربط مع شجرة الحسابات (المقاصة)'
+            isCompanyContribution
+              ? 'حساب المصروف في شجرة الحسابات (المدين) *'
+              : 'الحساب المحاسبي المباشر (من شجرة الحسابات)'
           "
-          :model-value="modelValue.account_mapping_key"
-          @update:model-value="updateField('account_mapping_key', $event)"
-          :options="accountMappingOptions"
+          :model-value="modelValue.account_id"
+          @update:model-value="updateField('account_id', $event)"
+          :candidates="accountCandidates"
           :placeholder="
-            isCompanyContribution ? 'اختر حساب مصروف المساهمة' : 'اختر الحساب المحاسبي المرتبط'
+            isCompanyContribution ? '-- ابحث واختر حساب المصروف --' : '-- ابحث باسم الحساب أو الكود --'
           "
           :required="isCompanyContribution"
         />
       </div>
 
       <div v-if="isCompanyContribution" class="md:col-span-1">
-        <AppDropdown
-          id="rule-credit-mapping"
-          label="حساب الالتزام / الهيئة (الدائن) *"
-          :model-value="modelValue.credit_account_mapping_key"
-          @update:model-value="updateField('credit_account_mapping_key', $event)"
-          :options="creditAccountMappingOptions"
-          placeholder="اختر حساب الالتزام المستحق"
+        <AccountCandidateSelect
+          id="rule-credit-account-id"
+          label="حساب الالتزام / الهيئة في شجرة الحسابات (الدائن) *"
+          :model-value="modelValue.credit_account_id"
+          @update:model-value="updateField('credit_account_id', $event)"
+          :candidates="creditAccountCandidates"
+          placeholder="-- ابحث واختر حساب الالتزام --"
           required
         />
       </div>
@@ -141,10 +307,12 @@
 </template>
 
 <script setup>
-import { onMounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import AppCurrencyInput from '@/components/ui/AppCurrencyInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
+import AccountCandidateSelect from '@/modules/accounting/components/selects/AccountCandidateSelect.vue'
 import { useAccountMappingStore } from '@/modules/accounting/stores/accountMappingStore'
 
 const props = defineProps({
@@ -155,6 +323,36 @@ const emit = defineEmits(['update:modelValue'])
 
 const isCompanyContribution = computed(() => props.modelValue.category === 'company_contribution')
 
+const bracketsList = computed(() => {
+  return Array.isArray(props.modelValue.brackets) ? props.modelValue.brackets : []
+})
+
+const testBaseAmount = ref(120000)
+
+const simulatedBracketResult = computed(() => {
+  const base = Number(testBaseAmount.value || 0)
+  if (base <= 0 || bracketsList.value.length === 0) return 0
+
+  let total = 0
+  for (const b of bracketsList.value) {
+    const min = Number(b.min_amount || 0)
+    const max =
+      b.max_amount !== null && b.max_amount !== '' && b.max_amount !== undefined
+        ? Number(b.max_amount)
+        : null
+    const rate = Number(b.rate || 0)
+    const fixed = Number(b.fixed_amount || 0)
+
+    if (base <= min) continue
+    const upper = max !== null ? Math.min(base, max) : base
+    const slice = Math.max(0, upper - min)
+    if (slice > 0) {
+      total += slice * (rate / 100) + fixed
+    }
+  }
+  return Math.round((total + Number.EPSILON) * 100) / 100
+})
+
 const updateField = (field, value) => {
   const updated = {
     ...props.modelValue,
@@ -162,10 +360,86 @@ const updateField = (field, value) => {
   }
 
   if (field === 'category' && value !== 'company_contribution') {
+    updated.credit_account_id = null
     updated.credit_account_mapping_key = null
   }
 
+  if (field === 'account_id') {
+    updated.account_id = value ? Number(value) : null
+    updated.account_mapping_key = null
+  }
+
+  if (field === 'credit_account_id') {
+    updated.credit_account_id = value ? Number(value) : null
+    updated.credit_account_mapping_key = null
+  }
+
+  if (field === 'category' && value === 'deduction' && !updated.deduction_stage) {
+    updated.deduction_stage = 'pre_net'
+  }
+
+  // عند اختيار نوع الشرائح لأول مرة، نجهز شريحتين افتراضيتين (حد إعفاء 0% + شريحة ضريبية)
+  if (
+    field === 'type' &&
+    value === 'bracket' &&
+    (!Array.isArray(updated.brackets) || updated.brackets.length === 0)
+  ) {
+    updated.brackets = [
+      { min_amount: 0, max_amount: 50000, rate: 0, fixed_amount: 0, sequence: 1 },
+      { min_amount: 50000, max_amount: null, rate: 10, fixed_amount: 0, sequence: 2 },
+    ]
+    if (!updated.formula_expression) {
+      updated.formula_expression = 'BASIC'
+    }
+  }
+
   emit('update:modelValue', updated)
+}
+
+const addBracketRow = () => {
+  const current = [...bracketsList.value]
+  const last = current[current.length - 1]
+  const nextMin =
+    last && last.max_amount !== null && last.max_amount !== '' && last.max_amount !== undefined
+      ? Number(last.max_amount)
+      : last
+        ? Number(last.min_amount || 0) + 50000
+        : 0
+
+  current.push({
+    min_amount: nextMin,
+    max_amount: null,
+    rate: 0,
+    fixed_amount: 0,
+    sequence: current.length + 1,
+  })
+  updateField('brackets', current)
+}
+
+const updateBracketField = (index, field, rawValue) => {
+  const current = bracketsList.value.map((row, idx) => {
+    if (idx !== index) return { ...row }
+    const val =
+      field === 'max_amount' && (rawValue === '' || rawValue === null || rawValue === undefined)
+        ? null
+        : Number(rawValue || 0)
+    return { ...row, [field]: val }
+  })
+  updateField('brackets', current)
+}
+
+const removeBracketRow = (index) => {
+  if (bracketsList.value.length <= 1) return
+  const next = bracketsList.value
+    .filter((_, idx) => idx !== index)
+    .map((row, idx) => ({ ...row, sequence: idx + 1 }))
+  updateField('brackets', next)
+}
+
+const appendFormulaToken = (snippet) => {
+  const existing = props.modelValue.formula_expression || ''
+  const sep = existing && !existing.endsWith(' ') ? ' ' : ''
+  updateField('formula_expression', `${existing}${sep}${snippet}`)
 }
 
 // ==========================================
@@ -173,27 +447,15 @@ const updateField = (field, value) => {
 // ==========================================
 const accountMappingStore = useAccountMappingStore()
 
-const accountMappingOptions = computed(() => {
-  const mappings = [
-    ...(accountMappingStore.groupedMappings?.hr || []),
-    ...(accountMappingStore.groupedMappings?.tax || []),
-  ]
+const accountCandidates = computed(() => accountMappingStore.candidates || [])
 
-  return mappings.map((mapping) => ({
-    id: mapping.key,
-    name: mapping.account_code ? `${mapping.name} (${mapping.account_code})` : mapping.name,
-  }))
-})
-
-const creditAccountMappingOptions = computed(() => {
-  return accountMappingOptions.value.filter(
-    (option) => option.id !== props.modelValue.account_mapping_key,
-  )
-})
+const creditAccountCandidates = computed(() =>
+  accountCandidates.value.filter((acc) => acc.id !== props.modelValue.account_id),
+)
 
 onMounted(async () => {
-  if (accountMappingStore.mappings.length === 0) {
-    await accountMappingStore.fetchMappings()
+  if (accountMappingStore.candidates.length === 0) {
+    await accountMappingStore.fetchCandidates()
   }
 })
 
@@ -206,10 +468,26 @@ const categoryOptions = [
   { id: 'company_contribution', name: 'مساهمة شركة (تكلفة إضافية)' },
 ]
 
+const deductionStageOptions = [
+  { id: 'pre_net', name: 'قبل الصافي (استقطاع قانوني/أساسي: ضريبة الدخل، التأمينات)' },
+  { id: 'post_net', name: 'بعد الصافي (استقطاع شخصي: السلف، الاشتراكات، الجهات الخارجية)' },
+]
+
 const typeOptions = [
   { id: 'fixed', name: 'مبلغ ثابت' },
   { id: 'percentage', name: 'نسبة مئوية' },
-  { id: 'formula', name: 'معادلة حسابية' },
-  { id: 'input', name: 'مدخل يدوي (عند التحضير)' },
+  { id: 'formula', name: 'معادلة حسابية / شرطية' },
+  { id: 'bracket', name: 'شرائح متدرجة (ضريبة الدخل وحد الإعفاء)' },
+  { id: 'input', name: 'مدخل يدوي / متغير' },
+]
+
+const formulaChips = [
+  { label: 'BASIC', snippet: 'BASIC' },
+  { label: 'GROSS', snippet: 'GROSS' },
+  { label: 'NET_BEFORE_POST_DEDUCTIONS', snippet: 'NET_BEFORE_POST_DEDUCTIONS' },
+  { label: 'IF(...)', snippet: 'IF(BASIC > 50000, (BASIC - 50000) * 0.10, 0)' },
+  { label: 'MAX(...)', snippet: 'MAX(0, BASIC - 50000)' },
+  { label: 'MIN(...)', snippet: 'MIN(BASIC * 0.10, 5000)' },
+  { label: 'ROUND(...)', snippet: 'ROUND(BASIC * 0.08, 2)' },
 ]
 </script>

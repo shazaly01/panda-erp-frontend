@@ -47,6 +47,7 @@
       @page-change="handlePageChange"
       @edit="openEditModal"
       @delete="openDeleteDialog"
+      @manage-tables="openTablesModal"
     />
 
     <!-- نافذة الإضافة والتعديل -->
@@ -55,6 +56,13 @@
       v-model="isModalOpen"
       :terminal-to-edit="terminalToEdit"
       @saved="onTerminalSaved"
+    />
+
+    <!-- نافذة إدارة طاولات نقطة البيع -->
+    <PosTerminalTablesModal
+      v-model="isTablesModalOpen"
+      :terminal="terminalForTables"
+      @updated="onTerminalSaved"
     />
 
     <!-- نافذة تأكيد الحذف -->
@@ -81,6 +89,7 @@ import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import PosTerminalsFilter from './components/PosTerminalsFilter.vue'
 import PosTerminalsTable from './components/PosTerminalsTable.vue'
 import PosTerminalModal from './components/PosTerminalModal.vue'
+import PosTerminalTablesModal from './components/PosTerminalTablesModal.vue'
 
 // -- تهيئة المخازن والتنبيهات --
 const authStore = useAuthStore()
@@ -143,6 +152,13 @@ onBeforeUnmount(() => {
 // -- حالة النافذة المنبثقة --
 const isModalOpen = ref(false)
 const terminalToEdit = ref(null)
+const isTablesModalOpen = ref(false)
+const terminalForTables = ref(null)
+
+const openTablesModal = (terminal) => {
+  terminalForTables.value = terminal
+  isTablesModalOpen.value = true
+}
 
 const openCreateModal = () => {
   terminalToEdit.value = null

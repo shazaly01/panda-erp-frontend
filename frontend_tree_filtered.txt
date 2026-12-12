@@ -245,6 +245,14 @@
 │   │   │   │   │   ├── MedicalCentersFilter.vue
 │   │   │   │   │   ├── MedicalCentersTable.vue
 │   │   │   │   ├── MedicalCentersList.vue
+│   │   │   ├── [DIR] consultation
+│   │   │   │   ├── [DIR] components
+│   │   │   │   │   ├── ConsultationTopBar.vue
+│   │   │   │   │   ├── ConsultationWorkspace.vue
+│   │   │   │   │   ├── DoctorMiniQueue.vue
+│   │   │   │   │   ├── PatientHistoryDrawer.vue
+│   │   │   │   │   ├── SendToLabModal.vue
+│   │   │   │   ├── DoctorConsultationView.vue
 │   │   │   ├── [DIR] dashboard
 │   │   │   │   ├── ClinicDashboardView.vue
 │   │   │   ├── [DIR] doctors
@@ -270,6 +278,14 @@
 │   │   │   │   │   ├── PatientsFilter.vue
 │   │   │   │   │   ├── PatientsTable.vue
 │   │   │   │   ├── PatientsList.vue
+│   │   │   ├── [DIR] reception
+│   │   │   │   ├── [DIR] components
+│   │   │   │   │   ├── LiveQueueBoard.vue
+│   │   │   │   │   ├── QueueVisitCard.vue
+│   │   │   │   │   ├── QuickBookingPanel.vue
+│   │   │   │   │   ├── ReceptionShiftBar.vue
+│   │   │   │   │   ├── VisitCancelModal.vue
+│   │   │   │   ├── ReceptionQueueView.vue
 │   │   │   ├── [DIR] schedules
 │   │   │   │   ├── [DIR] components
 │   │   │   │   │   ├── DoctorSchedulesFilter.vue
@@ -465,7 +481,9 @@
 │   │   │   │   ├── LeavesList.vue
 │   │   │   ├── [DIR] loans
 │   │   │   │   ├── [DIR] components
+│   │   │   │   │   ├── LoanDisburseModal.vue
 │   │   │   │   │   ├── LoanForm.vue
+│   │   │   │   │   ├── LoanInstallmentsModal.vue
 │   │   │   │   │   ├── LoanModal.vue
 │   │   │   │   │   ├── LoansFilter.vue
 │   │   │   │   │   ├── LoansTable.vue
@@ -496,6 +514,8 @@
 │   │   │   ├── [DIR] payroll
 │   │   │   │   ├── [DIR] batches
 │   │   │   │   │   ├── PayrollBatchesList.vue
+│   │   │   │   │   ├── PayrollDetailedSheet.vue
+│   │   │   │   │   ├── PayrollDisburseModal.vue
 │   │   │   │   │   ├── PayrollHistoryTable.vue
 │   │   │   │   │   ├── PayrollPostingModal.vue
 │   │   │   │   │   ├── PayrollSummaryCards.vue

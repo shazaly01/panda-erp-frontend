@@ -45,6 +45,18 @@
             :loading-catalog="loadingCatalog"
             :order-type="orderType"
             :table-label="tableLabel"
+            :active-table-id="activeTableId"
+            :active-draft-id="activeDraftId"
+            :pos-tables="posTables"
+            :occupied-tables-count="occupiedTablesCount"
+            :loading-tables="loadingTables"
+            :is-assigning-table="isAssigningTable"
+            :busy-table-id="busyTableId"
+            :is-tables-view-open="isTablesViewOpen"
+            :is-transfer-mode="isTransferMode"
+            :can-manage-tables="authStore.can('sales.terminals.update')"
+            :generating-quick-tables="generatingQuickTables"
+            :auto-print-kitchen-ticket="autoPrintKitchenTicket"
             :discount-type="discountType"
             :discount-value="discountValue"
             :service-charge="serviceCharge"
@@ -54,10 +66,19 @@
             :is-suspending="isSuspending"
             :is-checking-out="isCheckingOut"
             :get-product-qty-in-cart="getProductQtyInCart"
+            @select-category="selectCategory"
+            @open-tables-view="openTablesView"
+            @close-tables-view="closeTablesView"
+            @select-table="handleTableTap"
+            @quick-checkout-table="quickCheckoutTable"
+            @refresh-tables="fetchTables"
+            @quick-generate-tables="quickGenerateDefaultTables"
+            @print-pre-check="printActiveTablePreCheck"
             @update:selected-category-id="selectedCategoryId = $event"
             @update:catalog-search-query="catalogSearchQuery = $event"
             @update:order-type="orderType = $event"
             @update:table-label="tableLabel = $event"
+            @update:auto-print-kitchen-ticket="autoPrintKitchenTicket = $event"
             @update:discount-type="discountType = $event"
             @update:discount-value="discountValue = $event"
             @update:service-charge="serviceCharge = $event"
@@ -150,15 +171,26 @@
           <!-- 7. تأكيد تفريغ السلة الحالية -->
           <AppConfirmDialog
             v-model="isResetConfirmOpen"
-            title="تأكيد تفريغ السلة"
+            :title="activeDraftId ? 'البدء بطلب جديد' : 'تأكيد تفريغ السلة'"
             :message="
               activeDraftId
-                ? 'سيتم إلغاء تعديل الطلب المعلّق والبدء بسلة جديدة فارغة (دون حذف المسودة المحفوظة). هل تريد المتابعة؟'
+                ? 'سيتم إغلاق معاينة الطلب المعلّق والبدء بسلة جديدة فارغة (دون حذف طلب الطاولة المحفوظ). هل تريد المتابعة؟'
                 : 'سيتم حذف جميع الأصناف الموجودة في السلة الحالية. هل تريد المتابعة؟'
             "
-            confirm-text="نعم، تفريغ السلة"
+            :confirm-text="activeDraftId ? 'نعم، طلب جديد' : 'نعم، تفريغ السلة'"
             confirm-variant="danger"
             @confirmed="confirmResetCart"
+          />
+
+          <!-- 7.5 تأكيد نقل طلب الطاولة إلى طاولة أخرى -->
+          <AppConfirmDialog
+            :model-value="Boolean(pendingTransferTarget)"
+            title="تأكيد نقل الطاولة"
+            :message="`هل تريد نقل طلب (${tableLabel || 'الطاولة الحالية'}) إلى (${pendingTransferTarget?.name || ''})؟`"
+            confirm-text="نعم، نقل الطلب"
+            confirm-variant="primary"
+            @update:model-value="onTransferDialogToggle"
+            @confirmed="confirmTableTransfer"
           />
 
           <!-- 8. نافذة خيارات الخروج الذكي من شاشة البيع -->
@@ -301,6 +333,7 @@ const {
   cartItems,
   activeDraftId,
   activeDraftNumber,
+  activeTableId,
   orderType,
   tableLabel,
   discountType,
@@ -310,6 +343,27 @@ const {
   partnerId,
   customerNameText,
   selectedPartner,
+
+  // شبكة الطاولات التفاعلية وبون المطبخ
+  posTables,
+  occupiedTablesCount,
+  loadingTables,
+  isAssigningTable,
+  busyTableId,
+  isTablesViewOpen,
+  isTransferMode,
+  pendingTransferTarget,
+  generatingQuickTables,
+  autoPrintKitchenTicket,
+  fetchTables,
+  openTablesView,
+  closeTablesView,
+  selectCategory,
+  quickGenerateDefaultTables,
+  handleTableTap,
+  quickCheckoutTable,
+  confirmTableTransfer,
+  printActiveTablePreCheck,
 
   // الحسابات المالية
   headerDiscountAmount,
@@ -380,7 +434,11 @@ const openSuspendedDrawer = () => {
 }
 
 const askResetCart = () => {
-  if (totalItemsCount.value === 0 && !activeDraftId.value) return
+  if (totalItemsCount.value === 0 && !activeDraftId.value && !activeTableId.value) return
+  if (totalItemsCount.value === 0 && !activeDraftId.value && activeTableId.value) {
+    resetCart(true)
+    return
+  }
   isResetConfirmOpen.value = true
 }
 
@@ -388,6 +446,12 @@ const confirmResetCart = () => {
   resetCart(true)
   isResetConfirmOpen.value = false
   refocusBarcodeIfRetail()
+}
+
+const onTransferDialogToggle = (isOpen) => {
+  if (!isOpen) {
+    pendingTransferTarget.value = null
+  }
 }
 
 const handleOpenCloseShift = (exitAfter = false) => {

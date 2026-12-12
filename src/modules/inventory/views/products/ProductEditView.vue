@@ -137,7 +137,7 @@ const mapProductToForm = (p) => {
     type: p.type || 'storable',
     valuation_method: p.valuation_method || 'avco',
     tracking_type: p.tracking_type || 'none',
-    inventory_policy: p.inventory_policy || 'direct_deduction',
+    inventory_policy: p.effective_inventory_policy || p.inventory_policy || 'direct_deduction',
     cost_price: p.cost_price || 0,
     description: p.description || '',
     image: p.image_url || p.image?.url || null,
@@ -268,7 +268,7 @@ const submit = async () => {
   }
 
   let cleanedBomItems = []
-  if (form.value.type === 'composite') {
+  if (form.value.type === 'composite' && form.value.inventory_policy !== 'no_stock_deduction') {
     const rawBomItems = Array.isArray(form.value.bom_items) ? form.value.bom_items : []
 
     const hasUnselectedTypedRow = rawBomItems.some(
@@ -281,9 +281,11 @@ const submit = async () => {
     }
 
     const validBomItems = rawBomItems.filter((item) => Boolean(item.raw_material_id))
-    if (validBomItems.length === 0) {
+    if (form.value.inventory_policy === 'auto_deduct_bom_on_sale' && validBomItems.length === 0) {
       productFormRef.value?.switchToTab('bom')
-      return toast.error('يجب إضافة مادة خام واحدة على الأقل للصنف التجميعي (BOM).')
+      return toast.error(
+        'يجب إضافة مادة خام واحدة على الأقل عند اختيار سياسة خصم مكونات الوصفة (BOM).',
+      )
     }
 
     const hasInvalidBomItem = validBomItems.some(

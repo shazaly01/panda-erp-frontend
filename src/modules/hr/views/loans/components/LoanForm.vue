@@ -23,17 +23,12 @@
 
       <!-- 2. مبلغ السلفة الإجمالي -->
       <div>
-        <AppInput
+        <AppCurrencyInput
           id="loan-amount"
-          type="number"
           label="مبلغ السلفة الإجمالي *"
           :model-value="modelValue.amount"
           @update:model-value="updateField('amount', $event)"
-          min="1"
-          step="0.01"
           placeholder="0.00"
-          class="font-mono text-left"
-          dir="ltr"
           required
         />
       </div>
@@ -105,6 +100,7 @@
 import { computed, onMounted } from 'vue'
 import { useEmployeeStore } from '@/modules/hr/stores/employeeStore'
 import AppInput from '@/components/ui/AppInput.vue'
+import AppCurrencyInput from '@/components/ui/AppCurrencyInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
 

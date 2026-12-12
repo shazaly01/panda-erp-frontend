@@ -29,7 +29,7 @@
         </div>
       </template>
 
-      <!-- 3. خطة السداد -->
+      <!-- 3. خطة السداد وتقدم الأقساط -->
       <template #cell-installments="{ item }">
         <div class="flex flex-col items-start gap-1 py-1 text-right" dir="rtl">
           <span class="text-xs font-medium text-text-primary">
@@ -40,33 +40,68 @@
             </strong>
             شهرياً)
           </span>
-          <span class="text-[11px] text-text-muted">
-            يبدأ الخصم:
-            <span class="font-mono font-semibold text-text-secondary">
-              {{ item.deduction_start_date || '---' }}
+          <div class="flex flex-wrap items-center gap-2 text-[11px] text-text-muted">
+            <span>
+              يبدأ الخصم:
+              <span class="font-mono font-semibold text-text-secondary">
+                {{ item.deduction_start_date || '---' }}
+              </span>
             </span>
-          </span>
+            <span
+              v-if="['paid_to_employee', 'completed'].includes(item.status) && item.deducted_installments_count !== null"
+              class="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono font-bold text-[10px]"
+            >
+              مخصوم {{ item.deducted_installments_count }} / {{ item.installments_count }}
+            </span>
+          </div>
         </div>
       </template>
 
-      <!-- 4. الحالة والمعتمد -->
+      <!-- 4. الحالة والمعتمد وسند الصرف -->
       <template #cell-status="{ item }">
         <div class="flex flex-col items-center justify-center gap-1" dir="rtl">
           <AppBadge :variant="getStatusVariant(item.status)" size="xs" pill>
             {{ getStatusLabel(item.status) }}
           </AppBadge>
+          <span
+            v-if="item.voucher_number"
+            class="text-[10px] font-mono font-bold text-sky-600 dark:text-sky-400"
+          >
+            سند #{{ item.voucher_number }}
+          </span>
           <span v-if="item.approved_by_name" class="text-[10px] text-text-muted text-center">
             بواسطة: {{ item.approved_by_name }}
           </span>
         </div>
       </template>
 
-      <!-- 5. الإجراءات -->
+      <!-- 5. الإجراءات الكاملة لدورة السلفة -->
       <template #cell-actions="{ item }">
-        <div class="flex items-center justify-end space-x-1 space-x-reverse" @click.stop>
+        <div class="flex flex-wrap items-center justify-end gap-1.5" @click.stop>
+          <!-- حالة قيد الانتظار: اعتماد + رفض + تعديل + إلغاء -->
           <template v-if="item.status === 'pending'">
             <button
-              v-if="authStore.can('loan.update')"
+              v-if="canApproveLoans"
+              type="button"
+              @click="$emit('approve', item)"
+              class="px-2 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer"
+              title="اعتماد السلفة وتوليد جدول الأقساط"
+            >
+              اعتماد
+            </button>
+
+            <button
+              v-if="canApproveLoans"
+              type="button"
+              @click="$emit('reject', item)"
+              class="px-2 py-1 text-[11px] font-bold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20 transition-colors cursor-pointer"
+              title="رفض طلب السلفة"
+            >
+              رفض
+            </button>
+
+            <button
+              v-if="canManageLoans"
               type="button"
               @click="$emit('edit', item)"
               class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
@@ -83,7 +118,7 @@
             </button>
 
             <button
-              v-if="authStore.can('loan.delete')"
+              v-if="canManageLoans"
               type="button"
               @click="$emit('delete', item)"
               class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
@@ -100,7 +135,41 @@
             </button>
           </template>
 
-          <span v-else class="text-[11px] text-text-muted italic px-2">تمت المعالجة</span>
+          <!-- حالة معتمدة: صرف للموظف + عرض الأقساط -->
+          <template v-else-if="item.status === 'approved'">
+            <button
+              v-if="canApproveLoans"
+              type="button"
+              @click="$emit('disburse', item)"
+              class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-sky-600 text-white hover:bg-sky-700 transition-colors cursor-pointer"
+              title="صرف مبلغ السلفة من الخزينة أو البنك وترحيل سند الصرف"
+            >
+              صرف للموظف
+            </button>
+
+            <button
+              type="button"
+              @click="$emit('view-installments', item)"
+              class="px-2 py-1 text-[11px] font-bold rounded-lg bg-surface-ground text-text-secondary border border-surface-border hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
+              title="عرض جدول الأقساط"
+            >
+              الأقساط
+            </button>
+          </template>
+
+          <!-- حالة مصروفة أو مسددة بالكامل: عرض جدول الأقساط -->
+          <template v-else-if="['paid_to_employee', 'completed'].includes(item.status)">
+            <button
+              type="button"
+              @click="$emit('view-installments', item)"
+              class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-surface-ground text-text-primary border border-surface-border hover:text-primary hover:border-primary/40 transition-colors cursor-pointer"
+              title="عرض جدول الأقساط وحالة الخصم"
+            >
+              جدول الأقساط
+            </button>
+          </template>
+
+          <span v-else class="text-[11px] text-text-muted italic px-2">مرفوضة</span>
         </div>
       </template>
     </AppTable>
@@ -124,24 +193,36 @@ defineProps({
   loading: { type: Boolean, default: false },
 })
 
-defineEmits(['page-change', 'edit', 'delete'])
+defineEmits(['page-change', 'edit', 'delete', 'approve', 'reject', 'disburse', 'view-installments'])
 
 const authStore = useAuthStore()
 
+const canApproveLoans = computed(
+  () => authStore.can('hr.loans.approve') || authStore.can('hr.loans.manage'),
+)
+
+const canManageLoans = computed(
+  () =>
+    authStore.can('hr.loans.manage') ||
+    authStore.can('hr.loans.request') ||
+    authStore.can('loan.update'),
+)
+
 const tableHeaders = computed(() => [
-  { key: 'employee', label: 'الموظف والتاريخ', class: 'min-w-[190px]' },
-  { key: 'loan_info', label: 'المبلغ والمبرر', class: 'min-w-[180px]' },
-  { key: 'installments', label: 'خطة السداد', class: 'min-w-[220px]' },
-  { key: 'status', label: 'الحالة', class: 'min-w-[130px] text-center' },
-  { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[110px]' },
+  { key: 'employee', label: 'الموظف والتاريخ', class: 'min-w-[180px]' },
+  { key: 'loan_info', label: 'المبلغ والمبرر', class: 'min-w-[160px]' },
+  { key: 'installments', label: 'خطة السداد', class: 'min-w-[230px]' },
+  { key: 'status', label: 'الحالة والسند', class: 'min-w-[160px] text-center' },
+  { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[170px]' },
 ])
 
 const getStatusLabel = (status) => {
   const labels = {
     pending: 'قيد الانتظار',
-    approved: 'معتمدة / نشطة',
+    approved: 'معتمدة — بانتظار الصرف',
+    paid_to_employee: 'تم الصرف — جاري الخصم',
+    completed: 'مسددة بالكامل',
     rejected: 'مرفوضة',
-    paid: 'مسددة بالكامل',
   }
   return labels[status] || status
 }
@@ -149,9 +230,10 @@ const getStatusLabel = (status) => {
 const getStatusVariant = (status) => {
   const map = {
     pending: 'warning',
-    approved: 'success',
+    approved: 'info',
+    paid_to_employee: 'primary',
+    completed: 'success',
     rejected: 'danger',
-    paid: 'info',
   }
   return map[status] || 'secondary'
 }

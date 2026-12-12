@@ -19,6 +19,15 @@
               {{ getTypeLabel(item.type) }}
             </AppBadge>
 
+            <!-- شارة قاعدة الراتب المرتبطة مباشرة -->
+            <span
+              v-if="item.salary_rule"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20"
+            >
+              <span>{{ item.salary_rule.name }}</span>
+              <span class="font-mono opacity-75">({{ item.salary_rule.code }})</span>
+            </span>
+
             <!-- شارة الربط بالجزاء اللائحي (قابلة للنقر لعرض تفاصيل الجزاء والتدقيق) -->
             <button
               v-if="item.disciplinary_action_id"

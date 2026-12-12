@@ -147,15 +147,10 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <!-- الراتب الأساسي -->
           <div>
-            <AppInput
+            <AppCurrencyInput
               id="basic_salary"
-              type="number"
               label="الراتب الأساسي *"
               v-model="form.basic_salary"
-              min="0"
-              step="0.01"
-              class="font-mono text-left"
-              dir="ltr"
               placeholder="0.00"
               required
             />
@@ -198,7 +193,114 @@
         </div>
       </div>
 
-      <!-- 3. بطاقة المرفقات والمستندات -->
+      <!-- 3. بطاقة البنود المتكررة المخصصة للعقد (بدلات/استقطاعات شهرية خاصة) -->
+      <div
+        class="p-4 bg-surface-section rounded-xl border border-surface-border shadow-xs space-y-3 transition-colors duration-200"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-surface-border/80">
+          <div>
+            <span class="text-xs font-black text-text-primary flex items-center gap-1.5">
+              <span class="w-1.5 h-3.5 rounded-full bg-emerald-500 inline-block"></span>
+              <span>بنود راتب متكررة خاصة بهذا العقد (اختياري)</span>
+            </span>
+            <p class="text-[11px] text-text-muted mt-0.5">
+              لتثبيت استقطاعات أو بدلات شهرية خاصة بهذا الموظف (كالاشتراكات أو الأقساط الدورية) تُحتسب تلقائياً كل شهر.
+            </p>
+          </div>
+          <AppButton type="button" size="sm" variant="secondary" @click="addCustomSalaryRule">
+            + إضافة بند متكرر
+          </AppButton>
+        </div>
+
+        <div
+          v-if="customSalaryRules.length === 0"
+          class="text-center py-4 text-xs text-text-muted bg-surface-ground/50 rounded-lg border border-dashed border-surface-border"
+        >
+          لا توجد بنود مخصصة لهذا العقد (سيتم تطبيق قواعد هيكل الراتب القياسية فقط).
+        </div>
+
+        <div v-else class="space-y-2.5">
+          <div
+            v-for="(row, idx) in customSalaryRules"
+            :key="idx"
+            class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end p-3 rounded-xl bg-surface-card border border-surface-border"
+          >
+            <div class="md:col-span-4">
+              <AppDropdown
+                :id="`custom-rule-${idx}`"
+                label="بند / قاعدة الراتب *"
+                v-model="row.salary_rule_id"
+                :options="assignableSalaryRules"
+                option-label="displayLabel"
+                option-value="id"
+                placeholder="-- اختر القاعدة --"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <AppInput
+                v-if="isPercentageRule(row.salary_rule_id)"
+                :id="`custom-rule-val-${idx}`"
+                type="number"
+                label="النسبة (%)"
+                v-model="row.value"
+                min="0"
+                step="0.01"
+                class="font-mono text-left"
+                dir="ltr"
+                placeholder="0.00"
+              />
+              <AppCurrencyInput
+                v-else
+                :id="`custom-rule-val-${idx}`"
+                label="المبلغ الشهري *"
+                v-model="row.value"
+                placeholder="0.00"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <AppInput
+                :id="`custom-rule-start-${idx}`"
+                type="date"
+                label="من تاريخ (اختياري)"
+                v-model="row.start_date"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <AppInput
+                :id="`custom-rule-end-${idx}`"
+                type="date"
+                label="إلى تاريخ (اختياري)"
+                v-model="row.end_date"
+              />
+            </div>
+
+            <div class="md:col-span-2 flex items-center justify-between gap-2 pb-1">
+              <label class="inline-flex items-center gap-1.5 text-xs text-text-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  v-model="row.is_active"
+                  class="w-4 h-4 text-primary bg-surface-ground border-surface-border rounded cursor-pointer"
+                />
+                <span>نشط</span>
+              </label>
+
+              <button
+                type="button"
+                @click="removeCustomSalaryRule(idx)"
+                class="px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg border border-rose-200 dark:border-rose-500/20 cursor-pointer"
+                title="حذف البند"
+              >
+                حذف
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. بطاقة المرفقات والمستندات -->
       <div
         class="p-4 bg-surface-section rounded-xl border border-surface-border shadow-xs space-y-2.5 transition-colors duration-200"
       >
@@ -268,6 +370,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useToast } from 'vue-toastification'
 
 import AppInput from '@/components/ui/AppInput.vue'
+import AppCurrencyInput from '@/components/ui/AppCurrencyInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import FullScreenLoader from '@/components/ui/FullScreenLoader.vue'
@@ -278,6 +381,7 @@ import { useSalaryStructureStore } from '@/modules/hr/stores/salaryStructureStor
 import { useOvertimePolicyStore } from '@/modules/hr/stores/overtimePolicyStore'
 import { usePayGroupStore } from '@/modules/hr/stores/payGroupStore'
 import { useWorkingScheduleStore } from '@/modules/hr/stores/workingScheduleStore'
+import { useSalaryRuleStore } from '@/modules/hr/stores/salaryRuleStore'
 
 const router = useRouter()
 const route = useRoute()
@@ -289,6 +393,7 @@ const salaryStructureStore = useSalaryStructureStore()
 const policyStore = useOvertimePolicyStore()
 const payGroupStore = usePayGroupStore()
 const scheduleStore = useWorkingScheduleStore()
+const salaryRuleStore = useSalaryRuleStore()
 
 const isEditMode = computed(() => route.name === 'contracts.edit')
 const contractId = computed(() => route.params.id)
@@ -322,6 +427,43 @@ const defaultForm = () => ({
 
 const form = ref(defaultForm())
 const attachmentFile = ref(null)
+const customSalaryRules = ref([])
+
+const assignableSalaryRules = computed(() => {
+  return (salaryRuleStore.rules || [])
+    .filter(
+      (r) =>
+        r.is_active &&
+        r.code !== 'BASIC' &&
+        r.category !== 'company_contribution' &&
+        ['fixed', 'percentage', 'input'].includes(r.type),
+    )
+    .map((r) => ({
+      id: r.id,
+      type: r.type,
+      displayLabel: `${r.name} (${r.code}) — ${r.category === 'allowance' ? 'استحقاق' : 'استقطاع'}`,
+    }))
+})
+
+const isPercentageRule = (ruleId) => {
+  const found = assignableSalaryRules.value.find((r) => Number(r.id) === Number(ruleId))
+  return found?.type === 'percentage'
+}
+
+const addCustomSalaryRule = () => {
+  customSalaryRules.value.push({
+    salary_rule_id: null,
+    value: '',
+    start_date: '',
+    end_date: '',
+    is_active: true,
+    notes: '',
+  })
+}
+
+const removeCustomSalaryRule = (index) => {
+  customSalaryRules.value.splice(index, 1)
+}
 
 onMounted(async () => {
   isLoadingData.value = true
@@ -346,6 +488,10 @@ onMounted(async () => {
     await scheduleStore.fetchSchedules({ per_page: 100 })
     workingSchedules.value = scheduleStore.schedules
 
+    if (salaryRuleStore.rules.length === 0) {
+      await salaryRuleStore.fetchRules()
+    }
+
     if (isEditMode.value) {
       const contractData = await contractStore.fetchContractById(contractId.value)
 
@@ -363,6 +509,16 @@ onMounted(async () => {
         end_date: contractData.end_date || '',
       }
       currentAttachmentUrl.value = contractData.attachment_url
+      customSalaryRules.value = Array.isArray(contractData.custom_salary_rules)
+        ? contractData.custom_salary_rules.map((item) => ({
+            salary_rule_id: item.salary_rule_id,
+            value: Number(item.value ?? 0),
+            start_date: item.start_date || '',
+            end_date: item.end_date || '',
+            is_active: item.is_active !== false,
+            notes: item.notes || '',
+          }))
+        : []
     }
   } catch (error) {
     toast.error('حدث خطأ أثناء تحميل البيانات.')
@@ -412,6 +568,24 @@ const submit = async () => {
   if (attachmentFile.value) {
     formData.append('attachment', attachmentFile.value)
   }
+
+  const validCustomRules = customSalaryRules.value.filter(
+    (row) => row.salary_rule_id && Number(row.value) >= 0 && row.value !== '',
+  )
+  validCustomRules.forEach((row, idx) => {
+    formData.append(`custom_salary_rules[${idx}][salary_rule_id]`, String(row.salary_rule_id))
+    formData.append(`custom_salary_rules[${idx}][value]`, String(Number(row.value)))
+    if (row.start_date) {
+      formData.append(`custom_salary_rules[${idx}][start_date]`, row.start_date)
+    }
+    if (row.end_date) {
+      formData.append(`custom_salary_rules[${idx}][end_date]`, row.end_date)
+    }
+    formData.append(`custom_salary_rules[${idx}][is_active]`, row.is_active ? '1' : '0')
+    if (row.notes) {
+      formData.append(`custom_salary_rules[${idx}][notes]`, row.notes)
+    }
+  })
 
   try {
     if (isEditMode.value) {

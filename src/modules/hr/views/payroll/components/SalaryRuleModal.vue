@@ -96,10 +96,14 @@ const defaultForm = () => ({
   name: '',
   code: '',
   category: 'allowance',
+  deduction_stage: 'pre_net',
   type: 'fixed',
   value: 0,
   percentage_of_code: '',
   formula_expression: '',
+  brackets: [],
+  account_id: null,
+  credit_account_id: null,
   account_mapping_key: null,
   credit_account_mapping_key: null,
   is_active: true,
@@ -117,10 +121,32 @@ watch(
           name: props.ruleToEdit.name,
           code: props.ruleToEdit.code,
           category: props.ruleToEdit.category,
+          deduction_stage: props.ruleToEdit.deduction_stage || 'pre_net',
           type: props.ruleToEdit.type,
           value: props.ruleToEdit.value || 0,
           percentage_of_code: props.ruleToEdit.percentage_of_code || '',
           formula_expression: props.ruleToEdit.formula_expression || '',
+          brackets: Array.isArray(props.ruleToEdit.brackets)
+            ? props.ruleToEdit.brackets.map((b, idx) => ({
+                min_amount: Number(b.min_amount ?? 0),
+                max_amount: b.max_amount !== null && b.max_amount !== undefined ? Number(b.max_amount) : null,
+                rate: Number(b.rate ?? 0),
+                fixed_amount: Number(b.fixed_amount ?? 0),
+                sequence: Number(b.sequence ?? idx + 1),
+              }))
+            : [],
+          account_id:
+            props.ruleToEdit.account_id
+              ? Number(props.ruleToEdit.account_id)
+              : props.ruleToEdit.account_details?.account_id
+                ? Number(props.ruleToEdit.account_details.account_id)
+                : null,
+          credit_account_id:
+            props.ruleToEdit.credit_account_id
+              ? Number(props.ruleToEdit.credit_account_id)
+              : props.ruleToEdit.credit_account_details?.account_id
+                ? Number(props.ruleToEdit.credit_account_details.account_id)
+                : null,
           account_mapping_key: props.ruleToEdit.account_mapping_key || null,
           credit_account_mapping_key: props.ruleToEdit.credit_account_mapping_key || null,
           is_active: props.ruleToEdit.is_active,
@@ -143,25 +169,61 @@ const submit = async () => {
   if (!form.value.name.trim()) return toast.error('حقل اسم القاعدة مطلوب.')
   if (!form.value.code.trim()) return toast.error('حقل كود القاعدة مطلوب.')
 
+  if (form.value.type === 'bracket') {
+    const brackets = form.value.brackets || []
+    if (brackets.length === 0) {
+      return toast.error('يجب إضافة شريحة واحدة على الأقل عند اختيار نوع الشرائح المتدرجة.')
+    }
+    for (let i = 0; i < brackets.length; i++) {
+      const b = brackets[i]
+      if (b.max_amount !== null && b.max_amount !== '' && Number(b.max_amount) <= Number(b.min_amount)) {
+        return toast.error(`في الشريحة رقم ${i + 1}: يجب أن يكون الحد الأقصى أكبر من الحد الأدنى.`)
+      }
+    }
+  }
+
   if (form.value.category === 'company_contribution') {
-    if (!form.value.account_mapping_key) {
+    const hasDebit = Boolean(form.value.account_id || form.value.account_mapping_key)
+    const hasCredit = Boolean(form.value.credit_account_id || form.value.credit_account_mapping_key)
+
+    if (!hasDebit) {
       return toast.error('يجب تحديد حساب المصروف (المدين) عند اختيار فئة مساهمة شركة.')
     }
-    if (!form.value.credit_account_mapping_key) {
+    if (!hasCredit) {
       return toast.error('يجب تحديد حساب الالتزام / الهيئة (الدائن) عند اختيار فئة مساهمة شركة.')
     }
-    if (form.value.account_mapping_key === form.value.credit_account_mapping_key) {
+    if (
+      form.value.account_id &&
+      form.value.credit_account_id &&
+      Number(form.value.account_id) === Number(form.value.credit_account_id)
+    ) {
       return toast.error('لا يمكن أن يكون حساب المصروف وحساب الالتزام متطابقين.')
     }
+  }
+
+  const { brackets: _rawBrackets, ...basePayload } = form.value
+  const payload = { ...basePayload }
+
+  if (form.value.type === 'bracket') {
+    payload.brackets = (form.value.brackets || []).map((b, idx) => ({
+      min_amount: Number(b.min_amount ?? 0),
+      max_amount:
+        b.max_amount === '' || b.max_amount === null || b.max_amount === undefined
+          ? null
+          : Number(b.max_amount),
+      rate: Number(b.rate ?? 0),
+      fixed_amount: Number(b.fixed_amount ?? 0),
+      sequence: idx + 1,
+    }))
   }
 
   isSaving.value = true
   try {
     if (isEditMode.value) {
-      await salaryRuleStore.updateRule(props.ruleToEdit.id, form.value)
+      await salaryRuleStore.updateRule(props.ruleToEdit.id, payload)
       toast.success('تم تحديث قاعدة الراتب بنجاح.')
     } else {
-      await salaryRuleStore.createRule(form.value)
+      await salaryRuleStore.createRule(payload)
       toast.success('تمت إضافة قاعدة الراتب بنجاح.')
     }
 

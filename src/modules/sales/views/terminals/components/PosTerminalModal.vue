@@ -65,6 +65,7 @@ const getDefaultSettingsByMode = (mode = 'retail_barcode') => {
     enable_delivery_fee: isTouchMenu,
     enable_quick_items: !isTouchMenu,
     auto_print_receipt: true,
+    stock_enforcement_mode: isTouchMenu ? 'allow_bom_negative' : 'strict',
   }
 }
 
@@ -72,6 +73,7 @@ const defaultForm = () => ({
   name: '',
   code: '',
   warehouse_id: null,
+  bom_warehouse_id: null,
   cost_center_id: null,
   price_list_id: null,
   box_id: null,
@@ -103,6 +105,7 @@ watch(
         name: terminal.name || '',
         code: terminal.code || '',
         warehouse_id: terminal.warehouse_id ?? null,
+        bom_warehouse_id: terminal.bom_warehouse_id ?? null,
         cost_center_id: terminal.cost_center_id ?? null,
         price_list_id: terminal.price_list_id ?? null,
         box_id: terminal.box_id ?? null,
@@ -174,6 +177,7 @@ const buildPayload = () => {
         ? String(form.value.code).trim()
         : null,
     warehouse_id: form.value.warehouse_id ? Number(form.value.warehouse_id) : null,
+    bom_warehouse_id: form.value.bom_warehouse_id ? Number(form.value.bom_warehouse_id) : null,
     cost_center_id: form.value.cost_center_id ? Number(form.value.cost_center_id) : null,
     price_list_id: form.value.price_list_id ? Number(form.value.price_list_id) : null,
     box_id: form.value.box_id ? Number(form.value.box_id) : null,
@@ -193,6 +197,8 @@ const buildPayload = () => {
       enable_delivery_fee: Boolean(rawSettings.enable_delivery_fee ?? defaults.enable_delivery_fee),
       enable_quick_items: Boolean(rawSettings.enable_quick_items ?? defaults.enable_quick_items),
       auto_print_receipt: Boolean(rawSettings.auto_print_receipt ?? defaults.auto_print_receipt),
+      stock_enforcement_mode:
+        rawSettings.stock_enforcement_mode || defaults.stock_enforcement_mode,
     },
     is_active: Boolean(form.value.is_active),
   }

@@ -104,9 +104,10 @@ defineEmits(['update:searchQuery', 'update:statusFilter'])
 
 const statusOptions = [
   { id: '', name: 'كل الحالات' },
-  { id: 'pending', name: 'قيد الانتظار (Pending)' },
-  { id: 'approved', name: 'معتمدة / نشطة (Approved)' },
-  { id: 'rejected', name: 'مرفوضة (Rejected)' },
-  { id: 'paid', name: 'مسددة بالكامل (Paid)' },
+  { id: 'pending', name: 'قيد الانتظار' },
+  { id: 'approved', name: 'معتمدة — بانتظار الصرف' },
+  { id: 'paid_to_employee', name: 'تم الصرف — جاري الخصم' },
+  { id: 'completed', name: 'مسددة بالكامل' },
+  { id: 'rejected', name: 'مرفوضة' },
 ]
 </script>

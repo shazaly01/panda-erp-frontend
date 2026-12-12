@@ -285,13 +285,27 @@
                   <div class="h-10 flex items-center justify-center">
                     <template v-if="row.product_id">
                       <span
-                        v-if="getLineAvailableStock(row) !== null"
-                        class="font-mono font-extrabold text-xs px-2.5 py-1.5 rounded-lg bg-surface-ground/85"
-                        :class="
-                          getLineAvailableStock(row) < row.quantity ? 'text-danger' : 'text-info'
+                        v-if="row.inventory_policy === 'no_stock_deduction'"
+                        class="font-sans font-bold text-[11px] px-2.5 py-1 rounded-lg bg-surface-ground/85 text-text-muted border border-surface-border/60 whitespace-nowrap"
+                        title="صنف يُباع دون خصم مخزني مباشر"
+                      >
+                        عند الطلب
+                      </span>
+                      <span
+                        v-else-if="getLineAvailableStock(row) !== null"
+                        class="font-mono font-extrabold text-xs px-2.5 py-1.5 rounded-lg bg-surface-ground/85 whitespace-nowrap"
+                        :class="getRetailLineStockClass(row)"
+                        :title="
+                          row.inventory_policy === 'auto_deduct_bom_on_sale'
+                            ? 'الكمية القابلة للتحضير من مكونات الوصفة (BOM)'
+                            : 'الرصيد المتوفر بالمستودع'
                         "
                       >
-                        {{ formatSmartNumber(getLineAvailableStock(row)) }}
+                        {{
+                          row.inventory_policy === 'auto_deduct_bom_on_sale'
+                            ? `وصفة · ${formatSmartNumber(getLineAvailableStock(row))}`
+                            : formatSmartNumber(getLineAvailableStock(row))
+                        }}
                       </span>
                       <span v-else class="text-text-muted/50 font-mono">—</span>
                     </template>
@@ -567,7 +581,23 @@
               >
                 الوحدة: {{ product.units[0].unit_name || product.units[0].unit?.name }}
               </span>
-              <span class="font-sans font-bold text-info">
+              <span
+                v-if="
+                  product.effective_inventory_policy === 'no_stock_deduction' ||
+                  product.type === 'service'
+                "
+                class="font-sans font-bold text-text-secondary"
+              >
+                {{ product.type === 'service' ? 'خدمة' : 'عند الطلب (بدون مخزون)' }}
+              </span>
+              <span
+                v-else-if="product.effective_inventory_policy === 'auto_deduct_bom_on_sale'"
+                class="font-sans font-bold text-primary"
+              >
+                قابل للتحضير (BOM):
+                {{ formatSmartNumber(product.producible_quantity ?? product.available_quantity ?? 0) }}
+              </span>
+              <span v-else class="font-sans font-bold text-info">
                 الرصيد: {{ formatSmartNumber(product.available_quantity ?? 0) }}
               </span>
             </div>
@@ -648,6 +678,22 @@ const emit = defineEmits([
 // =========================================================
 // 1. تنسيق الأرقام الذكي (بفواصل آلاف وبدون كلمة جنيه)
 // =========================================================
+const getRetailLineStockClass = (row) => {
+  const available = props.getLineAvailableStock(row)
+  if (available === null || available >= row.quantity) {
+    return row.inventory_policy === 'auto_deduct_bom_on_sale' ? 'text-primary' : 'text-info'
+  }
+
+  const stockMode = props.effectiveSettings?.stock_enforcement_mode || 'strict'
+  if (
+    stockMode === 'allow_all_negative' ||
+    (row.inventory_policy === 'auto_deduct_bom_on_sale' && stockMode === 'allow_bom_negative')
+  ) {
+    return 'text-amber-600 dark:text-amber-400'
+  }
+
+  return 'text-danger'
+}
 const formatSmartNumber = (value) => {
   if (value === null || value === undefined || value === '') return '0'
   const num = Number(value)

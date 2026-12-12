@@ -1,5 +1,8 @@
 <template>
-  <div class="space-y-4 max-w-7xl mx-auto pb-16">
+  <div
+    class="space-y-4 mx-auto pb-16 transition-all"
+    :class="activeTab === 'new' && viewMode === 'detailed' ? 'max-w-full' : 'max-w-7xl'"
+  >
     <!-- رأس الصفحة المدمج مع تبديل التبويبات -->
     <div
       class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-surface-section px-5 py-3.5 rounded-2xl border border-surface-border shadow-sm"
@@ -191,8 +194,56 @@
             </label>
           </div>
 
-          <!-- أزرار التحديد والاعتماد / الحفظ -->
-          <div class="flex items-center gap-2.5 shrink-0 justify-end">
+          <!-- أزرار تبديل العرض والتحديد والاعتماد / الحفظ -->
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0 justify-end">
+            <!-- تبديل وضع العرض: مختصر / كشف تفصيلي -->
+            <div
+              class="flex p-0.5 bg-surface-ground rounded-xl border border-surface-border shrink-0"
+              role="group"
+              aria-label="وضع عرض جدول المسير"
+            >
+              <button
+                type="button"
+                @click="viewMode = 'compact'"
+                :class="[
+                  viewMode === 'compact'
+                    ? 'bg-surface-section shadow text-primary font-bold'
+                    : 'text-text-muted hover:text-text-primary font-medium',
+                  'px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5',
+                ]"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
+                </svg>
+                عرض مختصر
+              </button>
+              <button
+                type="button"
+                @click="viewMode = 'detailed'"
+                :class="[
+                  viewMode === 'detailed'
+                    ? 'bg-surface-section shadow text-primary font-bold'
+                    : 'text-text-muted hover:text-text-primary font-medium',
+                  'px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5',
+                ]"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 10h18M3 14h18M9 4v16m6-16v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z"
+                  />
+                </svg>
+                كشف تفصيلي
+              </button>
+            </div>
+
             <AppButton
               v-if="!payrollStore.isCurrentBatchLocked"
               size="sm"
@@ -237,8 +288,11 @@
           </div>
         </div>
 
-        <!-- جدول الموظفين المرتب أبجدياً مع تحديث الصرف والمتبقي لحظياً -->
-        <AppCard class="overflow-hidden border border-surface-border rounded-2xl">
+        <!-- جدول الموظفين المختصر أو الكشف التفصيلي الشامل حسب وضع العرض -->
+        <AppCard
+          v-if="viewMode === 'compact'"
+          class="overflow-hidden border border-surface-border rounded-2xl"
+        >
           <AppTable
             :headers="tableHeaders"
             :items="filteredEmployees"
@@ -303,7 +357,19 @@
                   >
                     {{ item.full_name }}
                   </span>
-                  <span class="text-xs font-mono text-text-muted">#{{ item.employee_number }}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-mono text-text-muted">#{{ item.employee_number }}</span>
+                    <span
+                      class="text-[10px] font-bold px-1.5 py-0.2 rounded border"
+                      :class="
+                        item.payment_method === 'cash'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20'
+                          : 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/20'
+                      "
+                    >
+                      {{ item.payment_method === 'cash' ? 'كاش' : 'بنك' }}
+                    </span>
+                  </div>
                 </div>
               </div>
             </template>
@@ -320,36 +386,60 @@
               </div>
             </template>
 
-            <!-- خلية صافي الاستحقاق (100%) -->
+            <!-- خلية صافي الاستحقاق للشهر (Current) + تفصيل الـ Net الأول إن وجدت خصومات ما بعد الصافي -->
             <template #cell-net_salary="{ item }">
-              <span
-                v-if="employeeDisbursementMap[item.id]"
-                class="font-mono font-bold text-sm text-text-primary"
-              >
-                {{ formatCurrency(employeeDisbursementMap[item.id].net_salary) }}
-              </span>
+              <div v-if="employeeDisbursementMap[item.id]" class="flex flex-col items-end">
+                <span class="font-mono font-bold text-sm text-text-primary">
+                  {{ formatCurrency(employeeDisbursementMap[item.id].net_salary) }}
+                </span>
+                <span
+                  v-if="employeeDisbursementMap[item.id].total_post_net_deductions > 0"
+                  class="text-[10px] font-mono text-text-muted"
+                >
+                  Net: {{ formatCurrency(employeeDisbursementMap[item.id].net_before_post_deductions) }}
+                </span>
+              </div>
               <span v-else class="text-xs text-text-muted">---</span>
             </template>
 
-            <!-- خلية المقرر صرفه حالياً (تتحدث لحظياً أثناء الإدخال) -->
+            <!-- خلية التراكمي السابق (تظهر تلقائياً فقط عند وجود متأخرات) -->
+            <template #cell-previous_unpaid_balance="{ item }">
+              <template v-if="employeeDisbursementMap[item.id]">
+                <span
+                  v-if="employeeDisbursementMap[item.id].previous_unpaid_balance > 0"
+                  class="font-mono font-bold text-xs px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/20"
+                >
+                  {{ formatCurrency(employeeDisbursementMap[item.id].previous_unpaid_balance) }}
+                </span>
+                <span v-else class="font-mono text-xs text-text-muted">0.00</span>
+              </template>
+              <span v-else class="text-xs text-text-muted">---</span>
+            </template>
+
+            <!-- خلية المقرر صرفه حالياً (تتحدث لحظياً مع تفصيل المسدد من التراكمي) -->
             <template #cell-paid_amount="{ item }">
-              <span
-                v-if="employeeDisbursementMap[item.id]"
-                class="font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400"
-              >
-                {{ formatCurrency(employeeDisbursementMap[item.id].paid_amount) }}
-              </span>
+              <div v-if="employeeDisbursementMap[item.id]" class="flex flex-col items-end">
+                <span class="font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400">
+                  {{ formatCurrency(employeeDisbursementMap[item.id].paid_amount) }}
+                </span>
+                <span
+                  v-if="employeeDisbursementMap[item.id].paid_for_arrears > 0"
+                  class="text-[10px] font-mono text-blue-600 dark:text-blue-400 font-bold"
+                >
+                  +{{ formatCurrency(employeeDisbursementMap[item.id].paid_for_arrears) }} تراكمي
+                </span>
+              </div>
               <span v-else class="text-xs text-text-muted">---</span>
             </template>
 
-            <!-- خلية المتبقي (مديونية للموظف - تتحدث لحظياً أثناء الإدخال) -->
+            <!-- خلية التراكمي المتبقي الجديد (تتحدث لحظياً أثناء الإدخال) -->
             <template #cell-remaining_amount="{ item }">
               <template v-if="employeeDisbursementMap[item.id]">
                 <span
-                  v-if="employeeDisbursementMap[item.id].remaining_amount > 0"
+                  v-if="employeeDisbursementMap[item.id].closing_unpaid_balance > 0"
                   class="font-mono font-bold text-xs px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20"
                 >
-                  {{ formatCurrency(employeeDisbursementMap[item.id].remaining_amount) }}
+                  {{ formatCurrency(employeeDisbursementMap[item.id].closing_unpaid_balance) }}
                 </span>
                 <span v-else class="font-mono text-xs text-text-muted">0.00</span>
               </template>
@@ -407,6 +497,24 @@
             </template>
           </AppTable>
         </AppCard>
+
+        <!-- الكشف التفصيلي الديناميكي بجميع البنود -->
+        <PayrollDetailedSheet
+          v-else
+          v-model:selected-employees="selectedEmployees"
+          :employees="filteredEmployees"
+          :disbursement-map="employeeDisbursementMap"
+          :rule-columns="payrollStore.batchSummary.rule_columns || []"
+          :has-arrears="payrollStore.hasPreviousArrears"
+          :is-all-selected="isAllSelected"
+          :selectable-count="selectableEmployees.length"
+          :is-locked="payrollStore.isCurrentBatchLocked"
+          :is-loading="payrollStore.isEligibleLoading"
+          :is-summary-loading="payrollStore.isSummaryLoading"
+          :period-name="selectedPeriodObject?.name || ''"
+          @toggle-select-all="toggleSelectAll"
+          @preview="openPreviewModal"
+        />
       </template>
 
       <!-- حالة عدم وجود مجموعات دفع نشطة -->
@@ -453,6 +561,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { usePayrollStore } from '@/modules/hr/stores/payrollStore'
 
 import PayrollSummaryCards from './PayrollSummaryCards.vue'
+import PayrollDetailedSheet from './PayrollDetailedSheet.vue'
 import PayrollHistoryTable from './PayrollHistoryTable.vue'
 import PayslipPreviewModal from './PayslipPreviewModal.vue'
 import PayrollPostingModal from './PayrollPostingModal.vue'
@@ -464,6 +573,7 @@ const authStore = useAuthStore()
 const payrollStore = usePayrollStore()
 
 const activeTab = ref('new')
+const viewMode = ref('compact')
 
 // قوائم المجموعات والفترات القادمة من التهيئة التلقائية
 const availableGroups = ref([])
@@ -576,16 +686,35 @@ const isEmployeeInActiveBatch = (empId) => {
   return activeBatchEmployeeSet.value.has(Number(empId))
 }
 
-const tableHeaders = computed(() => [
-  { key: 'selection', label: '', class: 'w-11 text-center' },
-  { key: 'employee_info', label: 'الموظف', class: 'min-w-[190px]' },
-  { key: 'job_details', label: 'الوظيفة والإدارة', class: 'min-w-[150px]' },
-  { key: 'net_salary', label: 'صافي المستحق', class: 'text-left min-w-[120px]' },
-  { key: 'paid_amount', label: 'المقرر صرفه', class: 'text-left min-w-[120px]' },
-  { key: 'remaining_amount', label: 'المتبقي (مديونية)', class: 'text-left min-w-[120px]' },
-  { key: 'status', label: 'الحالة', class: 'min-w-[125px]' },
-  { key: 'actions', label: 'الإجراءات', class: 'text-left min-w-[105px]' },
-])
+const tableHeaders = computed(() => {
+  const cols = [
+    { key: 'selection', label: '', class: 'w-11 text-center' },
+    { key: 'employee_info', label: 'الموظف', class: 'min-w-[190px]' },
+    { key: 'job_details', label: 'الوظيفة والإدارة', class: 'min-w-[140px]' },
+    { key: 'net_salary', label: 'صافي الشهر', class: 'text-left min-w-[115px]' },
+  ]
+
+  if (payrollStore.hasPreviousArrears) {
+    cols.push({
+      key: 'previous_unpaid_balance',
+      label: 'تراكمي سابق',
+      class: 'text-left min-w-[115px]',
+    })
+  }
+
+  cols.push(
+    { key: 'paid_amount', label: 'المقرر صرفه', class: 'text-left min-w-[125px]' },
+    {
+      key: 'remaining_amount',
+      label: payrollStore.hasPreviousArrears ? 'التراكمي الجديد' : 'المتبقي (مديونية)',
+      class: 'text-left min-w-[120px]',
+    },
+    { key: 'status', label: 'الحالة', class: 'min-w-[120px]' },
+    { key: 'actions', label: 'الإجراءات', class: 'text-left min-w-[100px]' },
+  )
+
+  return cols
+})
 
 // دالة موحدة لتطبيق استجابة التهيئة التلقائية على حالة الشاشة
 const applyInitializationData = (data) => {

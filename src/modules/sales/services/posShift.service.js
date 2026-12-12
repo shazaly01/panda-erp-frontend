@@ -29,6 +29,11 @@ export default {
     return apiClient.get(`${resource}/${id}/reconcile`)
   },
 
+  // استخراج تفصيل مبيعات الوردية حسب التصنيف والأصناف لتقارير الإقفال
+  salesBreakdown(id) {
+    return apiClient.get(`${resource}/${id}/sales-breakdown`)
+  },
+
   // إغلاق الوردية وتسجيل النقد الفعلي بالدرج (actual_cash, notes)
   close(id, payload) {
     return apiClient.post(`${resource}/${id}/close`, payload)

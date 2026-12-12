@@ -82,6 +82,61 @@
           </label>
         </div>
       </div>
+
+      <!-- سياسة الخصم المخزني المباشرة للأصناف المُحضّرة / التجميعية (مرئية فوراً دون فتح تبويبات متقدمة) -->
+      <div
+        v-if="modelValue.type === 'composite'"
+        class="mt-3.5 pt-3.5 border-t border-surface-border/70 space-y-2"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-text-primary">
+            سياسة الخصم المخزني عند البيع (للمطاعم والتصنيع) *
+          </span>
+          <span class="text-[11px] text-text-muted">
+            اختر كيف يتعامل المخزون مع هذا الصنف عند إغلاق الفاتورة
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <button
+            v-for="opt in compositePolicyOptions"
+            :key="opt.id"
+            type="button"
+            :aria-pressed="modelValue.inventory_policy === opt.id"
+            @click="handleCompositePolicyChange(opt.id)"
+            class="p-3 rounded-xl border text-right transition-all cursor-pointer flex flex-col gap-1"
+            :class="
+              modelValue.inventory_policy === opt.id
+                ? 'border-primary bg-primary/8 ring-1 ring-primary/25 shadow-2xs'
+                : 'border-surface-border bg-surface-section dark:bg-surface-ground/70 hover:border-primary/50'
+            "
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span
+                class="text-xs font-extrabold"
+                :class="
+                  modelValue.inventory_policy === opt.id ? 'text-primary' : 'text-text-primary'
+                "
+              >
+                {{ opt.title }}
+              </span>
+              <span
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                :class="
+                  modelValue.inventory_policy === opt.id
+                    ? 'bg-primary text-white'
+                    : 'bg-surface-card text-text-muted border border-surface-border'
+                "
+              >
+                {{ opt.badge }}
+              </span>
+            </div>
+            <p class="text-[11px] text-text-muted leading-relaxed">
+              {{ opt.description }}
+            </p>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- ========================================================= -->
@@ -553,12 +608,22 @@ const readSavedAdvancedTabsState = () => {
 }
 
 const showAdvancedTabs = ref(readSavedAdvancedTabsState())
-const activeTab = ref(props.modelValue.type === 'composite' ? 'bom' : 'basic')
+const needsBomTab = computed(
+  () =>
+    props.modelValue.type === 'composite' &&
+    props.modelValue.inventory_policy !== 'no_stock_deduction',
+)
+const activeTab = ref(
+  props.modelValue.type === 'composite' &&
+    props.modelValue.inventory_policy === 'auto_deduct_bom_on_sale'
+    ? 'bom'
+    : 'basic',
+)
 const quickBarcodeInput = ref('')
 const isCostManuallyEdited = ref(false)
 
 const isWideTab = computed(() => ['bom', 'prices', 'reorder'].includes(activeTab.value))
-const showTabBar = computed(() => showAdvancedTabs.value || props.modelValue.type === 'composite')
+const showTabBar = computed(() => showAdvancedTabs.value || needsBomTab.value)
 
 const toggleAdvancedTabs = () => {
   showAdvancedTabs.value = !showAdvancedTabs.value
@@ -580,18 +645,43 @@ const toNumericPrice = (value) => {
 }
 
 const productTypeOptions = [
-  { id: 'storable', name: 'صنف تجاري مخزني' },
-  { id: 'composite', name: 'صنف مُحضّر / تجميعي (BOM)' },
-  { id: 'raw_material', name: 'مادة خام / مستلزمات' },
-  { id: 'service', name: 'خدمة / صنف غير مخزني (بدون رصيد)' },
+  { id: 'storable', name: 'صنف تجاري مخزني (جاهز للبيع)' },
+  { id: 'composite', name: 'صنف مُحضّر / وجبة مطعم / تجميعي' },
+  { id: 'raw_material', name: 'مادة خام / مستلزمات مطبخ وتشغيل' },
+  { id: 'service', name: 'خدمة (بدون مخزون)' },
+]
+
+const compositePolicyOptions = [
+  {
+    id: 'auto_deduct_bom_on_sale',
+    title: 'خصم مكونات الوصفة (BOM)',
+    badge: 'وصفة قياسية',
+    description:
+      'لا يطلب رصيداً للوجبة نفسها؛ يفكّك الوصفة ويخصم المواد الأولية تلقائياً عند كل بيعة.',
+  },
+  {
+    id: 'no_stock_deduction',
+    title: 'تحضير عند الطلب (بدون خصم)',
+    badge: 'صرف مجمّع',
+    description:
+      'يُباع مباشرة دون رصيد أو وصفة BOM (للمطاعم التي تصرف خامات المطبخ بسندات مجمّعة).',
+  },
+  {
+    id: 'production_order_required',
+    title: 'إنتاج مسبق بأمر تشغيل',
+    badge: 'دفعات / مصنع',
+    description:
+      'تُصنّع دفعاته مسبقاً بأمر إنتاج، ثم يُخصم عند البيع من رصيد المنتج التام بالمستودع.',
+  },
 ]
 
 const typeHints = {
-  storable: 'صنف تجاري عادي يُشترى ويُباع مباشرة مع خصم فوري من رصيد المخزون.',
-  composite: 'صنف مُحضّر أو مُجمّع تُخصم مكوناته من المخزون تلقائياً عند البيع ولا يُشترى جاهزاً.',
+  storable: 'صنف تجاري جاهز يُشترى ويُباع مباشرة مع خصم فوري من رصيد المخزون (مثل المشروبات المعلبة وبضاعة السوبرماركت).',
+  composite:
+    'وجبة مطعم أو منتج مُحضّر/مُجمّع: اختر إما خصم مكونات الوصفة (BOM) تلقائياً، أو التحضير عند الطلب بدون خصم، أو الإنتاج المسبق بأمر تشغيل.',
   raw_material: 'مادة خام تُشترى للتشغيل أو التحضير ولا تظهر في شاشات البيع المباشر.',
   service:
-    'خدمة أو صنف غير مخزني يُباع مباشرة في الفواتير ونقاط البيع دون تتبع رصيد أو جرد مكونات.',
+    'خدمة غير مخزنية تُباع مباشرة في الفواتير ونقاط البيع دون تتبع رصيد أو جرد مكونات.',
 }
 
 const currentTypeHint = computed(() => {
@@ -666,12 +756,15 @@ watch(calculatedBomTotalCost, (newCost, oldCost) => {
 // التبويبات المرئية حسب طبيعة الصنف وتفضيل المستخدم المحفوظ في المتصفح
 const visibleTabs = computed(() => {
   const isComposite = props.modelValue.type === 'composite'
+  const skipsStock =
+    props.modelValue.type === 'service' ||
+    props.modelValue.inventory_policy === 'no_stock_deduction'
   const list = []
 
-  if (isComposite) {
+  if (needsBomTab.value) {
     list.push({
       id: 'bom',
-      label: 'مكونات التجميع (BOM)',
+      label: 'مكونات الوصفة (BOM)',
       badge: bomItemsCount.value > 0 ? bomItemsCount.value : null,
     })
   }
@@ -695,7 +788,7 @@ const visibleTabs = computed(() => {
       badge: customPricesCount.value > 0 ? customPricesCount.value : null,
     })
 
-    if (props.modelValue.type !== 'service') {
+    if (!skipsStock) {
       list.push({
         id: 'reorder',
         label: 'حد الأمان والمستودعات',
@@ -714,12 +807,12 @@ const visibleTabs = computed(() => {
 })
 
 watch(
-  () => props.modelValue.type,
-  (newType) => {
-    if (newType === 'service' && activeTab.value === 'reorder') {
+  () => [props.modelValue.type, props.modelValue.inventory_policy],
+  ([newType, newPolicy]) => {
+    if ((newType === 'service' || newPolicy === 'no_stock_deduction') && activeTab.value === 'reorder') {
       activeTab.value = 'basic'
     }
-    if (newType !== 'composite' && activeTab.value === 'bom') {
+    if ((newType !== 'composite' || newPolicy === 'no_stock_deduction') && activeTab.value === 'bom') {
       activeTab.value = 'basic'
     }
   },
@@ -1026,6 +1119,28 @@ const removeBaseBarcode = (indexToRemove) => {
   updateField('units', updatedUnits)
 }
 
+const handleCompositePolicyChange = (newPolicy) => {
+  const updates = {
+    ...props.modelValue,
+    inventory_policy: newPolicy,
+  }
+
+  if (newPolicy === 'no_stock_deduction') {
+    if (activeTab.value === 'bom' || activeTab.value === 'reorder') {
+      activeTab.value = 'basic'
+    }
+  } else if (newPolicy === 'auto_deduct_bom_on_sale') {
+    if (!Array.isArray(updates.bom_items)) {
+      updates.bom_items = []
+    }
+    if (bomItemsCount.value === 0) {
+      activeTab.value = 'bom'
+    }
+  }
+
+  emit('update:modelValue', updates)
+}
+
 const handleTypeChange = (newType) => {
   const updates = { ...props.modelValue, type: newType }
 
@@ -1035,21 +1150,28 @@ const handleTypeChange = (newType) => {
     updates.can_be_purchased = true
     if (!showAdvancedTabs.value) activeTab.value = 'basic'
   } else if (newType === 'composite') {
-    updates.inventory_policy = 'auto_deduct_bom_on_sale'
+    const validCompositePolicies = [
+      'auto_deduct_bom_on_sale',
+      'no_stock_deduction',
+      'production_order_required',
+    ]
+    updates.inventory_policy = validCompositePolicies.includes(props.modelValue.inventory_policy)
+      ? props.modelValue.inventory_policy
+      : 'auto_deduct_bom_on_sale'
     updates.can_be_sold = true
     updates.can_be_purchased = false
     isCostManuallyEdited.value = false
     if (!Array.isArray(updates.bom_items)) {
       updates.bom_items = []
     }
-    activeTab.value = 'bom'
+    activeTab.value = updates.inventory_policy === 'auto_deduct_bom_on_sale' ? 'bom' : 'basic'
   } else if (newType === 'raw_material') {
     updates.inventory_policy = 'direct_deduction'
     updates.can_be_sold = false
     updates.can_be_purchased = true
     if (!showAdvancedTabs.value) activeTab.value = 'basic'
   } else if (newType === 'service') {
-    updates.inventory_policy = 'direct_deduction'
+    updates.inventory_policy = 'no_stock_deduction'
     updates.tracking_type = 'none'
     updates.valuation_method = 'standard'
     updates.can_be_sold = true
@@ -1085,7 +1207,12 @@ const switchToTab = (tabId) => {
 }
 
 const resetToFirstTab = () => {
-  switchToTab(props.modelValue.type === 'composite' ? 'bom' : 'basic')
+  switchToTab(
+    props.modelValue.type === 'composite' &&
+      props.modelValue.inventory_policy === 'auto_deduct_bom_on_sale'
+      ? 'bom'
+      : 'basic',
+  )
 }
 
 const focusNameInput = () => {

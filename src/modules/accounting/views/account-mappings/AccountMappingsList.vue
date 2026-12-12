@@ -1,12 +1,15 @@
 <template>
   <div class="space-y-6">
-    <div class="flex justify-between items-center">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
       <div>
         <h1 class="text-2xl font-bold text-text-primary">الربط المحاسبي للإعدادات</h1>
         <p class="text-sm text-text-muted mt-1">
-          توجيه مفاتيح النظام (ERP Modules) إلى شجرة الحسابات الخاصة بالشركة
+          توجيه مفاتيح النظام (ERP Modules) إلى شجرة الحسابات الخاصة بالشركة أو إضافة مفاتيح مخصصة
         </p>
       </div>
+      <AppButton v-if="canManageMappings" @click="openCreateModal" icon="plus">
+        إضافة مفتاح ربط مخصص
+      </AppButton>
     </div>
 
     <AccountMappingsFilter v-model:searchQuery="searchQuery" @update:searchQuery="onSearch" />
@@ -43,16 +46,27 @@
     <AccountMappingsTable
       :mappings="filteredMappings"
       :loading="loading"
-      @edit="openModal"
-      @row-clicked="openModal"
+      @edit="openEditModal"
+      @delete="openDeleteDialog"
+      @row-clicked="openEditModal"
     />
 
     <AccountMappingModal
       v-if="isModalOpen"
       v-model="isModalOpen"
       :mapping="selectedMapping"
+      :default-prefix="activeTab || 'hr'"
       :is-saving="isSaving"
       @save="handleSave"
+    />
+
+    <AppConfirmDialog
+      v-model="isDeleteDialogOpen"
+      title="تأكيد حذف مفتاح الربط المخصص"
+      :message="`هل أنت متأكد من حذف مفتاح الربط (${mappingToDelete?.name}) [${mappingToDelete?.key}]؟ لن يتمكن النظام من استخدامه في قواعد جديدة.`"
+      confirm-text="حذف نهائي"
+      confirm-variant="danger"
+      @confirmed="confirmDelete"
     />
   </div>
 </template>
@@ -64,6 +78,8 @@ import { useToast } from 'vue-toastification'
 import { useAuthStore } from '@/stores/authStore'
 import { useAccountMappingStore } from '@/modules/accounting/stores/accountMappingStore'
 
+import AppButton from '@/components/ui/AppButton.vue'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import AccountMappingsFilter from './AccountMappingsFilter.vue'
 import AccountMappingsTable from './AccountMappingsTable.vue'
 import AccountMappingModal from './AccountMappingModal.vue'
@@ -75,10 +91,14 @@ const toast = useToast()
 
 const { mappings, loading, groupedMappings } = storeToRefs(mappingStore)
 
+const canManageMappings = computed(
+  () => authStore.can('account_mapping.manage') || authStore.can('account_mapping.update'),
+)
+
 // -- إدارة التبويبات (Tabs) --
 const activeTab = ref('')
 
-// قاموس المعيار الموحد لترجمة التبويبات (متوافق مع الـ Seeder الشامل)
+// قاموس المعيار الموحد لترجمة التبويبات (متوافق مع الـ Seeder الشامل والمفاتيح المخصصة)
 const getTabName = (prefix) => {
   const dictionary = {
     treasury: 'الخزينة والبنوك',
@@ -95,6 +115,7 @@ const getTabName = (prefix) => {
     mfg: 'التصنيع والإنتاج',
     fleet: 'حركة السيارات',
     company: 'حسابات مشتركة',
+    custom: 'مفاتيح مخصصة',
   }
   return dictionary[prefix] || prefix.toUpperCase()
 }
@@ -143,13 +164,22 @@ onMounted(async () => {
   }
 })
 
-// -- إدارة المودال --
+// -- إدارة المودال (إضافة وتعديل) --
 const isModalOpen = ref(false)
 const isSaving = ref(false)
 const selectedMapping = ref(null)
 
-const openModal = (mapping) => {
-  if (!authStore.can('account_mapping.update')) {
+const openCreateModal = () => {
+  if (!canManageMappings.value) {
+    toast.error('ليس لديك الصلاحية لإضافة مفاتيح الربط المحاسبي.')
+    return
+  }
+  selectedMapping.value = null
+  isModalOpen.value = true
+}
+
+const openEditModal = (mapping) => {
+  if (!canManageMappings.value) {
     toast.error('ليس لديك الصلاحية لتعديل الربط المحاسبي.')
     return
   }
@@ -160,14 +190,59 @@ const openModal = (mapping) => {
 const handleSave = async (formData) => {
   isSaving.value = true
   try {
-    await mappingStore.updateMapping(formData.id, formData.account_id)
-    toast.success('تم تحديث التوجيه المحاسبي بنجاح.')
+    if (formData.id) {
+      await mappingStore.updateMapping(formData.id, {
+        account_id: formData.account_id,
+        name: formData.name,
+      })
+      toast.success('تم تحديث التوجيه المحاسبي بنجاح.')
+    } else {
+      const created = await mappingStore.createMapping({
+        key: formData.key,
+        name: formData.name,
+        account_id: formData.account_id,
+      })
+      const createdPrefix = created?.key ? created.key.split('_')[0] : null
+      if (createdPrefix) {
+        activeTab.value = createdPrefix
+      }
+      toast.success('تم إنشاء مفتاح الربط المحاسبي المخصص بنجاح.')
+    }
     isModalOpen.value = false
   } catch (error) {
-    const errorMessage = error.response?.data?.message || 'حدث خطأ أثناء الحفظ.'
+    const validationErrors = error.response?.data?.errors
+    const firstValidationMsg = validationErrors
+      ? Object.values(validationErrors).flat()[0]
+      : null
+    const errorMessage = firstValidationMsg || error.response?.data?.message || 'حدث خطأ أثناء الحفظ.'
     toast.error(errorMessage)
   } finally {
     isSaving.value = false
+  }
+}
+
+// -- إدارة الحذف للمفاتيح المخصصة --
+const isDeleteDialogOpen = ref(false)
+const mappingToDelete = ref(null)
+
+const openDeleteDialog = (mapping) => {
+  if (!canManageMappings.value || mapping?.is_system) {
+    return
+  }
+  mappingToDelete.value = mapping
+  isDeleteDialogOpen.value = true
+}
+
+const confirmDelete = async () => {
+  if (!mappingToDelete.value) return
+  try {
+    await mappingStore.deleteMapping(mappingToDelete.value.id)
+    toast.success('تم حذف مفتاح الربط المخصص بنجاح.')
+  } catch (error) {
+    const errorMessage = error.response?.data?.message || 'تعذر حذف مفتاح الربط.'
+    toast.error(errorMessage)
+  } finally {
+    mappingToDelete.value = null
   }
 }
 </script>

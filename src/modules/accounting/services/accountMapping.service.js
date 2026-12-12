@@ -8,15 +8,26 @@ export default {
     return apiClient.get(resource)
   },
 
-  // تحديث توجيه معين
-  // عادة نرسل الـ ID الخاص بسطر التوجيه والحساب الجديد المختار
-  update(id, accountId) {
-    return apiClient.put(`${resource}/${id}`, {
-      account_id: accountId,
-    })
+  // إنشاء مفتاح ربط محاسبي مخصص جديد
+  create(payload) {
+    return apiClient.post(resource, payload)
   },
 
-  // 🌟 إضافة جديدة: جلب الحسابات المرشحة للربط
+  // تحديث توجيه معين (يدعم تمرير كائن { account_id, name } أو accountId مباشرة للتوافق)
+  update(id, payload) {
+    const body =
+      payload && typeof payload === 'object'
+        ? payload
+        : { account_id: payload }
+    return apiClient.put(`${resource}/${id}`, body)
+  },
+
+  // حذف مفتاح ربط مخصص (غير نظامي)
+  delete(id) {
+    return apiClient.delete(`${resource}/${id}`)
+  },
+
+  // جلب الحسابات المرشحة للربط
   getCandidates() {
     return apiClient.get(`${resource}/candidates`)
   },

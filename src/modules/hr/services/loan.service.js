@@ -37,8 +37,17 @@ export default {
     return apiClient.post(`${resource}/${id}/approve`)
   },
 
-  // تأكيد الصرف المحاسبي (ربط السلفة برقم سند الصرف)
-  markAsPaid(id, voucherId) {
-    return apiClient.post(`${resource}/${id}/mark-as-paid`, { voucher_id: voucherId })
+  // رفض طلب السلفة المعلق
+  reject(id) {
+    return apiClient.post(`${resource}/${id}/reject`)
+  },
+
+  // صرف السلفة للموظف (تلقائياً من الخزينة/البنك أو ربطها بسند صرف قائم)
+  markAsPaid(id, payload) {
+    const body =
+      payload && typeof payload === 'object'
+        ? payload
+        : { voucher_id: payload }
+    return apiClient.post(`${resource}/${id}/mark-as-paid`, body)
   },
 }

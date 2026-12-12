@@ -159,7 +159,26 @@
 
       <!-- عمود الإجراءات -->
       <template #cell-actions="{ item }">
-        <div class="flex items-center justify-end gap-1">
+        <div class="flex items-center justify-end gap-1.5">
+          <button
+            v-if="
+              (item.ui_mode === 'touch_menu' || item.effective_settings?.enable_tables) &&
+              authStore.can('sales.terminals.update')
+            "
+            type="button"
+            class="px-2 py-1 rounded-lg border border-primary/35 bg-primary/10 text-primary hover:bg-primary hover:text-white text-[11px] font-extrabold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            title="إدارة وتوليد طاولات نقطة البيع"
+            @click.stop="$emit('manage-tables', item)"
+          >
+            <span>الطاولات</span>
+            <span
+              v-if="item.tables_count !== undefined && item.tables_count !== null"
+              class="font-mono text-[10px]"
+            >
+              ({{ item.tables_count }})
+            </span>
+          </button>
+
           <button
             v-if="authStore.can('sales.terminals.update')"
             type="button"
@@ -222,7 +241,7 @@ defineProps({
   loading: { type: Boolean, default: false },
 })
 
-defineEmits(['page-change', 'edit', 'delete'])
+defineEmits(['page-change', 'edit', 'delete', 'manage-tables'])
 
 const authStore = useAuthStore()
 

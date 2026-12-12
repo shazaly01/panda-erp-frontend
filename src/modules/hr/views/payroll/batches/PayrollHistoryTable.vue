@@ -140,10 +140,24 @@
             :class="
               Number(item.disbursement_percentage ?? 100) < 100
                 ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20 font-bold'
-                : 'bg-surface-ground text-text-muted border-surface-border'
+                : Number(item.disbursement_percentage ?? 100) > 100
+                  ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/20 font-bold'
+                  : 'bg-surface-ground text-text-muted border-surface-border'
             "
           >
             صرف: {{ Number(item.disbursement_percentage ?? 100) }}%
+          </span>
+
+          <span
+            v-if="!isCancelled(item) && Number(item.disbursed_amount ?? 0) > 0"
+            class="text-[10px] font-bold px-2 py-0.5 rounded border"
+            :class="
+              item.disbursement_journal_entry_id
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20'
+                : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20'
+            "
+          >
+            {{ item.disbursement_journal_entry_id ? 'تم ترحيل الصرف' : 'بانتظار تسجيل الصرف' }}
           </span>
         </div>
       </template>
@@ -172,6 +186,12 @@
             {{ formatCurrency(item.total_amount) }}
           </span>
           <span
+            v-if="!isCancelled(item) && Number(item.total_arrears_paid || 0) > 0"
+            class="text-[11px] font-mono text-blue-600 dark:text-blue-400"
+          >
+            سداد تراكمي: +{{ formatCurrency(item.total_arrears_paid) }}
+          </span>
+          <span
             v-if="!isCancelled(item) && Number(item.total_remaining || 0) > 0"
             class="text-[11px] font-mono text-amber-600 dark:text-amber-400"
           >
@@ -182,22 +202,39 @@
 
       <!-- خلية رقم القيد المحاسبي -->
       <template #cell-journal_entry="{ item }">
-        <div v-if="item.journal_entry || item.journalEntry" class="flex items-center gap-1">
-          <span
-            class="text-xs font-mono font-bold px-2 py-0.5 rounded border"
-            :class="
-              isCancelled(item)
-                ? 'text-text-muted bg-surface-ground border-surface-border line-through'
-                : 'text-primary bg-primary/10 border-primary/20'
-            "
+        <div class="flex flex-col gap-1">
+          <div v-if="item.journal_entry || item.journalEntry" class="flex items-center gap-1">
+            <span
+              class="text-xs font-mono font-bold px-2 py-0.5 rounded border"
+              :class="
+                isCancelled(item)
+                  ? 'text-text-muted bg-surface-ground border-surface-border line-through'
+                  : 'text-primary bg-primary/10 border-primary/20'
+              "
+              title="قيد إثبات الاستحقاق"
+            >
+              #{{ (item.journal_entry || item.journalEntry)?.entry_number }}
+            </span>
+          </div>
+          <div
+            v-if="item.disbursement_journal_entry || item.disbursementJournalEntry"
+            class="flex items-center gap-1"
           >
-            #{{ (item.journal_entry || item.journalEntry)?.entry_number }}
-          </span>
+            <span
+              class="text-[11px] font-mono font-bold px-2 py-0.5 rounded border text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20"
+              title="قيد الصرف من البنك/الخزينة"
+            >
+              صرف #{{ (item.disbursement_journal_entry || item.disbursementJournalEntry)?.entry_number }}
+            </span>
+          </div>
+          <span
+            v-if="!(item.journal_entry || item.journalEntry) && !(item.disbursement_journal_entry || item.disbursementJournalEntry)"
+            class="text-xs text-text-muted"
+          >---</span>
         </div>
-        <span v-else class="text-xs text-text-muted">---</span>
       </template>
 
-      <!-- خلية الإجراءات (تصدير البنك + التعديل المباشر للمسير المفتوح زمنياً) -->
+      <!-- خلية الإجراءات (ملف البنك + كشف الكاش + تسجيل الصرف + التعديل المباشر) -->
       <template #cell-actions="{ item }">
         <div v-if="isCancelled(item)" class="flex items-center justify-end">
           <span
@@ -207,7 +244,7 @@
           </span>
         </div>
 
-        <div v-else class="flex items-center justify-end gap-2">
+        <div v-else class="flex flex-wrap items-center justify-end gap-1.5">
           <AppButton
             size="sm"
             variant="secondary"
@@ -216,42 +253,39 @@
               downloadingBatchId === item.id ||
               Number(item.disbursed_amount ?? item.total_amount) <= 0
             "
-            class="flex items-center gap-1.5 text-xs text-primary hover:bg-primary/10 border-primary/20"
-            :title="
-              Number(item.disbursed_amount ?? item.total_amount) <= 0
-                ? 'نسبة الصرف 0% (لا يوجد مبلغ للتحويل البنكي)'
-                : 'تحميل ملف التحويلات البنكية للمبالغ المقرر صرفها (CSV)'
-            "
+            class="flex items-center gap-1 text-xs text-primary hover:bg-primary/10 border-primary/20"
+            title="تحميل ملف التحويلات البنكية لموظفي البنك (CSV)"
           >
-            <svg
-              v-if="downloadingBatchId === item.id"
-              class="animate-spin w-3.5 h-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                class="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                stroke-width="4"
-              ></circle>
-              <path
-                class="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              ></path>
-            </svg>
-            <svg v-else class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
             ملف البنك
+          </AppButton>
+
+          <AppButton
+            size="sm"
+            variant="secondary"
+            @click="downloadCashSheet(item)"
+            :disabled="
+              downloadingCashBatchId === item.id ||
+              Number(item.disbursed_amount ?? item.total_amount) <= 0
+            "
+            class="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 border-amber-200 dark:border-amber-500/20"
+            title="تحميل كشف الصرف النقدي (كاش) لموظفي الكاش (CSV)"
+          >
+            كشف الكاش
+          </AppButton>
+
+          <AppButton
+            v-if="
+              !item.disbursement_journal_entry_id &&
+              Number(item.disbursed_amount ?? 0) > 0 &&
+              authStore.can('hr.payroll.post')
+            "
+            size="sm"
+            variant="secondary"
+            @click="openDisburseModal(item)"
+            class="flex items-center gap-1 text-xs text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 border-sky-200 dark:border-sky-500/20"
+            title="ترحيل قيد الصرف من البنك أو الخزينة لهذا المسير"
+          >
+            تسجيل الصرف
           </AppButton>
 
           <AppButton
@@ -259,23 +293,15 @@
             size="sm"
             variant="secondary"
             @click="emit('edit-batch', item)"
-            class="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20"
+            class="flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20"
             title="فتح المسير لتحديث بياناته أو تعديل نسبة الصرف والموظفين"
           >
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-              />
-            </svg>
             تعديل
           </AppButton>
 
           <span
             v-else-if="!item.can_edit"
-            class="text-[11px] font-medium text-text-muted bg-surface-ground border border-surface-border px-2.5 py-1 rounded-lg"
+            class="text-[11px] font-medium text-text-muted bg-surface-ground border border-surface-border px-2 py-1 rounded-lg"
             title="لا يمكن التعديل لوجود شهر أحدث معتمد"
           >
             مقفل
@@ -283,6 +309,13 @@
         </div>
       </template>
     </AppTable>
+
+    <PayrollDisburseModal
+      v-if="isDisburseModalOpen"
+      v-model="isDisburseModalOpen"
+      :batch="batchToDisburse"
+      @disbursed="fetchData"
+    />
   </AppCard>
 </template>
 
@@ -295,6 +328,7 @@ import { useToast } from 'vue-toastification'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import PayrollDisburseModal from './PayrollDisburseModal.vue'
 
 const emit = defineEmits(['edit-batch'])
 
@@ -304,15 +338,23 @@ const toast = useToast()
 
 const isCancelled = (batch) => batch?.status === 'cancelled'
 
+const isDisburseModalOpen = ref(false)
+const batchToDisburse = ref(null)
+
+const openDisburseModal = (batch) => {
+  batchToDisburse.value = batch
+  isDisburseModalOpen.value = true
+}
+
 const tableHeaders = computed(() => [
   { key: 'batch_info', label: 'المسير / تاريخ الاعتماد', class: 'min-w-[165px]' },
-  { key: 'description', label: 'البيان والفترة المالية', class: 'min-w-[200px]' },
-  { key: 'run_type', label: 'نوع المسير', class: 'min-w-[125px]' },
-  { key: 'status', label: 'الحالة والصرف', class: 'min-w-[135px]' },
-  { key: 'employees_count', label: 'الموظفين', class: 'text-center min-w-[95px]' },
+  { key: 'description', label: 'البيان والفترة المالية', class: 'min-w-[190px]' },
+  { key: 'run_type', label: 'نوع المسير', class: 'min-w-[115px]' },
+  { key: 'status', label: 'الحالة والصرف', class: 'min-w-[140px]' },
+  { key: 'employees_count', label: 'الموظفين', class: 'text-center min-w-[90px]' },
   { key: 'total_amount', label: 'إجمالي الصافي', class: 'text-left min-w-[140px]' },
-  { key: 'journal_entry', label: 'رقم القيد', class: 'min-w-[105px]' },
-  { key: 'actions', label: 'الإجراءات', class: 'text-left min-w-[195px]' },
+  { key: 'journal_entry', label: 'أرقام القيود', class: 'min-w-[115px]' },
+  { key: 'actions', label: 'الإجراءات', class: 'text-left min-w-[260px]' },
 ])
 
 const fetchData = () => {
@@ -326,6 +368,20 @@ onMounted(() => {
 })
 
 const downloadingBatchId = ref(null)
+const downloadingCashBatchId = ref(null)
+
+const extractBlobErrorMessage = async (err, fallback) => {
+  try {
+    if (err.response?.data instanceof Blob) {
+      const text = await err.response.data.text()
+      const parsed = JSON.parse(text)
+      if (parsed?.message) return parsed.message
+    }
+  } catch {
+    // ignore parse failure
+  }
+  return err.response?.data?.message || fallback
+}
 
 const downloadBankFile = async (batch) => {
   if (isCancelled(batch)) return
@@ -348,11 +404,41 @@ const downloadBankFile = async (batch) => {
 
     toast.success('تم تصدير ملف البنك بنجاح.')
   } catch (err) {
-    const errorMsg = err.response?.data?.message || 'فشل تحميل ملف البنك، يرجى المحاولة لاحقاً.'
+    const errorMsg = await extractBlobErrorMessage(err, 'فشل تحميل ملف البنك، يرجى المحاولة لاحقاً.')
     toast.error(errorMsg)
-    console.error('Download error:', err)
   } finally {
     downloadingBatchId.value = null
+  }
+}
+
+const downloadCashSheet = async (batch) => {
+  if (isCancelled(batch)) return
+
+  try {
+    downloadingCashBatchId.value = batch.id
+    const response = await payrollService.exportCashSheet(batch.id)
+
+    const url = window.URL.createObjectURL(
+      new Blob([response.data], { type: 'text/csv;charset=utf-8;' }),
+    )
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', `Cash_Payroll_Sheet_Batch_${batch.number || batch.id}.csv`)
+    document.body.appendChild(link)
+    link.click()
+
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+
+    toast.success('تم تصدير كشف الصرف النقدي (كاش) بنجاح.')
+  } catch (err) {
+    const errorMsg = await extractBlobErrorMessage(
+      err,
+      'فشل تحميل كشف الصرف النقدي (كاش).',
+    )
+    toast.error(errorMsg)
+  } finally {
+    downloadingCashBatchId.value = null
   }
 }
 

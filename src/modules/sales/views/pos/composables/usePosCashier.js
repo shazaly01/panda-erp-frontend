@@ -2,11 +2,19 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useToast } from 'vue-toastification'
 import posTerminalService from '@/modules/sales/services/posTerminal.service'
+import posTableService from '@/modules/sales/services/posTable.service'
 import salesInvoiceService from '@/modules/sales/services/salesInvoice.service'
 import { useSalesInvoiceStore } from '@/modules/sales/stores/salesInvoiceStore'
 import { useCustomerStore } from '@/modules/sales/stores/customerStore'
+import { formatCurrency } from '@/utils/formatters'
+import {
+  buildKitchenTicketHtml,
+  buildTablePreCheckHtml,
+  openThermalReceiptWindow,
+} from '@/modules/sales/views/pos/utils/posTablePrintBuilder'
 
 const STORAGE_KEY_AUTO_PREVIEW = 'erp_pos_auto_preview'
+const STORAGE_KEY_AUTO_KITCHEN = 'erp_pos_auto_kitchen_ticket'
 const BROADCAST_CHANNEL_NAME = 'erp_pos_sales_channel'
 
 const roundMoney = (value) => {
@@ -69,6 +77,7 @@ export function usePosCashier(shiftRef, terminalRef) {
   const cartItems = ref([])
   const activeDraftId = ref(null)
   const activeDraftNumber = ref('')
+  const activeTableId = ref(null)
 
   const orderType = ref('standard')
   const tableLabel = ref('')
@@ -79,6 +88,43 @@ export function usePosCashier(shiftRef, terminalRef) {
   const notes = ref('')
   const partnerId = ref(null)
   const customerNameText = ref('')
+
+  // =========================================================
+  // 3.5 حالة شبكة الطاولات التفاعلية وبون المطبخ
+  // =========================================================
+  const posTables = ref([])
+  const loadingTables = ref(false)
+  const isAssigningTable = ref(false)
+  const busyTableId = ref(null)
+  const isTablesViewOpen = ref(false)
+  const isTransferMode = ref(false)
+  const pendingTransferTarget = ref(null)
+  const generatingQuickTables = ref(false)
+
+  const readInitialAutoKitchen = () => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_AUTO_KITCHEN)
+      if (saved !== null) return saved === 'true'
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+    return false
+  }
+
+  const autoPrintKitchenTicket = ref(readInitialAutoKitchen())
+
+  watch(autoPrintKitchenTicket, (val) => {
+    try {
+      localStorage.setItem(STORAGE_KEY_AUTO_KITCHEN, String(Boolean(val)))
+    } catch {
+      // تجاهل
+    }
+  })
+
+  const occupiedTablesCount = computed(() => posTables.value.filter((t) => t.is_occupied).length)
+  const activeTable = computed(
+    () => posTables.value.find((t) => Number(t.id) === Number(activeTableId.value)) || null,
+  )
 
   // =========================================================
   // 4. السلال المعلّقة، التحصيل، المعاينة، ووضع ملء الشاشة
@@ -145,6 +191,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     subtotal: 0,
     total_amount: 0,
     base_stock: null,
+    inventory_policy: 'direct_deduction',
     available_units: [],
     is_price_overridden: false,
     notes: '',
@@ -186,6 +233,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     line.subtotal = 0
     line.total_amount = 0
     line.base_stock = null
+    line.inventory_policy = 'direct_deduction'
     line.available_units = []
     line.is_price_overridden = false
   }
@@ -326,8 +374,16 @@ export function usePosCashier(shiftRef, terminalRef) {
     return (Number(line.unit_price) || 0) < minPrice
   }
 
+  const resolveProductEffectivePolicy = (product) => {
+    if (!product) return 'direct_deduction'
+    if (product.effective_inventory_policy) return product.effective_inventory_policy
+    if (product.type === 'service') return 'no_stock_deduction'
+    return product.inventory_policy || 'direct_deduction'
+  }
+
   const getLineAvailableStock = (line) => {
-    if (!line?.product_id || line.base_stock === null || line.base_stock === undefined) return null
+    if (!line?.product_id || line.inventory_policy === 'no_stock_deduction') return null
+    if (line.base_stock === null || line.base_stock === undefined) return null
     const unit = findMatchedUnit(line.available_units, line.unit_id, line.product_unit_id)
     const factor = unit?.conversion_factor > 0 ? unit.conversion_factor : 1
     return roundMoney(Number(line.base_stock) / factor)
@@ -385,6 +441,7 @@ export function usePosCashier(shiftRef, terminalRef) {
         discount_value: Number(item.discount_value) || 0,
         tax_rate: Number(item.tax_rate) || 0,
         base_stock: item.base_stock ?? null,
+        inventory_policy: item.inventory_policy || 'direct_deduction',
         available_units: item.available_units || [],
         is_price_overridden: Boolean(item.is_price_overridden),
         notes: item.notes || '',
@@ -394,6 +451,7 @@ export function usePosCashier(shiftRef, terminalRef) {
         shift_id: shiftId.value,
         activeDraftId: activeDraftId.value,
         activeDraftNumber: activeDraftNumber.value,
+        activeTableId: activeTableId.value,
         orderType: orderType.value,
         tableLabel: tableLabel.value,
         discountType: discountType.value,
@@ -435,6 +493,7 @@ export function usePosCashier(shiftRef, terminalRef) {
 
       activeDraftId.value = parsed.activeDraftId || null
       activeDraftNumber.value = parsed.activeDraftNumber || ''
+      activeTableId.value = parsed.activeTableId || null
       orderType.value =
         parsed.orderType || (effectiveSettings.value.enable_order_types ? 'dine_in' : 'standard')
       tableLabel.value = parsed.tableLabel || ''
@@ -476,6 +535,7 @@ export function usePosCashier(shiftRef, terminalRef) {
       cartItems,
       activeDraftId,
       activeDraftNumber,
+      activeTableId,
       orderType,
       tableLabel,
       discountType,
@@ -600,6 +660,7 @@ export function usePosCashier(shiftRef, terminalRef) {
       product.available_quantity !== undefined && product.available_quantity !== null
         ? Number(product.available_quantity)
         : null
+    row.inventory_policy = resolveProductEffectivePolicy(product)
     row.available_units = normalizedUnits
     row.is_price_overridden = false
 
@@ -712,6 +773,7 @@ export function usePosCashier(shiftRef, terminalRef) {
         product.available_quantity !== undefined && product.available_quantity !== null
           ? Number(product.available_quantity)
           : null,
+      inventory_policy: resolveProductEffectivePolicy(product),
       available_units: normalizedUnits,
       is_price_overridden: false,
       notes: '',
@@ -841,7 +903,10 @@ export function usePosCashier(shiftRef, terminalRef) {
     if (keepDraftCleared) {
       activeDraftId.value = null
       activeDraftNumber.value = ''
+      activeTableId.value = null
     }
+    isTransferMode.value = false
+    pendingTransferTarget.value = null
     orderType.value = effectiveSettings.value.enable_order_types ? 'dine_in' : 'standard'
     tableLabel.value = ''
     discountType.value = 'fixed'
@@ -1114,6 +1179,10 @@ export function usePosCashier(shiftRef, terminalRef) {
 
     const payload = {
       shift_id: Number(shiftId.value),
+      pos_table_id:
+        effectiveSettings.value.enable_tables && activeTableId.value
+          ? Number(activeTableId.value)
+          : null,
       channel: 'pos',
       order_type: effectiveSettings.value.enable_order_types ? orderType.value : 'standard',
       table_label:
@@ -1152,11 +1221,286 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   /**
+   * جلب خريطة الطاولات الحية لنقطة البيع الحالية
+   */
+  const fetchTables = async () => {
+    if (!terminalId.value || !effectiveSettings.value.enable_tables) {
+      posTables.value = []
+      return []
+    }
+    loadingTables.value = true
+    try {
+      const response = await posTableService.getByTerminal(terminalId.value, { only_active: 1 })
+      posTables.value = Array.isArray(response.data?.data) ? response.data.data : []
+      return posTables.value
+    } catch (err) {
+      console.error('فشل جلب طاولات نقطة البيع:', err)
+      return []
+    } finally {
+      loadingTables.value = false
+    }
+  }
+
+  const openTablesView = (transfer = false) => {
+    isTransferMode.value = Boolean(transfer)
+    isTablesViewOpen.value = true
+    fetchTables()
+  }
+
+  const closeTablesView = () => {
+    isTablesViewOpen.value = false
+    isTransferMode.value = false
+  }
+
+  const selectCategory = (categoryId) => {
+    selectedCategoryId.value = categoryId
+    isTablesViewOpen.value = false
+    isTransferMode.value = false
+  }
+
+  const quickGenerateDefaultTables = async (count = 15) => {
+    if (!terminalId.value || generatingQuickTables.value) return
+    generatingQuickTables.value = true
+    try {
+      const res = await posTableService.bulkGenerate(terminalId.value, {
+        count,
+        prefix: 'طاولة',
+        start_number: 1,
+        capacity: 4,
+      })
+      toast.success(res.data?.message || `تم توليد (${count}) طاولة بنجاح.`)
+      await fetchTables()
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'تعذر توليد الطاولات تلقائياً.')
+    } finally {
+      generatingQuickTables.value = false
+    }
+  }
+
+  /**
+   * تسكين السلة على طاولة فارغة أو دمج إضافات على طاولة مشغولة بعملية ذرية
+   */
+  const assignCartToTable = async (table) => {
+    if (!table?.id || isAssigningTable.value || isCheckingOut.value) return null
+    if (!validateCartBeforeSubmit()) return null
+
+    isAssigningTable.value = true
+    busyTableId.value = table.id
+
+    try {
+      const base = buildBaseInvoicePayload([], false)
+      const response = await posTableService.assignOrder(table.id, {
+        shift_id: base.shift_id,
+        partner_id: base.partner_id ?? null,
+        customer_name_text: base.customer_name_text,
+        discount_type: base.discount_type,
+        discount_value: base.discount_value,
+        service_charge: base.service_charge,
+        delivery_fee: base.delivery_fee,
+        notes: base.notes,
+        items: base.items,
+      })
+
+      const data = response.data?.data || {}
+      const action = data.action || 'opened'
+      const savedInvoice = data.invoice || null
+      const addedItems = Array.isArray(data.added_items) ? data.added_items : []
+      const updatedTable = data.table || table
+
+      const totalFormatted = formatCurrency(savedInvoice?.total_amount || 0)
+      if (action === 'appended') {
+        toast.success(
+          `تمت إضافة (${addedItems.length} صنف) إلى (${updatedTable.name}) — الإجمالي: ${totalFormatted}`,
+        )
+      } else {
+        toast.success(`تم فتح (${updatedTable.name}) وحفظ الطلب — الإجمالي: ${totalFormatted}`)
+      }
+
+      if (autoPrintKitchenTicket.value && addedItems.length > 0) {
+        const ticketHtml = buildKitchenTicketHtml({
+          tableName: updatedTable.name,
+          section: updatedTable.section,
+          invoiceNumber: savedInvoice?.invoice_number || '',
+          action,
+          cashierName: shiftRef.value?.user?.name || '',
+          items: addedItems,
+          notes: base.notes || '',
+        })
+        openThermalReceiptWindow(ticketHtml)
+      }
+
+      resetCart(true)
+      isTablesViewOpen.value = false
+      isTransferMode.value = false
+      Promise.allSettled([fetchTables(), fetchSuspendedOrders()])
+      return data
+    } catch (err) {
+      const validationErrs = err.response?.data?.errors
+      if (validationErrs && typeof validationErrs === 'object') {
+        const firstKey = Object.keys(validationErrs)[0]
+        const firstMsg = Array.isArray(validationErrs[firstKey])
+          ? validationErrs[firstKey][0]
+          : validationErrs[firstKey]
+        toast.error(firstMsg || err.response?.data?.message || 'تعذر حفظ طلب الطاولة.')
+      } else {
+        toast.error(err.response?.data?.message || 'تعذر حفظ أو إضافة الطلب على الطاولة.')
+      }
+      throw err
+    } finally {
+      isAssigningTable.value = false
+      busyTableId.value = null
+    }
+  }
+
+  /**
+   * السلوك الذكي عند النقر على أي طاولة في شبكة الطاولات حسب سياق السلة الحالي
+   */
+  const handleTableTap = async (table) => {
+    if (!table?.id || isAssigningTable.value || isSuspending.value || isCheckingOut.value) return
+
+    // 1. وضع نقل الطاولة
+    if (isTransferMode.value) {
+      if (!activeTableId.value || !activeDraftId.value) {
+        isTransferMode.value = false
+        return
+      }
+      if (Number(table.id) === Number(activeTableId.value)) {
+        toast.info('هذه هي الطاولة الحالية نفسها.')
+        return
+      }
+      if (table.is_occupied) {
+        toast.warning(`(${table.name}) مشغولة حالياً — يرجى اختيار طاولة متاحة.`)
+        return
+      }
+      pendingTransferTarget.value = table
+      return
+    }
+
+    // 2. السلة تحتوي على أصناف جديدة ولم تكن طاولة قيد التعديل => فتح أو إضافة فورية بضغطة واحدة
+    if (validCartItems.value.length > 0 && !activeDraftId.value) {
+      await assignCartToTable(table)
+      return
+    }
+
+    // 3. السلة تعرض حالياً طاولة مفتوحة قيد التعديل
+    if (activeDraftId.value) {
+      if (Number(table.id) === Number(activeTableId.value)) {
+        await suspendCurrentCart()
+        isTablesViewOpen.value = false
+        return
+      }
+      if (!table.is_occupied && activeTableId.value) {
+        pendingTransferTarget.value = table
+        return
+      }
+      if (table.is_occupied && table.active_order?.id) {
+        await loadSuspendedOrderToCart(table.active_order, false)
+        return
+      }
+    }
+
+    // 4. السلة فارغة تماماً
+    if (table.is_occupied && table.active_order?.id) {
+      await loadSuspendedOrderToCart(table.active_order, false)
+      return
+    }
+
+    // طاولة متاحة والسلة فارغة => تحديدها كطاولة نشطة والانتقال للمنيو
+    orderType.value = 'dine_in'
+    activeTableId.value = table.id
+    tableLabel.value = table.name
+    isTablesViewOpen.value = false
+    toast.info(`تم اختيار (${table.name}) — اختر الأصناف من المنيو ثم احفظها أو حصّلها.`)
+  }
+
+  /**
+   * تحصيل فوري لطاولة مشغولة بضغطة واحدة من بطاقتها
+   */
+  const quickCheckoutTable = async (table) => {
+    if (!table?.active_order?.id || isAssigningTable.value || isCheckingOut.value) return
+    busyTableId.value = table.id
+    try {
+      await loadSuspendedOrderToCart(table.active_order, true)
+    } finally {
+      busyTableId.value = null
+    }
+  }
+
+  /**
+   * تنفيذ نقل الطلب بعد التأكيد
+   */
+  const confirmTableTransfer = async () => {
+    const target = pendingTransferTarget.value
+    if (!target?.id || !activeTableId.value || isAssigningTable.value) {
+      pendingTransferTarget.value = null
+      return
+    }
+
+    isAssigningTable.value = true
+    busyTableId.value = target.id
+    try {
+      const res = await posTableService.transfer(activeTableId.value, target.id)
+      const data = res.data?.data || {}
+      const newTable = data.to_table || target
+
+      activeTableId.value = newTable.id
+      tableLabel.value = newTable.name
+      pendingTransferTarget.value = null
+      isTransferMode.value = false
+      isTablesViewOpen.value = false
+
+      toast.success(res.data?.message || `تم نقل الطلب إلى (${newTable.name}) بنجاح.`)
+      Promise.allSettled([fetchTables(), fetchSuspendedOrders()])
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'تعذر نقل الطلب إلى الطاولة المحددة.')
+    } finally {
+      isAssigningTable.value = false
+      busyTableId.value = null
+    }
+  }
+
+  /**
+   * طباعة فاتورة مبدئية (شيك طاولة) حرارية 80mm قبل السداد
+   */
+  const printActiveTablePreCheck = () => {
+    if (validCartItems.value.length === 0) {
+      toast.warning('لا توجد أصناف في السلة لطباعة الفاتورة المبدئية.')
+      return
+    }
+    const html = buildTablePreCheckHtml({
+      companyName: import.meta.env.VITE_COMPANY_NAME || '',
+      tableName: tableLabel.value || activeTable.value?.name || 'طلب صالة',
+      section: activeTable.value?.section || '',
+      invoiceNumber: activeDraftNumber.value || '',
+      cashierName: shiftRef.value?.user?.name || '',
+      customerName: customerNameText.value?.trim() || selectedPartner.value?.name || '',
+      items: validCartItems.value,
+      subtotal: subtotal.value,
+      discountAmount: headerDiscountAmount.value,
+      serviceCharge: effectiveServiceCharge.value,
+      deliveryFee: effectiveDeliveryFee.value,
+      vatAmount: itemsTaxAmount.value,
+      grandTotal: grandTotal.value,
+      notes: notes.value || '',
+    })
+    openThermalReceiptWindow(html)
+  }
+
+  /**
    * تعليق السلة الحالية أو حفظ/تحديث طاولة مفتوحة كمسودة (draft)
    */
   const suspendCurrentCart = async (customLabel = null) => {
-    if (isSuspending.value || isCheckingOut.value) return null
+    if (isSuspending.value || isCheckingOut.value || isAssigningTable.value) return null
     if (!validateCartBeforeSubmit()) return null
+
+    // إذا تم تحديد طاولة من الشبكة ولم تكن مسودة قيد التعديل، نستخدم المسار الذري المقفل
+    if (!activeDraftId.value && activeTableId.value && effectiveSettings.value.enable_tables) {
+      const targetTable = activeTable.value || {
+        id: activeTableId.value,
+        name: tableLabel.value || `طاولة #${activeTableId.value}`,
+      }
+      return assignCartToTable(targetTable)
+    }
 
     if (customLabel !== null && effectiveSettings.value.enable_tables) {
       tableLabel.value = String(customLabel).trim()
@@ -1169,7 +1513,11 @@ export function usePosCashier(shiftRef, terminalRef) {
 
       if (activeDraftId.value) {
         response = await salesInvoiceStore.updateInvoice(activeDraftId.value, payload)
-        toast.success('تم تحديث الطلب المعلّق بنجاح.')
+        toast.success(
+          tableLabel.value
+            ? `تم حفظ تعديلات (${tableLabel.value}) بنجاح.`
+            : 'تم تحديث الطلب المعلّق بنجاح.',
+        )
       } else {
         response = await salesInvoiceStore.createInvoice(payload)
         toast.success(
@@ -1181,7 +1529,8 @@ export function usePosCashier(shiftRef, terminalRef) {
 
       const saved = response?.data || response
       resetCart(true)
-      await fetchSuspendedOrders()
+      isTablesViewOpen.value = false
+      await Promise.allSettled([fetchSuspendedOrders(), fetchTables()])
       window.dispatchEvent(new CustomEvent('pos:focus-barcode'))
       return saved
     } catch (err) {
@@ -1206,10 +1555,11 @@ export function usePosCashier(shiftRef, terminalRef) {
 
       activeDraftId.value = fullInvoice.id
       activeDraftNumber.value = fullInvoice.invoice_number || `#${fullInvoice.id}`
+      activeTableId.value = fullInvoice.pos_table_id || null
       orderType.value =
         fullInvoice.order_type ||
         (effectiveSettings.value.enable_order_types ? 'dine_in' : 'standard')
-      tableLabel.value = fullInvoice.table_label || ''
+      tableLabel.value = fullInvoice.table_label || fullInvoice.pos_table?.name || ''
       discountType.value = fullInvoice.discount_type || 'fixed'
       discountValue.value = Number(fullInvoice.discount_value) || 0
       serviceCharge.value = Number(fullInvoice.service_charge) || 0
@@ -1229,6 +1579,25 @@ export function usePosCashier(shiftRef, terminalRef) {
       cartItems.value = (fullInvoice.items || []).map((it) => {
         const normalizedUnits = normalizeProductUnits(it.available_units)
         const matched = findMatchedUnit(normalizedUnits, it.unit_id, null)
+        const catalogMatch = (catalogProducts.value || []).find(
+          (p) => Number(p.id) === Number(it.product_id),
+        )
+        const effectivePolicy =
+          it.effective_inventory_policy ||
+          (catalogMatch ? resolveProductEffectivePolicy(catalogMatch) : null) ||
+          (it.product_type === 'service'
+            ? 'no_stock_deduction'
+            : it.inventory_policy || 'direct_deduction')
+
+        const resolvedBaseStock =
+          effectivePolicy === 'no_stock_deduction'
+            ? null
+            : effectivePolicy === 'auto_deduct_bom_on_sale' && catalogMatch
+              ? Number(catalogMatch.producible_quantity ?? catalogMatch.available_quantity ?? 0)
+              : it.current_stock !== undefined && it.current_stock !== null
+                ? Number(it.current_stock)
+                : null
+
         const line = {
           uid: `draft_${it.id || it.product_id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           id: it.id || null,
@@ -1248,10 +1617,8 @@ export function usePosCashier(shiftRef, terminalRef) {
           tax_amount: Number(it.tax_amount) || 0,
           subtotal: Number(it.subtotal) || 0,
           total_amount: Number(it.total_amount) || 0,
-          base_stock:
-            it.current_stock !== undefined && it.current_stock !== null
-              ? Number(it.current_stock)
-              : null,
+          base_stock: resolvedBaseStock,
+          inventory_policy: effectivePolicy,
           available_units: normalizedUnits,
           is_price_overridden: true,
           notes: it.notes || '',
@@ -1266,6 +1633,8 @@ export function usePosCashier(shiftRef, terminalRef) {
 
       ensureTrailingEmptyRow()
       isSuspendedDrawerOpen.value = false
+      isTablesViewOpen.value = false
+      isTransferMode.value = false
 
       if (openCheckoutImmediately) {
         isCheckoutModalOpen.value = true
@@ -1294,10 +1663,10 @@ export function usePosCashier(shiftRef, terminalRef) {
       if (activeDraftId.value === draft.id) {
         resetCart(true)
       }
-      await fetchSuspendedOrders()
+      await Promise.allSettled([fetchSuspendedOrders(), fetchTables()])
       toast.success('تم حذف الطلب المعلّق بنجاح.')
     } catch (err) {
-      toast.error(salesInvoiceStore.error || 'تعذر حذف الطلب المعلّق.')
+      toast.error(err.response?.data?.message || salesInvoiceStore.error || 'تعذر حذف الطلب المعلّق.')
     }
   }
 
@@ -1351,6 +1720,9 @@ export function usePosCashier(shiftRef, terminalRef) {
       }
 
       const bgTasks = [fetchSuspendedOrders()]
+      if (effectiveSettings.value.enable_tables) {
+        bgTasks.push(fetchTables())
+      }
       if (shouldLoadCatalog.value) {
         bgTasks.push(loadCatalog())
       }
@@ -1441,6 +1813,10 @@ export function usePosCashier(shiftRef, terminalRef) {
 
     const tasks = [fetchSuspendedOrders()]
 
+    if (effectiveSettings.value.enable_tables) {
+      tasks.push(fetchTables())
+    }
+
     if (shouldLoadCatalog.value) {
       tasks.push(loadCatalog())
     }
@@ -1510,6 +1886,8 @@ export function usePosCashier(shiftRef, terminalRef) {
     validCartItems,
     activeDraftId,
     activeDraftNumber,
+    activeTableId,
+    activeTable,
     orderType,
     tableLabel,
     discountType,
@@ -1520,6 +1898,28 @@ export function usePosCashier(shiftRef, terminalRef) {
     partnerId,
     customerNameText,
     selectedPartner,
+
+    // شبكة الطاولات التفاعلية وبون المطبخ
+    posTables,
+    occupiedTablesCount,
+    loadingTables,
+    isAssigningTable,
+    busyTableId,
+    isTablesViewOpen,
+    isTransferMode,
+    pendingTransferTarget,
+    generatingQuickTables,
+    autoPrintKitchenTicket,
+    fetchTables,
+    openTablesView,
+    closeTablesView,
+    selectCategory,
+    quickGenerateDefaultTables,
+    assignCartToTable,
+    handleTableTap,
+    quickCheckoutTable,
+    confirmTableTransfer,
+    printActiveTablePreCheck,
 
     // الحسابات المالية
     subtotal,

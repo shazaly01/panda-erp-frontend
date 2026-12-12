@@ -195,6 +195,16 @@
 
           <div>
             <AppDropdown
+              id="payment_method"
+              label="طريقة صرف الراتب *"
+              v-model="form.payment_method"
+              :options="paymentMethodOptions"
+              required
+            />
+          </div>
+
+          <div>
+            <AppDropdown
               id="status"
               label="حالة الموظف *"
               v-model="form.status"
@@ -325,6 +335,11 @@ const employmentTypeOptions = [
   { id: 'intern', name: 'تدريب' },
 ]
 
+const paymentMethodOptions = [
+  { id: 'bank', name: 'تحويل بنكي' },
+  { id: 'cash', name: 'نقدي (كاش من الخزينة)' },
+]
+
 const statusOptions = [
   { id: 'in_service', name: 'في الخدمة' },
   { id: 'leave', name: 'إجازة' },
@@ -353,6 +368,7 @@ const defaultForm = () => ({
   gender: null,
   marital_status: null,
   employment_type: 'full_time',
+  payment_method: 'bank',
   status: 'in_service',
   department_id: null,
   position_id: null,
@@ -385,6 +401,7 @@ onMounted(async () => {
         gender: employeeData.gender || null,
         marital_status: employeeData.marital_status || null,
         employment_type: employeeData.employment_type || 'full_time',
+        payment_method: employeeData.payment_method || 'bank',
         status: employeeData.status || 'in_service',
         department_id: employeeData.department?.id || null,
         position_id: employeeData.position?.id || null,

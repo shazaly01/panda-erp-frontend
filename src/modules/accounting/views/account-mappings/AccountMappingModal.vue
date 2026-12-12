@@ -49,6 +49,7 @@
 
           <AccountMappingForm
             :initial-data="mapping"
+            :default-prefix="defaultPrefix"
             :is-saving="isSaving"
             :candidates="mappingStore.candidates"
             @submit="handleFormSubmit"
@@ -63,17 +64,20 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import AccountMappingForm from './AccountMappingForm.vue'
-import { useAccountMappingStore } from '../../stores/accountMappingStore' // 🌟 استدعاء الـ Store
+import { useAccountMappingStore } from '../../stores/accountMappingStore'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   mapping: { type: Object, default: null },
+  defaultPrefix: { type: String, default: 'hr' },
   isSaving: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'save'])
 
-const title = computed(() => 'تعديل التوجيه المحاسبي')
+const title = computed(() =>
+  props.mapping?.id ? 'تعديل التوجيه المحاسبي' : 'إضافة مفتاح ربط محاسبي مخصص',
+)
 
 // 🌟 تهيئة الـ Store
 const mappingStore = useAccountMappingStore()

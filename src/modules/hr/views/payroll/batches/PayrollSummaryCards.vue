@@ -1,12 +1,12 @@
 <!--src/modules/hr/views/payroll/batches/PayrollSummaryCards.vue-->
 <template>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
-    <!-- 1. إجمالي صافي الاستحقاق (100%) -->
+    <!-- 1. إجمالي صافي الاستحقاق (100%) + التراكمي السابق إن وجد -->
     <div
       class="bg-surface-section border border-surface-border rounded-xl p-4 shadow-sm flex flex-col justify-between"
     >
       <div class="flex justify-between items-center mb-1.5">
-        <span class="text-xs font-bold text-text-muted">إجمالي صافي الرواتب (100%)</span>
+        <span class="text-xs font-bold text-text-muted">إجمالي صافي الشهر (100%)</span>
         <span class="p-1.5 bg-emerald-500/10 text-emerald-600 rounded-lg">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
@@ -18,33 +18,46 @@
           </svg>
         </span>
       </div>
-      <div>
+      <div class="space-y-1">
         <span
           v-if="payrollStore.isSummaryLoading"
           class="animate-pulse inline-block h-7 w-28 bg-surface-border rounded"
         ></span>
-        <span v-else class="text-xl font-bold font-mono text-text-primary">
-          {{ formatCurrency(payrollStore.batchSummary.total_net) }}
-        </span>
+        <template v-else>
+          <span class="text-xl font-bold font-mono text-text-primary block">
+            {{ formatCurrency(payrollStore.batchSummary.total_net) }}
+          </span>
+          <div
+            v-if="payrollStore.hasPreviousArrears"
+            class="pt-1.5 mt-1 border-t border-surface-border/70 space-y-0.5 text-[11px]"
+          >
+            <div class="flex justify-between text-blue-600 dark:text-blue-400 font-medium">
+              <span>تراكمي سابق:</span>
+              <span class="font-mono font-bold">{{
+                formatCurrency(payrollStore.batchSummary.total_previous_unpaid)
+              }}</span>
+            </div>
+            <div class="flex justify-between text-text-secondary font-bold">
+              <span>الشامل (الحالي + التراكمي):</span>
+              <span class="font-mono">{{ formatCurrency(payrollStore.totalDueWithArrears) }}</span>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
 
-    <!-- 2. المبلغ المستلم للصرف (باستخدام AppCurrencyInput للتنسيق الفوري بالفواصل) -->
+    <!-- 2. المبلغ المستلم للصرف (يدعم التغطية الجزئية أو الفائض لسداد التراكمي) -->
     <div
       class="bg-surface-section border border-primary/30 rounded-xl p-4 shadow-sm flex flex-col justify-between"
     >
-      <div class="flex justify-between items-center gap-2 mb-1.5">
+      <div class="flex justify-between items-center gap-1.5 mb-1.5">
         <label for="disbursed-amount-input" class="text-xs font-bold text-text-primary">
           المبلغ المستلم للصرف
         </label>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap justify-end">
           <span
             class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full"
-            :class="
-              Number(payrollStore.disbursementPercentage) < 100
-                ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-            "
+            :class="percentageBadgeClass"
           >
             {{ payrollStore.disbursementPercentage }}%
           </span>
@@ -52,10 +65,19 @@
             v-if="payrollStore.hasCustomDisbursedAmount && !isDisabled"
             type="button"
             @click="payrollStore.resetDisbursedToFull()"
-            class="text-[11px] text-primary hover:underline font-bold"
-            title="إعادة المبلغ ليغطي 100% من الرواتب"
+            class="text-[10px] text-primary hover:underline font-bold cursor-pointer"
+            title="ضبط المبلغ ليغطي 100% من راتب الشهر الحالي"
           >
-            كامل
+            الشهر
+          </button>
+          <button
+            v-if="payrollStore.hasPreviousArrears && !isDisabled"
+            type="button"
+            @click="payrollStore.setDisbursedToTotalWithArrears()"
+            class="text-[10px] text-blue-600 dark:text-blue-400 hover:underline font-bold cursor-pointer"
+            title="ضبط المبلغ لتغطية الشهر الحالي + كامل التراكمي السابق"
+          >
+            الشامل
           </button>
         </div>
       </div>
@@ -71,21 +93,65 @@
           input-class="!py-1.5 !text-base !text-emerald-600 dark:!text-emerald-400 !bg-surface-ground !rounded-lg"
         />
 
+        <!-- شارة الفائض المسدد من التراكمي -->
         <div
-          v-if="remainingTotal > 0"
+          v-if="surplusForArrears > 0"
+          class="flex justify-between items-center text-[11px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-2 py-1 rounded-md"
+        >
+          <span>يغطي الشهر + سداد تراكمي:</span>
+          <span class="font-mono">+{{ formatCurrency(surplusForArrears) }}</span>
+        </div>
+
+        <!-- اختيار سياسة التوزيع عند وجود عجز وتراكمي سابق معاً -->
+        <div
+          v-else-if="showDeficitModeToggle"
+          class="flex items-center gap-1 bg-surface-ground p-0.5 rounded-lg border border-surface-border text-[10px]"
+        >
+          <button
+            type="button"
+            @click="payrollStore.setDisbursementMode('current_first')"
+            :disabled="isDisabled"
+            class="flex-1 py-1 px-1.5 rounded font-bold transition-colors cursor-pointer"
+            :class="
+              payrollStore.disbursementMode === 'current_first'
+                ? 'bg-primary text-white shadow-2xs'
+                : 'text-text-muted hover:text-text-primary'
+            "
+          >
+            نسبة من الشهر
+          </button>
+          <button
+            type="button"
+            @click="payrollStore.setDisbursementMode('cumulative_proportional')"
+            :disabled="isDisabled"
+            class="flex-1 py-1 px-1.5 rounded font-bold transition-colors cursor-pointer"
+            :class="
+              payrollStore.disbursementMode === 'cumulative_proportional'
+                ? 'bg-primary text-white shadow-2xs'
+                : 'text-text-muted hover:text-text-primary'
+            "
+          >
+            حسب التراكمي
+          </button>
+        </div>
+
+        <div
+          v-if="closingRemainingTotal > 0"
           class="flex justify-between items-center text-[11px] text-amber-600 dark:text-amber-400 font-medium"
         >
-          <span>المتبقي (مديونية للموظفين):</span>
-          <span class="font-mono font-bold">{{ formatCurrency(remainingTotal) }}</span>
+          <span>{{
+            payrollStore.hasPreviousArrears ? 'التراكمي المتبقي الجديد:' : 'المتبقي (مديونية للموظفين):'
+          }}</span>
+          <span class="font-mono font-bold">{{ formatCurrency(closingRemainingTotal) }}</span>
         </div>
       </div>
     </div>
 
-    <!-- 3. الاستحقاقات والاستقطاعات -->
+    <!-- 3. الاستحقاقات والـ Net الأول والاستقطاعات -->
     <div
       class="bg-surface-section border border-surface-border rounded-xl p-4 shadow-sm flex flex-col justify-between"
     >
-      <div class="flex justify-between items-center text-xs mb-2">
+      <div class="flex justify-between items-center text-xs mb-1.5">
         <span class="text-text-muted font-medium">إجمالي الاستحقاقات</span>
         <span class="font-mono font-bold text-sm text-text-primary">
           <span
@@ -98,8 +164,20 @@
         </span>
       </div>
 
-      <div class="pt-2 border-t border-surface-border flex justify-between items-center text-xs">
-        <span class="text-text-muted font-medium">إجمالي الاستقطاعات</span>
+      <div
+        v-if="hasPostNetDeductions"
+        class="py-1.5 border-t border-surface-border/70 flex justify-between items-center text-[11px]"
+      >
+        <span class="text-text-muted font-medium">الـ Net (قبل خصومات ما بعد الصافي)</span>
+        <span class="font-mono font-bold text-blue-600 dark:text-blue-400">
+          {{ formatCurrency(payrollStore.batchSummary.total_net_before_post_deductions) }}
+        </span>
+      </div>
+
+      <div class="pt-1.5 border-t border-surface-border flex justify-between items-center text-xs">
+        <span class="text-text-muted font-medium">
+          {{ hasPostNetDeductions ? 'إجمالي كل الاستقطاعات' : 'إجمالي الاستقطاعات' }}
+        </span>
         <span class="font-mono font-bold text-sm text-rose-600 dark:text-rose-400">
           <span
             v-if="payrollStore.isSummaryLoading"
@@ -112,7 +190,7 @@
       </div>
     </div>
 
-    <!-- 4. الموظفين المحددين -->
+    <!-- 4. الموظفون المحددون وتقسيم البنك مقابل الكاش -->
     <div
       class="bg-surface-section border border-surface-border rounded-xl p-4 shadow-sm flex flex-col justify-between"
     >
@@ -129,17 +207,35 @@
           </svg>
         </span>
       </div>
-      <div class="flex items-baseline gap-2">
-        <span
-          v-if="payrollStore.isSummaryLoading"
-          class="animate-pulse inline-block h-7 w-12 bg-surface-border rounded"
-        ></span>
-        <template v-else>
-          <span class="text-xl font-bold font-mono text-text-primary">
-            {{ payrollStore.batchSummary.employee_count }}
+      <div class="space-y-1.5">
+        <div class="flex items-baseline gap-2">
+          <span
+            v-if="payrollStore.isSummaryLoading"
+            class="animate-pulse inline-block h-7 w-12 bg-surface-border rounded"
+          ></span>
+          <template v-else>
+            <span class="text-xl font-bold font-mono text-text-primary">
+              {{ payrollStore.batchSummary.employee_count }}
+            </span>
+            <span class="text-xs text-text-muted">موظف</span>
+          </template>
+        </div>
+
+        <div
+          v-if="!payrollStore.isSummaryLoading && payrollStore.batchSummary.employee_count > 0"
+          class="flex items-center gap-2 pt-1.5 border-t border-surface-border/70 text-[11px]"
+        >
+          <span
+            class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300 font-bold"
+          >
+            بنك: {{ paymentMethodCounts.bank }}
           </span>
-          <span class="text-xs text-text-muted">موظف</span>
-        </template>
+          <span
+            class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300 font-bold"
+          >
+            كاش: {{ paymentMethodCounts.cash }}
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -156,10 +252,49 @@ const isDisabled = computed(() => {
   return payrollStore.isCurrentBatchLocked || payrollStore.isSummaryLoading
 })
 
-const remainingTotal = computed(() => {
+const hasPostNetDeductions = computed(() => {
+  return Number(payrollStore.batchSummary.total_post_net_deductions || 0) > 0
+})
+
+const surplusForArrears = computed(() => {
   const net = Number(payrollStore.batchSummary.total_net || 0)
   const disbursed = Number(payrollStore.disbursedAmount || 0)
-  return Math.max(0, Math.round((net - disbursed + Number.EPSILON) * 100) / 100)
+  if (!payrollStore.hasPreviousArrears || disbursed <= net) return 0
+  return Math.round((disbursed - net + Number.EPSILON) * 100) / 100
+})
+
+const showDeficitModeToggle = computed(() => {
+  const net = Number(payrollStore.batchSummary.total_net || 0)
+  const disbursed = Number(payrollStore.disbursedAmount || 0)
+  return payrollStore.hasPreviousArrears && disbursed > 0 && disbursed < net
+})
+
+const closingRemainingTotal = computed(() => {
+  const totalDue = Number(payrollStore.totalDueWithArrears || 0)
+  const disbursed = Number(payrollStore.disbursedAmount || 0)
+  return Math.max(0, Math.round((totalDue - disbursed + Number.EPSILON) * 100) / 100)
+})
+
+const percentageBadgeClass = computed(() => {
+  const pct = Number(payrollStore.disbursementPercentage || 0)
+  if (pct > 100) {
+    return 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
+  }
+  if (pct < 100) {
+    return 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+  }
+  return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+})
+
+const paymentMethodCounts = computed(() => {
+  const items = Object.values(payrollStore.batchSummary.items || {})
+  let bank = 0
+  let cash = 0
+  for (const item of items) {
+    if (item.payment_method === 'cash') cash++
+    else bank++
+  }
+  return { bank, cash }
 })
 
 const formatCurrency = (value) => {

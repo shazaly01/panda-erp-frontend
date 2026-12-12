@@ -32,21 +32,21 @@
             </button>
           </div>
 
-          <!-- حقل رقم/اسم الطاولة (يظهر فقط عند تفعيل enable_tables) -->
-          <div
+          <!-- مفتاح بون المطبخ التلقائي (يظهر فقط عند تفعيل الطاولات) -->
+          <label
             v-if="effectiveSettings.enable_tables"
-            class="flex items-center gap-2 bg-surface-card border border-surface-border rounded-xl px-3 h-10 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20"
+            class="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-surface-border bg-surface-card text-[11px] font-extrabold text-text-secondary hover:border-primary/60 hover:text-text-primary cursor-pointer select-none shrink-0"
+            title="طباعة بون مطبخ حراري 80mm تلقائياً بالأصناف المضافة فقط عند تسكين أو زيادة أي طاولة"
           >
-            <span class="text-xs font-bold text-text-muted whitespace-nowrap">الطاولة:</span>
             <input
-              type="text"
-              :value="tableLabel"
-              maxlength="50"
-              placeholder="مثال: T-04 أو صالة 2"
-              class="w-32 sm:w-36 bg-transparent text-xs font-black text-text-primary placeholder:text-text-muted placeholder:font-normal outline-none"
-              @input="$emit('update:tableLabel', $event.target.value)"
+              type="checkbox"
+              :checked="autoPrintKitchenTicket"
+              class="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+              @change="$emit('update:autoPrintKitchenTicket', $event.target.checked)"
             />
-          </div>
+            <PrinterIcon class="w-3.5 h-3.5 text-primary shrink-0" />
+            <span>بون مطبخ</span>
+          </label>
 
           <!-- البحث السريع داخل المنيو + زر تحديث الكتالوج -->
           <div class="flex items-center gap-2 flex-1 min-w-[200px]">
@@ -85,18 +85,52 @@
           </div>
         </div>
 
-        <!-- شريط تبويبات التصنيفات المعزولة -->
+        <!-- شريط تبويبات التصنيفات + تبويب الطاولات المدمج -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+          <!-- تبويب الطاولات كأول تصنيف بارز لتجربة لمس فورية -->
+          <template v-if="effectiveSettings.enable_tables">
+            <button
+              type="button"
+              :aria-pressed="isTablesViewOpen"
+              class="h-9 px-3.5 rounded-xl border-2 text-xs font-black whitespace-nowrap transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+              :class="
+                isTablesViewOpen
+                  ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                  : cartItems.length > 0 && !activeDraftId
+                    ? 'border-amber-500/80 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500 hover:text-white'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:border-amber-500'
+              "
+              @click="isTablesViewOpen ? $emit('close-tables-view') : $emit('open-tables-view', false)"
+            >
+              <Squares2X2Icon class="w-4 h-4 shrink-0" />
+              <span>الطاولات</span>
+              <span
+                class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-black"
+                :class="
+                  isTablesViewOpen
+                    ? 'bg-white/25 text-white'
+                    : occupiedTablesCount > 0
+                      ? 'bg-amber-500 text-white'
+                      : 'bg-surface-card text-text-secondary'
+                "
+              >
+                {{ occupiedTablesCount }}
+              </span>
+            </button>
+
+            <span class="h-6 w-px bg-surface-border shrink-0"></span>
+          </template>
+
           <button
             type="button"
-            :aria-pressed="selectedCategoryId === null"
+            :aria-pressed="!isTablesViewOpen && selectedCategoryId === null"
             class="h-9 px-4 rounded-xl border text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer shrink-0"
             :class="
-              selectedCategoryId === null
+              !isTablesViewOpen && selectedCategoryId === null
                 ? 'border-primary bg-primary/15 text-primary shadow-2xs'
                 : 'border-surface-border bg-surface-ground text-text-secondary hover:border-primary/50 hover:text-text-primary'
             "
-            @click="$emit('update:selectedCategoryId', null)"
+            @click="$emit('select-category', null)"
           >
             الكل ({{ catalogProducts.length }})
           </button>
@@ -105,26 +139,47 @@
             v-for="cat in categories"
             :key="cat.id"
             type="button"
-            :aria-pressed="selectedCategoryId === cat.id"
+            :aria-pressed="!isTablesViewOpen && selectedCategoryId === cat.id"
             class="h-9 px-4 rounded-xl border text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer shrink-0"
             :class="
-              selectedCategoryId === cat.id
+              !isTablesViewOpen && selectedCategoryId === cat.id
                 ? 'border-primary bg-primary/15 text-primary shadow-2xs'
                 : 'border-surface-border bg-surface-ground text-text-secondary hover:border-primary/50 hover:text-text-primary'
             "
-            @click="$emit('update:selectedCategoryId', cat.id)"
+            @click="$emit('select-category', cat.id)"
           >
             {{ cat.name }}
           </button>
         </div>
       </div>
 
-      <!-- شبكة بطاقات الأصناف اللمسية -->
+      <!-- شبكة بطاقات الطاولات أو شبكة بطاقات الأصناف اللمسية -->
       <div
         class="flex-1 min-h-0 overflow-y-auto bg-surface-section/60 rounded-2xl border border-surface-border p-3 custom-scrollbar"
       >
+        <PosTablesGrid
+          v-if="effectiveSettings.enable_tables && isTablesViewOpen"
+          :tables="posTables"
+          :loading="loadingTables"
+          :busy="isAssigningTable || isSuspending"
+          :busy-table-id="busyTableId"
+          :active-table-id="activeTableId"
+          :active-draft-id="activeDraftId"
+          :cart-items-count="cartItems.length"
+          :cart-grand-total="grandTotal"
+          :transfer-mode="isTransferMode"
+          :can-manage-tables="canManageTables"
+          :generating-quick-tables="generatingQuickTables"
+          @select-table="$emit('select-table', $event)"
+          @quick-checkout-table="$emit('quick-checkout-table', $event)"
+          @refresh="$emit('refresh-tables')"
+          @cancel-transfer="$emit('close-tables-view')"
+          @quick-generate-tables="$emit('quick-generate-tables', $event)"
+          @back-to-menu="$emit('close-tables-view')"
+        />
+
         <div
-          v-if="loadingCatalog && filteredCatalogProducts.length === 0"
+          v-else-if="loadingCatalog && filteredCatalogProducts.length === 0"
           class="h-full flex flex-col items-center justify-center gap-2 text-text-muted py-12"
         >
           <ArrowPathIcon class="w-8 h-8 text-primary animate-spin" />
@@ -173,7 +228,7 @@
               </div>
             </div>
 
-            <!-- السعر والرصيد -->
+            <!-- السعر والرصيد / حالة التوفر الذكية -->
             <div
               class="flex items-end justify-between gap-2 pt-2 border-t border-surface-border/60"
             >
@@ -181,12 +236,12 @@
                 {{ formatCurrency(product.resolved_price ?? 0) }}
               </span>
               <span
-                v-if="
-                  product.available_quantity !== undefined && product.available_quantity !== null
-                "
-                class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-surface-ground text-text-muted"
+                v-if="getProductStockBadge(product)"
+                class="text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap"
+                :class="getProductStockBadge(product).classes"
+                :title="getProductStockBadge(product).title"
               >
-                {{ product.available_quantity }}
+                {{ getProductStockBadge(product).label }}
               </span>
             </div>
           </button>
@@ -215,13 +270,53 @@
         </div>
 
         <button
-          v-if="cartItems.length > 0"
+          v-if="cartItems.length > 0 || activeDraftId || activeTableId"
           type="button"
           class="text-xs font-bold text-text-muted hover:text-danger transition-colors cursor-pointer"
           @click="$emit('reset-cart')"
         >
-          تفريغ السلة
+          {{ activeDraftId ? 'طلب جديد' : 'تفريغ السلة' }}
         </button>
+      </div>
+
+      <!-- شريط هوية الطاولة النشطة (يظهر عند اختيار طاولة أو استعراض طاولة مفتوحة) -->
+      <div
+        v-if="effectiveSettings.enable_tables && (activeTableId || tableLabel)"
+        class="px-3 py-2 bg-amber-50 dark:bg-amber-950/35 border-b border-amber-300/70 dark:border-amber-500/35 flex items-center justify-between gap-2 shrink-0"
+      >
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span
+            class="px-2 py-0.5 rounded-lg bg-amber-500 text-white text-xs font-black truncate max-w-[140px]"
+          >
+            {{ tableLabel || 'طاولة' }}
+          </span>
+          <span class="text-[10px] font-bold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+            {{ activeDraftId ? 'مفتوحة · قيد التعديل' : 'جديدة' }}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            v-if="cartItems.length > 0"
+            type="button"
+            class="px-2 py-1 rounded-lg bg-white dark:bg-surface-card border border-amber-300/80 dark:border-amber-500/40 text-[10px] font-extrabold text-amber-800 dark:text-amber-200 hover:bg-amber-500 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
+            title="طباعة فاتورة مبدئية (شيك طاولة) 80mm للزبون قبل السداد"
+            @click="$emit('print-pre-check')"
+          >
+            <PrinterIcon class="w-3 h-3" />
+            <span>شيك</span>
+          </button>
+
+          <button
+            v-if="activeDraftId && activeTableId"
+            type="button"
+            class="px-2 py-1 rounded-lg bg-white dark:bg-surface-card border border-blue-300/80 dark:border-blue-500/40 text-[10px] font-extrabold text-blue-700 dark:text-blue-300 hover:bg-blue-600 hover:text-white transition-colors cursor-pointer"
+            title="نقل هذا الطلب إلى طاولة أخرى متاحة"
+            @click="$emit('open-tables-view', true)"
+          >
+            نقل
+          </button>
+        </div>
       </div>
 
       <!-- قائمة الأصناف في السلة -->
@@ -386,21 +481,15 @@
           </span>
         </div>
 
-        <!-- أزرار التعليق والتحصيل -->
+        <!-- أزرار التعليق/الطاولات والتحصيل -->
         <div class="grid grid-cols-12 gap-2">
           <AppButton
             variant="secondary"
             class="col-span-5"
-            :disabled="cartItems.length === 0 || isSuspending || isCheckingOut"
-            @click="$emit('suspend-cart')"
+            :disabled="cartItems.length === 0 || isSuspending || isAssigningTable || isCheckingOut"
+            @click="handleSecondaryCartAction"
           >
-            {{
-              isSuspending
-                ? 'جاري الحفظ...'
-                : effectiveSettings.enable_tables
-                  ? 'حفظ الطاولة'
-                  : 'تعليق الطلب'
-            }}
+            {{ secondaryCartButtonLabel }}
           </AppButton>
 
           <AppButton
@@ -417,16 +506,18 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount } from 'vue'
+import { computed, onMounted, onBeforeUnmount } from 'vue'
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
+  PrinterIcon,
   ShoppingCartIcon,
   Squares2X2Icon,
   TrashIcon,
 } from '@heroicons/vue/24/outline'
 import { formatCurrency } from '@/utils/formatters'
 import AppButton from '@/components/ui/AppButton.vue'
+import PosTablesGrid from './PosTablesGrid.vue'
 
 const props = defineProps({
   cartItems: { type: Array, required: true },
@@ -439,6 +530,18 @@ const props = defineProps({
   loadingCatalog: { type: Boolean, default: false },
   orderType: { type: String, default: 'dine_in' },
   tableLabel: { type: String, default: '' },
+  activeTableId: { type: [Number, String, null], default: null },
+  activeDraftId: { type: [Number, String, null], default: null },
+  posTables: { type: Array, default: () => [] },
+  occupiedTablesCount: { type: Number, default: 0 },
+  loadingTables: { type: Boolean, default: false },
+  isAssigningTable: { type: Boolean, default: false },
+  busyTableId: { type: [Number, String, null], default: null },
+  isTablesViewOpen: { type: Boolean, default: false },
+  isTransferMode: { type: Boolean, default: false },
+  canManageTables: { type: Boolean, default: false },
+  generatingQuickTables: { type: Boolean, default: false },
+  autoPrintKitchenTicket: { type: Boolean, default: false },
   discountType: { type: String, default: 'fixed' },
   discountValue: { type: Number, default: 0 },
   serviceCharge: { type: Number, default: 0 },
@@ -460,15 +563,121 @@ const emit = defineEmits([
   'suspend-cart',
   'open-checkout',
   'reload-catalog',
+  'select-category',
+  'open-tables-view',
+  'close-tables-view',
+  'select-table',
+  'quick-checkout-table',
+  'refresh-tables',
+  'quick-generate-tables',
+  'print-pre-check',
   'update:selectedCategoryId',
   'update:catalogSearchQuery',
   'update:orderType',
   'update:tableLabel',
+  'update:autoPrintKitchenTicket',
   'update:discountType',
   'update:discountValue',
   'update:serviceCharge',
   'update:deliveryFee',
 ])
+
+const formatCompactQty = (val) => {
+  const num = Number(val)
+  if (!Number.isFinite(num)) return '0'
+  return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)))
+}
+
+const getProductStockBadge = (product) => {
+  if (!product) return null
+
+  const policy =
+    product.effective_inventory_policy ||
+    (product.type === 'service' ? 'no_stock_deduction' : product.inventory_policy || 'direct_deduction')
+
+  const stockMode = props.effectiveSettings?.stock_enforcement_mode || 'strict'
+
+  if (policy === 'no_stock_deduction') {
+    return {
+      label: product.type === 'service' ? 'خدمة' : 'عند الطلب',
+      classes: 'bg-surface-ground text-text-muted border border-surface-border/60',
+      title: 'صنف يُباع مباشرة دون خصم مخزون أو اشتراط رصيد',
+    }
+  }
+
+  if (policy === 'auto_deduct_bom_on_sale') {
+    const producible = Number(product.producible_quantity ?? product.available_quantity ?? 0)
+    const allowsBomNegative =
+      stockMode === 'allow_bom_negative' || stockMode === 'allow_all_negative'
+
+    if (producible > 0) {
+      return {
+        label: `وصفة · ${formatCompactQty(producible)}`,
+        classes: 'font-mono bg-primary/10 text-primary border border-primary/20',
+        title: `الكمية القابلة للتحضير من المواد الأولية المتوفرة حالياً: ${formatCompactQty(producible)}`,
+      }
+    }
+
+    if (allowsBomNegative) {
+      return {
+        label: 'وصفة · تحضير',
+        classes: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30',
+        title: 'أحد مكونات الوصفة ناقص في الرصيد، لكن نقطة البيع تسمح بالتحضير مع تسجيل الفارق بالسالب',
+      }
+    }
+
+    return {
+      label: 'وصفة · 0',
+      classes: 'font-mono bg-danger/10 text-danger border border-danger/25',
+      title: 'أحد مكونات الوصفة (BOM) غير متوفر بالمستودع',
+    }
+  }
+
+  if (product.available_quantity === undefined || product.available_quantity === null) {
+    return null
+  }
+
+  const stockQty = Number(product.available_quantity)
+  if (stockQty <= 0) {
+    return {
+      label: formatCompactQty(stockQty),
+      classes:
+        stockMode === 'allow_all_negative'
+          ? 'font-mono bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+          : 'font-mono bg-danger/10 text-danger border border-danger/25',
+      title: 'الرصيد المتوفر حالياً بالمستودع',
+    }
+  }
+
+  return {
+    label: formatCompactQty(stockQty),
+    classes: 'font-mono bg-surface-ground text-text-muted',
+    title: 'الرصيد المتوفر حالياً بالمستودع',
+  }
+}
+
+const secondaryCartButtonLabel = computed(() => {
+  if (props.isSuspending || props.isAssigningTable) return 'جاري الحفظ...'
+  if (props.activeDraftId) return 'حفظ التعديلات'
+  if (props.activeTableId && props.tableLabel) return `حفظ (${props.tableLabel})`
+  if (props.effectiveSettings.enable_tables && props.orderType === 'dine_in') {
+    return 'اختيار طاولة'
+  }
+  return 'تعليق الطلب'
+})
+
+const handleSecondaryCartAction = () => {
+  if (
+    props.effectiveSettings.enable_tables &&
+    props.orderType === 'dine_in' &&
+    !props.activeDraftId &&
+    !props.activeTableId
+  ) {
+    emit('open-tables-view', false)
+    return
+  }
+  emit('suspend-cart')
+}
 
 const orderTypeOptions = [
   { value: 'dine_in', label: 'صالة / محلي' },
