@@ -7,6 +7,7 @@ export const useBrandingStore = defineStore('branding', () => {
   const logoFullUrl = ref('')
   const logoMiniUrl = ref('')
   const faviconUrl = ref('')
+  const hiddenModules = ref([])
   const isLoaded = ref(false)
 
   // --- Actions ---
@@ -31,13 +32,16 @@ export const useBrandingStore = defineStore('branding', () => {
       }
 
       const result = await response.json()
-      const { app_name, logo_full_url, logo_mini_url, favicon_url } = result.data
+      const { app_name, logo_full_url, logo_mini_url, favicon_url, hidden_modules } = result.data
 
       // تحديث الحالة
       appName.value = app_name
       logoFullUrl.value = logo_full_url
       logoMiniUrl.value = logo_mini_url
       faviconUrl.value = favicon_url
+      hiddenModules.value = Array.isArray(hidden_modules)
+        ? hidden_modules.map((m) => String(m).trim().toLowerCase()).filter(Boolean)
+        : []
 
       // تحديث عناصر الـ DOM للمتصفح فوراً
       updateDOM()
@@ -64,13 +68,25 @@ export const useBrandingStore = defineStore('branding', () => {
     }
   }
 
+  /**
+   * التحقق مما إذا كان موديول معين مخفياً من الواجهة عبر إعدادات الخادم
+   * @param {string} moduleKey
+   * @returns {boolean}
+   */
+  function isModuleHidden(moduleKey) {
+    if (!moduleKey) return false
+    return hiddenModules.value.includes(String(moduleKey).trim().toLowerCase())
+  }
+
   // --- Return public API ---
   return {
     appName,
     logoFullUrl,
     logoMiniUrl,
     faviconUrl,
+    hiddenModules,
     isLoaded,
     fetchBranding,
+    isModuleHidden,
   }
 })

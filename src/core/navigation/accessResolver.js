@@ -1,8 +1,20 @@
 // src/core/navigation/accessResolver.js
+import { getActivePinia } from 'pinia'
 import { appMenus, systemSettingsMenu } from '@/core/menus'
+import { useBrandingStore } from '@/stores/brandingStore'
 
 // الترتيب القياسي لموديولات النظام عند البحث عن أول موديول متاح للمستخدم
 export const MODULE_ORDER = ['accounting', 'sales', 'purchasing', 'inventory', 'hr', 'clinic']
+
+/**
+ * التحقق مما إذا كان الموديول مخفياً عبر إعدادات الخادم (HIDDEN_MODULES)
+ * @param {string | null | undefined} moduleKey
+ * @returns {boolean}
+ */
+function isModuleHiddenByConfig(moduleKey) {
+  if (!moduleKey || !getActivePinia()) return false
+  return useBrandingStore().isModuleHidden(moduleKey)
+}
 
 /**
  * التحقق مما إذا كان المستخدم يملك صلاحية الوصول إلى مسار معين (بما في ذلك المسارات الأب والابن)
@@ -12,6 +24,11 @@ export const MODULE_ORDER = ['accounting', 'sales', 'purchasing', 'inventory', '
  */
 export function canAccessRoute(route, authStore) {
   if (!route || !Array.isArray(route.matched) || route.matched.length === 0) {
+    return false
+  }
+
+  const routeModule = detectModuleFromRoute(route)
+  if (isModuleHiddenByConfig(routeModule)) {
     return false
   }
 
@@ -85,6 +102,8 @@ function extractAccessibleRouteNames(menuItems, authStore, router) {
  * @returns {string[]}
  */
 export function getModuleAccessibleRoutes(moduleKey, authStore, router) {
+  if (isModuleHiddenByConfig(moduleKey)) return []
+
   const rawMenu = appMenus[moduleKey]
   if (!Array.isArray(rawMenu)) return []
 
