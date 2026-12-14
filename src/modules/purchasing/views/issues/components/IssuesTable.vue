@@ -101,6 +101,16 @@
             </svg>
           </button>
 
+          <!-- زر تسجيل كعهدة: متاح لأذونات الصرف المؤكدة -->
+          <button
+            v-if="isIssued(item)"
+            @click="$emit('create-custody', item)"
+            class="px-2 py-1 text-[11px] font-bold rounded-lg bg-primary/10 text-primary border border-primary/25 hover:bg-primary hover:text-white transition-colors cursor-pointer"
+            title="تسجيل بنود الإذن كعهدة عينية على موظف"
+          >
+            تسجيل كعهدة
+          </button>
+
           <!-- زر طباعة إذن الصرف A4 -->
           <button
             @click="$emit('print-issue', item)"
@@ -179,6 +189,7 @@ defineEmits([
   'confirm-issue',
   'row-clicked',
   'print-issue',
+  'create-custody',
 ])
 
 const tableHeaders = computed(() => [
@@ -193,6 +204,11 @@ const tableHeaders = computed(() => [
 const isDraft = (item) => {
   const status = item.status?.value || item.status
   return status === 'draft'
+}
+
+const isIssued = (item) => {
+  const status = item.status?.value || item.status
+  return status === 'issued' || status === 'confirmed'
 }
 
 const canEdit = (item) => {

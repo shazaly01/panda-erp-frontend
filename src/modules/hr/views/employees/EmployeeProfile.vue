@@ -383,6 +383,73 @@
               لا يوجد عقد نشط ومُعتمد لهذا الموظف.
             </div>
           </div>
+
+          <!-- التبويب 4: العهد العينية وإخلاء الطرف -->
+          <div v-if="activeTab === 'custodies'" class="space-y-4">
+            <div
+              class="flex flex-wrap justify-between items-center gap-2 pb-2 border-b border-surface-border/80"
+            >
+              <h3 class="text-xs sm:text-sm font-black text-text-primary flex items-center gap-1.5">
+                <span class="w-1.5 h-3.5 rounded-full bg-primary inline-block"></span>
+                <span>العهد العينية وإخلاء الطرف</span>
+              </h3>
+
+              <AppBadge
+                v-if="employeeClearance"
+                :variant="employeeClearance.is_clear ? 'success' : 'warning'"
+                size="sm"
+                pill
+              >
+                {{
+                  employeeClearance.is_clear
+                    ? 'الطرف مُخلى بالكامل'
+                    : `عهد مفتوحة: ${employeeClearance.active_custodies_count}`
+                }}
+              </AppBadge>
+            </div>
+
+            <div v-if="isLoadingCustodies" class="py-10 text-center text-xs text-text-muted">
+              جاري تحميل العهد العينية للموظف...
+            </div>
+
+            <div
+              v-else-if="!employeeClearance?.custodies?.length"
+              class="text-center py-12 text-text-muted text-xs font-medium bg-surface-card border border-dashed border-surface-border rounded-xl"
+            >
+              لا توجد أي عهد عينية مفتوحة بذمة هذا الموظف حالياً.
+            </div>
+
+            <div v-else class="space-y-2.5">
+              <div
+                v-for="item in employeeClearance.custodies"
+                :key="item.id"
+                class="p-3.5 rounded-xl bg-surface-card border border-surface-border flex flex-wrap justify-between items-center gap-3 text-xs"
+              >
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-primary/10 text-primary">
+                      {{ item.code }}
+                    </span>
+                    <span class="font-black text-text-primary">{{ item.item_name }}</span>
+                  </div>
+                  <div class="text-[11px] text-text-muted flex flex-wrap gap-2">
+                    <span v-if="item.category?.name">{{ item.category.name }}</span>
+                    <span v-if="item.reference_number" class="font-mono">SN: {{ item.reference_number }}</span>
+                    <span v-if="item.received_date" class="font-mono">استلم: {{ item.received_date }}</span>
+                  </div>
+                </div>
+
+                <div class="text-left space-y-1">
+                  <div class="font-mono font-black text-primary">
+                    {{ formatCurrency(item.estimated_value || 0) }}
+                  </div>
+                  <span class="text-[10px] text-text-muted block">
+                    الحالة: {{ item.condition_label || item.condition }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -406,6 +473,8 @@ import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/stores/authStore'
 import { useEmployeeStore } from '@/modules/hr/stores/employeeStore'
 import { useShiftStore } from '@/modules/hr/stores/shiftStore'
+import { useCustodyStore } from '@/modules/hr/stores/custodyStore'
+import { formatCurrency } from '@/utils/formatters'
 
 import AppButton from '@/components/ui/AppButton.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -419,16 +488,20 @@ const toast = useToast()
 const authStore = useAuthStore()
 const employeeStore = useEmployeeStore()
 const shiftStore = useShiftStore()
+const custodyStore = useCustodyStore()
 
 const employeeId = computed(() => route.params.id)
 const { singleEmployee: employee, loading: isLoading } = storeToRefs(employeeStore)
 const { employeeShifts, loading: isLoadingShifts } = storeToRefs(shiftStore)
+const { employeeClearance } = storeToRefs(custodyStore)
+const isLoadingCustodies = ref(false)
 
 const activeTab = ref('general')
 const tabs = [
   { id: 'general', name: 'البيانات الشخصية والوظيفية' },
   { id: 'shifts', name: 'الورديات والدوام' },
   { id: 'contracts', name: 'العقود والرواتب' },
+  { id: 'custodies', name: 'العهد وإخلاء الطرف' },
 ]
 
 const loadEmployeeData = async () => {
@@ -448,9 +521,21 @@ const loadEmployeeShifts = async () => {
   }
 }
 
+const loadEmployeeClearance = async () => {
+  isLoadingCustodies.value = true
+  try {
+    await custodyStore.fetchEmployeeClearance(employeeId.value)
+  } catch {
+    console.error('فشل جلب عهد الموظف')
+  } finally {
+    isLoadingCustodies.value = false
+  }
+}
+
 onMounted(() => {
   loadEmployeeData()
   loadEmployeeShifts()
+  loadEmployeeClearance()
 })
 
 const isShiftModalOpen = ref(false)

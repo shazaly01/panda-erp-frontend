@@ -6,6 +6,7 @@ import {
   ClockIcon,
   CurrencyDollarIcon,
   WifiIcon,
+  WrenchScrewdriverIcon,
   ClipboardDocumentCheckIcon,
   PresentationChartLineIcon,
 } from '@heroicons/vue/24/outline'
@@ -86,6 +87,12 @@ export default [
         routeName: 'InternetVouchersList',
         icon: WifiIcon,
         permission: 'internet_vouchers.view',
+      },
+      {
+        name: 'العهد العينية (المعدات)',
+        routeName: 'CustodiesList',
+        icon: WrenchScrewdriverIcon,
+        permission: 'hr.custodies.view',
       },
     ],
   },

@@ -53,6 +53,16 @@
       @confirm-issue="handleConfirmIssue"
       @row-clicked="handleRowClicked"
       @print-issue="handlePrintIssue"
+      @create-custody="handleCreateCustody"
+    />
+
+    <CustodyFromIssueModal
+      v-if="isCustodyModalOpen"
+      v-model="isCustodyModalOpen"
+      :preselected-issue="issueForCustody"
+      :categories="activeCategories"
+      :employees="allEmployees"
+      @created="onCustodyCreated"
     />
   </div>
 </template>
@@ -62,13 +72,21 @@ import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { usePurchaseIssueStore } from '@/modules/purchasing/stores/purchaseIssueStore'
+import { useCustodyStore } from '@/modules/hr/stores/custodyStore'
+import { useEmployeeStore } from '@/modules/hr/stores/employeeStore'
+import { storeToRefs } from 'pinia'
 
 import IssuesFilter from './components/IssuesFilter.vue'
 import IssuesTable from './components/IssuesTable.vue'
+import CustodyFromIssueModal from '@/modules/hr/views/custodies/components/CustodyFromIssueModal.vue'
 
 const router = useRouter()
 const toast = useToast()
 const issueStore = usePurchaseIssueStore()
+const custodyStore = useCustodyStore()
+const employeeStore = useEmployeeStore()
+const { activeCategories } = storeToRefs(custodyStore)
+const { allEmployees } = storeToRefs(employeeStore)
 
 // ==========================================
 // 1. متغيرات الفلاتر والبحث
@@ -129,6 +147,22 @@ const handleEditIssue = (issue) => {
 
 const handleRowClicked = (issue) => {
   router.push(`/app/purchasing/issues/${issue.id}`)
+}
+
+const isCustodyModalOpen = ref(false)
+const issueForCustody = ref(null)
+
+const handleCreateCustody = async (issue) => {
+  issueForCustody.value = issue
+  await Promise.all([
+    activeCategories.value.length ? Promise.resolve() : custodyStore.fetchActiveCategories(),
+    allEmployees.value.length ? Promise.resolve() : employeeStore.fetchAllEmployees(),
+  ])
+  isCustodyModalOpen.value = true
+}
+
+const onCustodyCreated = () => {
+  issueForCustody.value = null
 }
 
 const handlePrintIssue = (issue) => {

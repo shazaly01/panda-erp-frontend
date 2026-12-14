@@ -40,6 +40,7 @@ const DepartmentMonthlyAttendancePrint = () =>
 const TeamAttendancePage = () => import('./views/attendance/TeamAttendancePage.vue')
 const LeavesList = () => import('./views/leaves/LeavesList.vue')
 const LoansList = () => import('./views/loans/LoansList.vue')
+const CustodiesList = () => import('./views/custodies/CustodiesList.vue')
 
 // 🌟 منظومة اللوائح والمخالفات والجزاءات التأديبية
 const ViolationTypesList = () => import('./views/disciplinary/ViolationTypesList.vue')
@@ -201,6 +202,15 @@ export const hrDashboardRoutes = [
         name: 'LoansList',
         component: LoansList,
         meta: { permission: 'hr.loans.view' },
+      },
+      {
+        path: 'custodies',
+        name: 'CustodiesList',
+        component: CustodiesList,
+        meta: {
+          permission: 'hr.custodies.view',
+          pageTitle: 'إدارة العهد العينية (الآلات والمعدات)',
+        },
       },
       {
         path: 'disciplinary-actions',

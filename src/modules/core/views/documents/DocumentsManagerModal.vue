@@ -226,6 +226,7 @@ const getTargetLabel = (type) => {
     project: 'المشروع',
     employee: 'الموظف ووثائقه الشخصية',
     contract: 'عقد العمل والملاحق الإدارية',
+    custody: 'العهدة العينية ومحاضر التسليم',
   }
   return labels[type] || 'جهة داخلية غير معرفة'
 }

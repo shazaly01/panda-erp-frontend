@@ -52,6 +52,12 @@
             <option value="hr_certificate">شهادة ثبوتية / مؤهل علمي</option>
           </template>
 
+          <template v-else-if="targetType === 'custody'">
+            <option value="receipt">محضر استلام / إرجاع عهدة</option>
+            <option value="invoice">فاتورة شراء المعدة</option>
+            <option value="other">صورة المعدة / مستند عام</option>
+          </template>
+
           <template v-else>
             <option value="company_license">الرخصة التجارية / السجل</option>
             <option value="invoice">فاتورة مالية</option>
