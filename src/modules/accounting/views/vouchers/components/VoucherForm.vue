@@ -235,6 +235,7 @@
                   ? 'ابحث عن حساب، عميل، أو مصدر الإيراد...'
                   : 'ابحث عن حساب مصروف، مورد، موظف، أو جهة صرف...'
               "
+              :context="searchContext"
               @select="handleSelectAccount(0, $event)"
             />
           </div>
@@ -271,6 +272,30 @@
               title="تغيير الحساب"
             >
               تغيير
+            </button>
+          </div>
+
+          <!-- رصيد الطرف الحالي ورابط تخصيص السداد على فواتيره المفتوحة -->
+          <div
+            v-if="singleLine.account_id && hasPartyBalance(singleLine)"
+            class="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-bold"
+          >
+            <span class="text-text-muted">
+              الرصيد الحالي:
+              <span class="font-mono font-black text-text-primary" dir="ltr">
+                {{ formatNumber(Math.abs(singleLine._party.balance)) }}
+              </span>
+              <span v-if="singleLine._party.balance_hint" class="mr-1">
+                {{ singleLine._party.balance_hint }}
+              </span>
+            </span>
+            <button
+              v-if="canAllocate(singleLine) && !(allocation.open && allocation.index === 0)"
+              type="button"
+              @click="openAllocation(0)"
+              class="text-primary hover:text-primary-dark hover:underline cursor-pointer"
+            >
+              تخصيص على الفواتير
             </button>
           </div>
         </div>
@@ -418,6 +443,7 @@
                           ? 'ابحث عن حساب، عميل، أو مصدر الإيراد...'
                           : 'ابحث عن حساب مصروف، مورد، موظف، أو جهة صرف...'
                       "
+                      :context="searchContext"
                       @select="handleSelectAccount(index, $event)"
                     />
                   </div>
@@ -445,14 +471,25 @@
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      @click="resetLineAccount(index)"
-                      class="px-2 py-1 text-[11px] font-bold rounded-lg border border-surface-border bg-surface-card hover:border-primary hover:text-primary text-text-secondary transition-colors shrink-0 cursor-pointer"
-                      title="تغيير الحساب"
-                    >
-                      تغيير
-                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button
+                        v-if="canAllocate(line)"
+                        type="button"
+                        @click="openAllocation(index)"
+                        class="px-2 py-1 text-[11px] font-bold rounded-lg border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+                        title="تخصيص السداد على الفواتير المفتوحة"
+                      >
+                        تخصيص
+                      </button>
+                      <button
+                        type="button"
+                        @click="resetLineAccount(index)"
+                        class="px-2 py-1 text-[11px] font-bold rounded-lg border border-surface-border bg-surface-card hover:border-primary hover:text-primary text-text-secondary transition-colors shrink-0 cursor-pointer"
+                        title="تغيير الحساب"
+                      >
+                        تغيير
+                      </button>
+                    </div>
                   </div>
                 </td>
 
@@ -592,6 +629,121 @@
             </strong>
           </span>
         </div>
+      </div>
+
+      <!-- ج) تخصيص السداد على الفواتير المفتوحة للعميل / المورد (اختياري: بدونه يُسجَّل المبلغ على الحساب) -->
+      <div
+        v-if="allocation.open"
+        class="mt-3.5 rounded-xl border border-primary/35 bg-surface-section overflow-hidden"
+      >
+        <div
+          class="px-3.5 py-2 bg-surface-ground/70 border-b border-surface-border flex flex-wrap items-center justify-between gap-2"
+        >
+          <div class="text-xs font-bold text-text-secondary">
+            الفواتير المفتوحة —
+            <span class="text-text-primary">{{ allocation.partyName }}</span>
+            <span class="mr-2 text-text-muted">
+              الرصيد:
+              <span class="font-mono font-black text-text-primary" dir="ltr">
+                {{ formatNumber(Math.abs(allocation.balance)) }}
+              </span>
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              v-if="allocation.documents.length"
+              type="button"
+              @click="autoAllocate"
+              class="h-7 px-3 text-[11px] font-black rounded-lg border border-primary/45 bg-surface-card text-primary hover:bg-primary hover:text-white transition-all cursor-pointer"
+            >
+              توزيع تلقائي (الأقدم أولاً)
+            </button>
+            <button
+              type="button"
+              @click="closeAllocation"
+              class="h-7 px-3 text-[11px] font-bold rounded-lg border border-surface-border bg-surface-card text-text-secondary hover:border-primary hover:text-primary transition-colors cursor-pointer"
+            >
+              إغلاق
+            </button>
+          </div>
+        </div>
+
+        <div v-if="allocation.loading" class="p-4 text-center text-xs font-bold text-text-muted">
+          جارٍ تحميل الفواتير المفتوحة...
+        </div>
+
+        <div
+          v-else-if="!allocation.documents.length"
+          class="p-4 text-center text-xs font-bold text-text-muted"
+        >
+          لا توجد فواتير مفتوحة، وسيُسجَّل المبلغ دفعةً على الحساب.
+        </div>
+
+        <template v-else>
+          <div class="overflow-x-auto max-h-64 overflow-y-auto">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-surface-card text-text-secondary font-black sticky top-0">
+                <tr>
+                  <th class="px-3 py-2">رقم الفاتورة</th>
+                  <th class="px-3 py-2">التاريخ</th>
+                  <th class="px-3 py-2">الاستحقاق</th>
+                  <th class="px-3 py-2 text-left">الإجمالي</th>
+                  <th class="px-3 py-2 text-left">المتبقي</th>
+                  <th class="px-3 py-2 w-40 text-center">المبلغ المخصص</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-border/60">
+                <tr v-for="doc in allocation.documents" :key="doc.reference_id">
+                  <td class="px-3 py-2 font-mono font-bold text-primary">{{ doc.number }}</td>
+                  <td class="px-3 py-2 font-mono text-text-secondary">{{ doc.date }}</td>
+                  <td class="px-3 py-2 font-mono text-text-secondary">{{ doc.due_date || '—' }}</td>
+                  <td class="px-3 py-2 font-mono text-left text-text-secondary" dir="ltr">
+                    {{ formatNumber(doc.total_amount) }}
+                  </td>
+                  <td class="px-3 py-2 font-mono font-black text-left text-text-primary" dir="ltr">
+                    {{ formatNumber(doc.remaining) }}
+                  </td>
+                  <td class="px-3 py-1.5">
+                    <input
+                      v-model.number="allocation.amounts[doc.reference_id]"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      :max="doc.remaining"
+                      placeholder="0.00"
+                      class="w-full h-8 px-2 text-center font-mono font-black text-xs rounded-lg border border-surface-border bg-surface-card text-text-primary focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                    />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div
+            class="px-3.5 py-2 bg-surface-ground/60 border-t border-surface-border flex flex-wrap items-center justify-between gap-2 text-xs font-bold"
+          >
+            <div class="flex items-center gap-4 text-text-secondary">
+              <span>
+                المخصص على الفواتير:
+                <strong class="font-mono text-primary" dir="ltr">{{ formatNumber(allocatedTotal) }}</strong>
+              </span>
+              <span>
+                دفعة على الحساب:
+                <strong class="font-mono text-text-primary" dir="ltr">
+                  {{ formatNumber(allocationOnAccount) }}
+                </strong>
+              </span>
+            </div>
+            <button
+              type="button"
+              @click="applyAllocation"
+              :disabled="allocatedTotal <= 0"
+              class="h-8 px-4 text-xs font-black rounded-lg bg-primary text-white hover:bg-primary-dark disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+            >
+              تطبيق التخصيص
+            </button>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -752,6 +904,7 @@ import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCurrencyInput from '@/components/ui/AppCurrencyInput.vue'
 import AccountPartySearchGrid from '@/components/ui/AccountPartySearchGrid.vue'
+import partySearchService from '@/modules/accounting/services/partySearch.service'
 import { formatCurrency } from '@/utils/formatters'
 
 const props = defineProps({
@@ -770,6 +923,10 @@ const emit = defineEmits(['submit', 'cancel'])
 const toast = useToast()
 
 const isReceipt = computed(() => props.type === 'receipt')
+// سياق البحث: في القبض يظهر العملاء أولاً، وفي الصرف الموردون والموظفون أولاً
+const searchContext = computed(() => (isReceipt.value ? 'receipt' : 'payment'))
+// نوع الطرف الذي تُخصَّص فواتيره في هذا السند: القبض من العملاء، والصرف للموردين
+const allocationPartyType = computed(() => (isReceipt.value ? 'customer' : 'supplier'))
 const isEditMode = computed(() => !!props.initialData?.id)
 const isPostedEdit = computed(() => isEditMode.value && props.initialData?.status === 'posted')
 
@@ -792,6 +949,7 @@ const createEmptyLine = () => ({
   reference_type: null,
   reference_id: null,
   reference_label: null,
+  _party: null,
 })
 
 const form = ref({
@@ -927,8 +1085,17 @@ watch(
               _key: Date.now() + i,
               _autoDescription: '',
               account_id: d.account?.id || d.account_id,
-              account_code: d.account?.code || d.account_code || '',
-              account_name: d.account?.name || d.account_name || '',
+              // سطر على طرف مساعد يُعرض باسم الطرف وكوده (كما اختير عند الإنشاء) لا باسم الحساب الرئيسي
+              account_code: d.party?.code || d.account?.code || d.account_code || '',
+              account_name: d.party?.name || d.account?.name || d.account_name || '',
+              _party: d.party
+                ? {
+                    statement_type: d.party.statement_type || null,
+                    statement_id: d.party.id,
+                    balance: null,
+                    balance_hint: null,
+                  }
+                : null,
               cost_center_id: d.cost_center?.id || d.cost_center_id || '',
               amount: Number(d.amount) || '',
               description: d.description || '',
@@ -1012,11 +1179,28 @@ const handleSelectAccount = (index, item) => {
   const line = form.value.details[index]
   if (!line) return
 
-  line.account_id = item.account_id || item.id
+  if (!item?.account_id) {
+    toast.error(item?.disabled_reason || 'العنصر المختار غير مربوط بحساب مالي.')
+    return
+  }
+
+  // الحساب والطرف يأتيان صريحين من محرك البحث (الحساب الرئيسي + هوية العميل/المورد/الموظف)
+  line.account_id = item.account_id
   line.account_code = item.code
   line.account_name = item.name
-  line.party_type = item.party_type || item.type || null
-  line.party_id = item.party_id || item.id ? String(item.party_id || item.id) : null
+  line.party_type = item.party_type || null
+  line.party_id = item.party_id ? String(item.party_id) : null
+  line.reference_type = null
+  line.reference_id = null
+  line.reference_label = null
+  line._party = item.statement_type
+    ? {
+        statement_type: item.statement_type,
+        statement_id: item.statement_id,
+        balance: item.balance ?? null,
+        balance_hint: item.balance_hint || null,
+      }
+    : null
 
   if (!line.cost_center_id && props.defaultCostCenterId) {
     line.cost_center_id = props.defaultCostCenterId
@@ -1043,9 +1227,169 @@ const handleSelectAccount = (index, item) => {
   nextTick(() => {
     focusInput(isMultiAccountMode.value ? `amount-${index}` : 'single-amount')
   })
+
+  // عرض الفواتير المفتوحة تلقائياً للعميل في القبض وللمورد في الصرف (تُغلق بصمت إن لم توجد فواتير)
+  if (canAllocate(line)) {
+    openAllocation(index, { silentWhenEmpty: true })
+  }
+}
+
+// ============================================
+// تخصيص السداد على الفواتير المفتوحة
+// ============================================
+const allocation = ref({
+  open: false,
+  loading: false,
+  index: null,
+  partyName: '',
+  balance: 0,
+  documents: [],
+  amounts: {},
+})
+
+const hasPartyBalance = (line) =>
+  line?._party && line._party.balance !== null && line._party.balance !== undefined
+
+const canAllocate = (line) =>
+  Boolean(
+    line?.account_id &&
+      !line.reference_id &&
+      line._party?.statement_type === allocationPartyType.value &&
+      line._party?.statement_id,
+  )
+
+const allocatedTotal = computed(() =>
+  Number(
+    allocation.value.documents
+      .reduce((sum, doc) => sum + (Number(allocation.value.amounts[doc.reference_id]) || 0), 0)
+      .toFixed(2),
+  ),
+)
+
+const allocationOnAccount = computed(() => {
+  const line = form.value.details[allocation.value.index]
+  const lineAmount = Number(line?.amount) || 0
+  return lineAmount > allocatedTotal.value ? Number((lineAmount - allocatedTotal.value).toFixed(2)) : 0
+})
+
+const closeAllocation = () => {
+  allocation.value = { open: false, loading: false, index: null, partyName: '', balance: 0, documents: [], amounts: {} }
+}
+
+const openAllocation = async (index, { silentWhenEmpty = false } = {}) => {
+  const line = form.value.details[index]
+  if (!canAllocate(line)) return
+
+  allocation.value = {
+    open: !silentWhenEmpty,
+    loading: true,
+    index,
+    partyName: line.account_name,
+    balance: line._party.balance ?? 0,
+    documents: [],
+    amounts: {},
+  }
+
+  try {
+    const data = await partySearchService.getOpenDocuments(allocationPartyType.value, line._party.statement_id)
+    // تجاهل الاستجابة إن تغيّر السطر أثناء التحميل
+    if (allocation.value.index !== index || form.value.details[index] !== line) return
+
+    allocation.value.documents = data.documents || []
+    allocation.value.balance = data.balance ?? allocation.value.balance
+    line._party.balance = allocation.value.balance
+    allocation.value.open = allocation.value.documents.length > 0 || !silentWhenEmpty
+  } catch {
+    if (!silentWhenEmpty) toast.error('تعذر جلب الفواتير المفتوحة لهذا الطرف.')
+    closeAllocation()
+  } finally {
+    allocation.value.loading = false
+  }
+}
+
+const autoAllocate = () => {
+  const line = form.value.details[allocation.value.index]
+  const totalOpen = allocation.value.documents.reduce((sum, doc) => sum + Number(doc.remaining || 0), 0)
+  // بدون مبلغ مكتوب: تُسدَّد كل الفواتير المفتوحة، ومع مبلغ: يُوزَّع على الأقدم فالأحدث
+  let remaining = Number(line?.amount) > 0 ? Number(line.amount) : totalOpen
+  const amounts = {}
+
+  for (const doc of allocation.value.documents) {
+    const value = Math.min(remaining, Number(doc.remaining || 0))
+    amounts[doc.reference_id] = value > 0 ? Number(value.toFixed(2)) : ''
+    remaining = Number((remaining - Math.max(value, 0)).toFixed(2))
+  }
+
+  allocation.value.amounts = amounts
+}
+
+const applyAllocation = () => {
+  const index = allocation.value.index
+  const line = form.value.details[index]
+  if (!line) return closeAllocation()
+
+  for (const doc of allocation.value.documents) {
+    const value = Number(allocation.value.amounts[doc.reference_id]) || 0
+    if (value < 0 || value > Number(doc.remaining) + 0.009) {
+      return toast.error(`المبلغ المخصص للفاتورة ${doc.number} يتجاوز المتبقي عليها.`)
+    }
+  }
+
+  const total = allocatedTotal.value
+  if (total <= 0) return toast.error('حدد مبلغاً لفاتورة واحدة على الأقل.')
+
+  const lineAmount = Number(line.amount) > 0 ? Number(line.amount) : total
+  if (total > lineAmount + 0.009) {
+    return toast.error('مجموع المبالغ المخصصة أكبر من مبلغ السطر. عدّل المبلغ أو التخصيص.')
+  }
+
+  const prefix = isReceipt.value ? 'سداد فاتورة' : 'سداد فاتورة شراء'
+  const baseLine = {
+    account_id: line.account_id,
+    account_code: line.account_code,
+    account_name: line.account_name,
+    cost_center_id: line.cost_center_id,
+    party_type: line.party_type,
+    party_id: line.party_id,
+    _party: line._party,
+  }
+
+  const newLines = allocation.value.documents
+    .filter((doc) => (Number(allocation.value.amounts[doc.reference_id]) || 0) > 0)
+    .map((doc) => ({
+      ...createEmptyLine(),
+      ...baseLine,
+      amount: Number(allocation.value.amounts[doc.reference_id]),
+      description: `${prefix} ${doc.number} - ${line.account_name}`,
+      reference_type: doc.reference_type,
+      reference_id: doc.reference_id,
+      reference_label: `${isReceipt.value ? 'فاتورة' : 'فاتورة شراء'} ${doc.number}`,
+    }))
+
+  const onAccount = Number((lineAmount - total).toFixed(2))
+  if (onAccount > 0.009) {
+    newLines.push({
+      ...createEmptyLine(),
+      ...baseLine,
+      amount: onAccount,
+      description: `دفعة على الحساب - ${line.account_name}`,
+    })
+  }
+
+  form.value.details.splice(index, 1, ...newLines)
+  if (form.value.details.length > 1) {
+    isMultiAccountMode.value = true
+  }
+
+  closeAllocation()
+  toast.success('تم تخصيص السداد على الفواتير المحددة.')
 }
 
 const resetLineAccount = (index) => {
+  if (allocation.value.index === index) {
+    closeAllocation()
+  }
+
   const line = form.value.details[index]
   if (line) {
     if (line.description === line._autoDescription) {
@@ -1066,6 +1410,7 @@ const resetLineAccount = (index) => {
     line.reference_type = null
     line.reference_id = null
     line.reference_label = null
+    line._party = null
   }
 }
 
@@ -1074,6 +1419,11 @@ const addNewEmptyLine = () => {
 }
 
 const removeLine = (index) => {
+  // حذف سطر يغيّر ترتيب الأسطر، فيُغلق لوح التخصيص حتى لا يُطبَّق على سطر آخر
+  if (allocation.value.open) {
+    closeAllocation()
+  }
+
   if (form.value.details.length > 1) {
     form.value.details.splice(index, 1)
   } else {

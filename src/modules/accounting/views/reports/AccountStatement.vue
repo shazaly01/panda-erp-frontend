@@ -32,30 +32,41 @@
           <div class="lg:col-span-4">
             <label class="block text-sm font-bold text-primary mb-2 flex items-center gap-2">
               <MagnifyingGlassIcon class="w-5 h-5" />
-              البحث عن الحساب المالي
+              البحث عن حساب أو عميل أو مورد أو موظف
             </label>
-            <AutoComplete
-              v-model="selectedAccount"
-              :suggestions="filteredAccounts"
-              @complete="searchAccounts"
-              @item-select="onAccountSelected"
-              optionLabel="name"
-              placeholder="ابحث باسم أو رقم الحساب..."
-              class="w-full block"
-              inputClass="w-full"
-              :pt="autoCompleteStyles"
+            <AccountPartySearchGrid
+              context="statement"
+              :allowed-types="['account', 'partner', 'employee']"
+              placeholder="ابحث بالاسم أو الكود أو الهاتف..."
+              @select="onTargetSelected"
+            />
+
+            <div
+              v-if="selectedAccount"
+              class="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold"
             >
-              <template #option="slotProps">
-                <div class="flex items-center gap-3">
-                  <span
-                    class="text-xs font-bold font-mono text-primary bg-primary/10 px-2 py-0.5 rounded"
-                  >
-                    {{ slotProps.option.code }}
-                  </span>
-                  <span class="text-sm font-semibold text-white">{{ slotProps.option.name }}</span>
-                </div>
-              </template>
-            </AutoComplete>
+              <span class="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+                {{ targetTypeLabel }}
+              </span>
+              <span v-if="selectedAccount.code" class="font-mono text-slate-400">
+                {{ selectedAccount.code }}
+              </span>
+              <span class="text-white">{{ selectedAccount.name }}</span>
+
+              <!-- عميل ومورد في نفس الوقت: كشف مجمّع بالرصيد الصافي (مقاصة) -->
+              <button
+                v-if="['customer', 'supplier', 'partner'].includes(selectedAccount.statement_type)"
+                type="button"
+                @click="togglePartnerCombined"
+                class="px-2 py-0.5 rounded border border-slate-700 text-slate-300 hover:text-white hover:border-primary transition-colors cursor-pointer"
+              >
+                {{
+                  selectedAccount.statement_type === 'partner'
+                    ? 'عرض الكشف المنفصل'
+                    : 'كشف مجمّع (عميل + مورد)'
+                }}
+              </button>
+            </div>
           </div>
 
           <div class="lg:col-span-2">
@@ -143,6 +154,83 @@
         />
       </div>
 
+      <!-- حساب رئيسي بدفتر مساعد: المجموع = الموزّع على الأطراف + غير الموزّع -->
+      <div
+        v-if="reportData.subledger"
+        class="bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden no-print"
+      >
+        <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="text-sm font-bold text-slate-300">
+            حساب رئيسي ({{ reportData.subledger.type_label }}) — رصيده موزّع على الأطراف:
+            <span class="font-mono text-emerald-400 mx-1" dir="ltr">
+              {{ formatNumber(reportData.subledger.assigned_balance) }}
+            </span>
+            <template v-if="Math.abs(reportData.subledger.unassigned_balance) >= 0.01">
+              وغير موزّع:
+              <span class="font-mono text-amber-400 mx-1" dir="ltr">
+                {{ formatNumber(reportData.subledger.unassigned_balance) }}
+              </span>
+            </template>
+          </div>
+          <button
+            type="button"
+            @click="toggleSubledgerBalances"
+            class="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-all text-xs font-bold border border-slate-700 flex items-center gap-2 cursor-pointer"
+          >
+            <ArrowPathIcon v-if="subledgerLoading" class="w-4 h-4 animate-spin" />
+            {{ subledgerBalances ? 'إخفاء أرصدة الأطراف' : 'عرض أرصدة الأطراف' }}
+          </button>
+        </div>
+
+        <div v-if="subledgerBalances" class="border-t border-slate-800 max-h-96 overflow-y-auto">
+          <table class="w-full text-right">
+            <thead class="bg-slate-800/50 border-b border-slate-700 sticky top-0">
+              <tr>
+                <th class="p-3 text-xs font-bold text-slate-400">الكود</th>
+                <th class="p-3 text-xs font-bold text-slate-400">الطرف</th>
+                <th class="p-3 text-xs font-bold text-slate-400 text-left">مدين</th>
+                <th class="p-3 text-xs font-bold text-slate-400 text-left">دائن</th>
+                <th class="p-3 text-xs font-bold text-slate-400 text-left">الرصيد</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <tr v-if="!subledgerBalances.parties.length">
+                <td colspan="5" class="p-4 text-center text-sm text-slate-500 font-bold">
+                  لا توجد أرصدة مفتوحة للأطراف حتى تاريخ نهاية الكشف.
+                </td>
+              </tr>
+              <tr
+                v-for="party in subledgerBalances.parties"
+                :key="`${party.party_type}-${party.party_id}`"
+                @click="openPartyStatement(party)"
+                class="hover:bg-slate-800/40 transition-colors cursor-pointer"
+                title="انقر لعرض كشف حساب الطرف"
+              >
+                <td class="p-3 text-sm font-mono text-slate-400">{{ party.code }}</td>
+                <td class="p-3 text-sm font-bold text-primary">{{ party.name }}</td>
+                <td class="p-3 text-sm text-emerald-400 text-left">{{ formatNumber(party.total_debit) }}</td>
+                <td class="p-3 text-sm text-rose-400 text-left">{{ formatNumber(party.total_credit) }}</td>
+                <td class="p-3 text-sm font-black text-white text-left" dir="ltr">
+                  {{ formatNumber(party.balance) }}
+                </td>
+              </tr>
+              <tr
+                v-if="Math.abs(subledgerBalances.unassigned_balance) >= 0.01"
+                class="bg-amber-500/5"
+              >
+                <td></td>
+                <td colspan="3" class="p-3 text-sm font-bold text-amber-400">
+                  أرصدة غير موزّعة على أطراف (قيود قديمة بدون طرف)
+                </td>
+                <td class="p-3 text-sm font-black text-amber-400 text-left" dir="ltr">
+                  {{ formatNumber(subledgerBalances.unassigned_balance) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-right">
@@ -151,6 +239,7 @@
                 <th class="p-4 text-xs font-bold text-slate-400">التاريخ</th>
                 <th class="p-4 text-xs font-bold text-slate-400">رقم القيد</th>
                 <th class="p-4 text-xs font-bold text-slate-400">البيان والشرح</th>
+                <th v-if="isPartyStatement" class="p-4 text-xs font-bold text-slate-400">الحساب</th>
                 <th class="p-4 text-xs font-bold text-slate-400">الحساب المقابل</th>
                 <th class="p-4 text-xs font-bold text-slate-400 text-left">مدين</th>
                 <th class="p-4 text-xs font-bold text-slate-400 text-left">دائن</th>
@@ -159,7 +248,9 @@
             </thead>
             <tbody class="divide-y divide-slate-800">
               <tr class="bg-slate-800/20 italic">
-                <td colspan="4" class="p-4 text-sm text-slate-500 font-bold">رصيد أول المدة...</td>
+                <td :colspan="isPartyStatement ? 5 : 4" class="p-4 text-sm text-slate-500 font-bold">
+                  رصيد أول المدة...
+                </td>
                 <td colspan="2"></td>
                 <td class="p-4 text-sm font-black text-slate-300 text-left" dir="ltr">
                   {{ formatNumber(reportData.summary.opening_balance) }}
@@ -194,6 +285,9 @@
                   </div>
                 </td>
                 <td class="p-4 text-sm text-slate-200">{{ tx.description }}</td>
+                <td v-if="isPartyStatement" class="p-4 text-xs text-slate-400 whitespace-nowrap">
+                  <span class="font-mono">{{ tx.account_code }}</span> {{ tx.account_name }}
+                </td>
                 <td class="p-4 text-sm text-slate-500">{{ tx.opposite_account }}</td>
                 <td class="p-4 text-sm font-bold text-emerald-400 text-left">
                   {{ tx.debit > 0 ? formatNumber(tx.debit) : '-' }}
@@ -218,18 +312,18 @@
       <div class="p-6 bg-slate-800 rounded-full mb-4">
         <DocumentMagnifyingGlassIcon class="w-12 h-12 text-slate-600" />
       </div>
-      <p class="text-slate-500 font-bold">ابحث عن حساب مالي لعرض كشف الحساب التلقائي</p>
+      <p class="text-slate-500 font-bold">
+        ابحث عن حساب مالي أو عميل أو مورد أو موظف لعرض كشف الحساب التلقائي
+      </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AutoComplete from 'primevue/autocomplete'
 import reportingService from '@/modules/accounting/services/reporting.service'
-// [جديد] استدعاء المتجر لجلب قائمة الحسابات
-import { useAccountStore } from '@/modules/accounting/stores/accountStore'
+import AccountPartySearchGrid from '@/components/ui/AccountPartySearchGrid.vue'
 import SummaryCard from './components/SummaryCard.vue'
 import {
   PrinterIcon,
@@ -243,13 +337,37 @@ import {
 
 const route = useRoute()
 const router = useRouter()
-const accountStore = useAccountStore()
+
+// أنواع الكشف المدعومة من الباك إند (target_type)
+const TARGET_TYPE_LABELS = {
+  account: 'حساب',
+  box: 'خزينة',
+  bank: 'حساب بنكي',
+  customer: 'عميل',
+  supplier: 'مورد',
+  partner: 'عميل + مورد (صافي)',
+  employee: 'موظف (سلف وعهد)',
+}
+
+// دور الحساب الرئيسي ← نوع كشف الطرف التابع له
+const ROLE_STATEMENT_TYPES = {
+  receivable: 'customer',
+  payable: 'supplier',
+  employee_advance: 'employee',
+}
 
 // 1. Data State
 const loading = ref(false)
 const reportData = ref(null)
-const accountsList = ref([])
+// الهدف المختار: { statement_type, statement_id, code, name, base_type }
 const selectedAccount = ref(null)
+const subledgerBalances = ref(null)
+const subledgerLoading = ref(false)
+
+const targetTypeLabel = computed(
+  () => TARGET_TYPE_LABELS[selectedAccount.value?.statement_type] || 'حساب',
+)
+const isPartyStatement = computed(() => Boolean(reportData.value?.party_info))
 
 const filters = reactive({
   from_date: route.query.from_date || new Date().toISOString().substr(0, 7) + '-01',
@@ -257,28 +375,78 @@ const filters = reactive({
   include_drafts: route.query.include_drafts === 'true', // [جديد] قراءة الفلتر من الرابط
 })
 
-// 2. Search Logic (محسنة لتطابق القيود اليومية)
-const filteredAccounts = ref([])
-let searchTimeout = null
+// 2. Search Logic: محرك البحث الموحد يعيد لكل نتيجة نوع الكشف ومعرّفه مباشرة
+const onTargetSelected = (item) => {
+  if (!item?.statement_type || !item?.statement_id) {
+    alert(item?.disabled_reason || 'لا يمكن استخراج كشف حساب لهذا العنصر.')
+    return
+  }
 
-const searchAccounts = (event) => {
-  clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    if (!event.query.trim().length) {
-      filteredAccounts.value = [...accountsList.value]
-    } else {
-      filteredAccounts.value = accountsList.value.filter((acc) => {
-        return acc.name.includes(event.query) || acc.code.includes(event.query)
-      })
-    }
-  }, 50)
+  selectTarget({
+    statement_type: item.statement_type,
+    statement_id: item.statement_id,
+    code: item.code,
+    name: item.name,
+  })
+}
+
+const selectTarget = (target) => {
+  selectedAccount.value = { ...target, base_type: target.base_type || target.statement_type }
+  subledgerBalances.value = null
+  loadReport()
+}
+
+// التبديل بين كشف العميل/المورد المنفصل والكشف المجمّع بالرصيد الصافي لنفس الشريك
+const togglePartnerCombined = () => {
+  const target = selectedAccount.value
+  if (!target) return
+
+  const isCombined = target.statement_type === 'partner'
+  selectedAccount.value = {
+    ...target,
+    statement_type: isCombined ? (target.base_type === 'partner' ? 'customer' : target.base_type) : 'partner',
+  }
+  loadReport()
+}
+
+// عرض أرصدة أطراف الحساب الرئيسي (ميزان مراجعة الدفتر المساعد) حتى تاريخ نهاية الكشف
+const toggleSubledgerBalances = async () => {
+  if (subledgerBalances.value) {
+    subledgerBalances.value = null
+    return
+  }
+
+  const role = reportData.value?.subledger?.type
+  if (!role) return
+
+  subledgerLoading.value = true
+  try {
+    const response = await reportingService.getSubledgerBalances({
+      role,
+      as_of: filters.to_date,
+      hide_zero: 1,
+    })
+    subledgerBalances.value = response.data.data
+  } catch (err) {
+    alert(err.response?.data?.message || 'تعذر جلب أرصدة الأطراف')
+  } finally {
+    subledgerLoading.value = false
+  }
+}
+
+const openPartyStatement = (party) => {
+  const statementType = ROLE_STATEMENT_TYPES[subledgerBalances.value?.role]
+  if (!statementType) return
+
+  selectTarget({
+    statement_type: statementType,
+    statement_id: party.party_id,
+    code: party.code,
+    name: party.name,
+  })
 }
 
 // 3. Load Data Functions
-const onAccountSelected = () => {
-  // بمجرد اختيار الحساب، استدعاء الدالة لجلب التقرير
-  loadReport()
-}
 
 const loadIfAccountSelected = () => {
   // في حال تغيير التواريخ أو مربع المسودات، يتم التحديث إن كان هناك حساب محدد مسبقاً
@@ -291,27 +459,37 @@ const loadReport = async () => {
   if (!selectedAccount.value) return
 
   loading.value = true
+  subledgerBalances.value = null
   router.push({
     query: {
       ...filters,
-      target_id: selectedAccount.value.id,
-      target_type: 'account',
+      target_id: selectedAccount.value.statement_id,
+      target_type: selectedAccount.value.statement_type,
       include_drafts: filters.include_drafts,
     },
   })
 
   try {
-    // --- التعديل هنا ---
     const params = {
       ...filters,
-      target_type: 'account',
-      target_id: selectedAccount.value.id,
+      target_type: selectedAccount.value.statement_type,
+      target_id: selectedAccount.value.statement_id,
       // التحويل الصريح لرقم 1 أو 0 ليتوافق مع لارافل
       include_drafts: filters.include_drafts ? 1 : 0,
     }
 
     const response = await reportingService.getAccountStatement(params)
     reportData.value = response.data.data
+
+    // عند الفتح من رابط مباشر لا نعرف الاسم والكود مسبقاً، فنأخذهما من الكشف نفسه
+    const info = reportData.value?.account_info
+    if (info && (!selectedAccount.value.name || !selectedAccount.value.code)) {
+      selectedAccount.value = {
+        ...selectedAccount.value,
+        name: selectedAccount.value.name || info.name,
+        code: selectedAccount.value.code || info.code,
+      }
+    }
   } catch (err) {
     alert(err.response?.data?.message || 'حدث خطأ أثناء استخراج البيانات')
   } finally {
@@ -325,8 +503,10 @@ const printReport = () => {
 
   const payload = {
     account: {
-      id: selectedAccount.value.id,
-      name: selectedAccount.value.name,
+      id: selectedAccount.value.statement_id,
+      name: reportData.value.party_info?.role_label
+        ? `${selectedAccount.value.name} (${reportData.value.party_info.role_label})`
+        : selectedAccount.value.name,
       code: selectedAccount.value.code,
     },
     filters: {
@@ -343,46 +523,21 @@ const printReport = () => {
   window.open(routeData.href, '_blank')
 }
 
-// [جديد] جلب قائمة الحسابات عند التشغيل لتمكين البحث
-onMounted(async () => {
-  // استخدام دالة الجلب من المتجر (Pinia) كما يتم في صفحة القيود
-  if (accountStore.flatAccounts?.length === 0 || !accountStore.transactionalAccounts) {
-    await accountStore.fetchAccounts()
-  }
+// فتح الكشف تلقائياً من رابط مباشر لأي نوع (حساب، خزينة، بنك، عميل، مورد، موظف)
+onMounted(() => {
+  const { target_id: targetId, target_type: targetType } = route.query
 
-  // نملأ المصفوفة بالحسابات التي تقبل الحركات فقط
-  accountsList.value = accountStore.transactionalAccounts || []
-
-  // التحقق مما إذا كان هناك حساب مرسل عبر الـ URL لتحديده وتوليد التقرير تلقائياً عند فتح الصفحة
-  if (route.query.target_id && route.query.target_type === 'account') {
-    const preSelected = accountsList.value.find((a) => a.id == route.query.target_id)
-    if (preSelected) {
-      selectedAccount.value = preSelected
-      loadReport()
+  if (targetId && TARGET_TYPE_LABELS[targetType]) {
+    selectedAccount.value = {
+      statement_type: targetType,
+      statement_id: Number(targetId),
+      base_type: targetType,
+      code: '',
+      name: '',
     }
+    loadReport()
   }
 })
-
-// 4. Styling (تحديث التصميم ليطابق شكل القيود)
-const autoCompleteStyles = {
-  root: { class: 'w-full block' },
-  input: {
-    class:
-      'w-full px-4 py-2.5 text-sm font-bold text-white bg-slate-800 border border-slate-700 rounded-lg focus:ring-2 focus:ring-primary outline-none transition-all placeholder-slate-500',
-  },
-  panel: {
-    class:
-      'bg-slate-800 border border-slate-700 shadow-2xl rounded-xl z-[9999] max-h-60 overflow-y-auto mt-1',
-  },
-  item: ({ context }) => ({
-    class: [
-      'px-4 py-3 cursor-pointer transition-all duration-200 border-b border-slate-700/50 last:border-0 outline-none',
-      context.focused || context.selected
-        ? 'bg-primary/10 text-primary border-r-4 border-r-primary font-bold'
-        : 'hover:bg-slate-700/50 text-slate-300',
-    ],
-  }),
-}
 
 // دالة الانتقال الذكي لشاشة التعديل حسب المصدر
 const navigateToEntry = (tx) => {

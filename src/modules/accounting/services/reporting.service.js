@@ -38,4 +38,12 @@ export default {
   getBalanceSheet(params) {
     return apiClient.get(`${resource}/balance-sheet`, { params })
   },
+
+  /**
+   * 5. ميزان الدفتر المساعد: أرصدة كل الأطراف لدور محدد + الرصيد غير الموزّع
+   * @param {Object} params - { role: receivable|payable|employee_advance, as_of, hide_zero }
+   */
+  getSubledgerBalances(params) {
+    return apiClient.get(`${resource}/subledger-balances`, { params })
+  },
 }

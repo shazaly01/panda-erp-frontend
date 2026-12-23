@@ -76,6 +76,7 @@
               <th scope="col" class="px-4 py-2.5 w-28">الكود</th>
               <th scope="col" class="px-4 py-2.5">الاسم / البيان</th>
               <th scope="col" class="px-4 py-2.5 w-28 text-center">النوع</th>
+              <th scope="col" class="px-4 py-2.5 w-36 text-left">الرصيد الحالي</th>
               <th scope="col" class="px-4 py-2.5 text-text-muted">الحساب المالي المرتبط</th>
             </tr>
           </thead>
@@ -86,8 +87,10 @@
               :ref="(el) => setRowRef(el, index)"
               @click="selectItem(item)"
               @mouseover="highlightedIndex = index"
+              :title="item.disabled ? item.disabled_reason : ''"
               :class="[
-                'cursor-pointer transition-colors',
+                'transition-colors',
+                item.disabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer',
                 highlightedIndex === index
                   ? 'bg-primary/15 text-text-primary'
                   : 'hover:bg-surface-ground/80 text-text-primary',
@@ -97,7 +100,21 @@
                 {{ item.code }}
               </td>
               <td class="px-4 py-2.5 font-bold text-text-primary">
-                {{ item.name }}
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span>{{ item.name }}</span>
+                  <span
+                    v-if="item.status_label"
+                    class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-warning/15 text-warning border border-warning/30"
+                  >
+                    {{ item.status_label }}
+                  </span>
+                </div>
+                <div v-if="item.disabled && item.disabled_reason" class="text-[10px] font-semibold text-danger mt-0.5">
+                  {{ item.disabled_reason }}
+                </div>
+                <div v-else-if="item.phone" class="text-[10px] font-mono text-text-muted mt-0.5" dir="ltr">
+                  {{ item.phone }}
+                </div>
               </td>
               <td class="px-4 py-2.5 text-center">
                 <span
@@ -106,6 +123,17 @@
                 >
                   {{ item.type_label }}
                 </span>
+              </td>
+              <td class="px-4 py-2.5 text-left whitespace-nowrap">
+                <template v-if="item.balance !== null && item.balance !== undefined">
+                  <span class="font-mono font-black text-text-primary" dir="ltr">
+                    {{ formatBalance(item.balance) }}
+                  </span>
+                  <span v-if="item.balance_hint" class="mr-1 text-[10px] font-bold text-text-muted">
+                    {{ item.balance_hint }}
+                  </span>
+                </template>
+                <span v-else class="text-text-muted">—</span>
               </td>
               <td class="px-4 py-2.5 text-xs text-text-muted">
                 {{ item.parent_account_name || '---' }}
@@ -139,7 +167,7 @@ import partySearchService from '@/modules/accounting/services/partySearch.servic
 const props = defineProps({
   placeholder: {
     type: String,
-    default: 'ابحث برقم الحساب، اسم الموظف، أو المستودع...',
+    default: 'ابحث بالاسم أو الكود أو رقم الهاتف (حساب، عميل، مورد، موظف)...',
   },
   allowedTypes: {
     type: Array,
@@ -148,6 +176,11 @@ const props = defineProps({
   limitPerType: {
     type: Number,
     default: 10,
+  },
+  // سياق الشاشة لترتيب النتائج: receipt (العملاء أولاً) / payment (الموردون والموظفون أولاً) / journal / statement
+  context: {
+    type: String,
+    default: 'any',
   },
   disabled: {
     type: Boolean,
@@ -202,7 +235,7 @@ const updateDropdownPosition = () => {
   const gap = 6
   const preferredMaxHeight = 320
 
-  const desiredWidth = Math.min(Math.max(rect.width, 520), viewportWidth - margin * 2)
+  const desiredWidth = Math.min(Math.max(rect.width, 680), viewportWidth - margin * 2)
 
   // محاذاة يمين القائمة مع يمين حقل البحث (RTL)
   let left = rect.right - desiredWidth
@@ -301,11 +334,15 @@ const executeSearch = async () => {
       props.allowedTypes,
       props.limitPerType,
       abortController.signal,
+      props.context,
     )
 
     rowRefs.value = []
     searchResults.value = data
-    highlightedIndex.value = 0
+    highlightedIndex.value = Math.max(
+      0,
+      data.findIndex((item) => !item.disabled),
+    )
     await openAndPositionDropdown()
   } catch (err) {
     if (err.name !== 'CanceledError' && err.name !== 'AbortError') {
@@ -373,8 +410,15 @@ const handleKeydown = (e) => {
   }
 }
 
+const formatBalance = (value) =>
+  Math.abs(Number(value || 0)).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+
 const selectItem = (item) => {
-  if (!item) return
+  // النتائج المعطلة (طرف بلا حساب مالي مضبوط) تُعرض مع سببها ولا يمكن اختيارها
+  if (!item || item.disabled) return
 
   emit('select', item)
 
