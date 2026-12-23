@@ -56,6 +56,12 @@
           <span v-else-if="item.type === 'bracket'" class="text-text-muted">
             {{ item.brackets?.length || 0 }} شرائح (الوعاء: {{ item.formula_expression || item.percentage_of_code || 'BASIC' }})
           </span>
+          <span
+            v-else-if="item.system_source"
+            class="text-[11px] font-bold text-primary bg-primary/10 w-fit px-1.5 py-0.5 rounded"
+          >
+            يستقبل: {{ item.system_source_label }}
+          </span>
           <span v-else class="text-text-muted italic">إدخال يدوي</span>
         </div>
       </template>

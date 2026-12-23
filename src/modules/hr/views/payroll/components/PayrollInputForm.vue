@@ -134,9 +134,16 @@
             :options="compatibleRuleOptions"
             option-label="displayLabel"
             option-value="id"
-            placeholder="بند عام (حوافز/جزاءات افتراضية) — أو اختر قاعدة راتب لتوجيهها لحسابها المستقل"
+            :placeholder="defaultRulePlaceholder"
             class="bg-surface-section"
           />
+          <p
+            v-if="!form.salary_rule_id && !defaultSourceRule"
+            class="mt-1 text-xs text-amber-600 dark:text-amber-400 font-bold"
+          >
+            لا توجد قاعدة راتب نشطة مربوطة بمصدر ({{ currentSourceLabel }}). اختر بنداً محدداً هنا، أو اربط
+            المصدر بقاعدة من شاشة قواعد الرواتب، وإلا سيتوقف احتساب مسير الموظف.
+          </p>
           <p v-if="getFieldError('salary_rule_id')" class="mt-1 text-xs text-danger font-bold">
             {{ getFieldError('salary_rule_id') }}
           </p>
@@ -295,10 +302,38 @@ const form = ref({
 
 const isAddition = computed(() => form.value.type === 'bonus' || form.value.type === 'allowance')
 
+// مصدر النظام المقابل لكل نوع حركة (مطابق لـ SalaryRuleSystemSource::fromInputType في الخادم)
+const inputTypeSources = {
+  bonus: { source: 'bonus', label: 'المكافآت والحوافز' },
+  allowance: { source: 'variable_allowance', label: 'البدلات المتغيرة' },
+  penalty: { source: 'penalty', label: 'الجزاءات' },
+  deduction: { source: 'variable_deduction', label: 'الاستقطاعات المتغيرة' },
+}
+
+const currentSource = computed(() => inputTypeSources[form.value.type]?.source || null)
+const currentSourceLabel = computed(() => inputTypeSources[form.value.type]?.label || '')
+
+const defaultSourceRule = computed(() =>
+  (props.salaryRules || []).find((r) => r.is_active && r.system_source === currentSource.value) || null,
+)
+
+const defaultRulePlaceholder = computed(() =>
+  defaultSourceRule.value
+    ? `تلقائي: بند (${defaultSourceRule.value.name}) — أو اختر قاعدة راتب أخرى لتوجيهها لحسابها المستقل`
+    : 'اختر قاعدة الراتب التي تُسجل فيها الحركة',
+)
+
 const compatibleRuleOptions = computed(() => {
   const expectedCategory = isAddition.value ? 'allowance' : 'deduction'
   return (props.salaryRules || [])
-    .filter((r) => r.is_active && r.category === expectedCategory && r.code !== 'BASIC')
+    .filter(
+      (r) =>
+        r.is_active &&
+        r.category === expectedCategory &&
+        r.code !== 'BASIC' &&
+        // استبعاد القواعد المخصصة لمصادر آلية أخرى (مثل قاعدة السلف عند تسجيل جزاء)
+        (!r.system_source || r.system_source === currentSource.value),
+    )
     .map((r) => ({
       id: r.id,
       name: r.name,
@@ -379,10 +414,11 @@ watch(
 )
 
 const selectMovementType = (typeId) => {
-  const prevWasAddition = isAddition.value
   form.value.type = typeId
-  const nowIsAddition = typeId === 'bonus' || typeId === 'allowance'
-  if (prevWasAddition !== nowIsAddition) {
+  const stillCompatible = compatibleRuleOptions.value.some(
+    (r) => Number(r.id) === Number(form.value.salary_rule_id),
+  )
+  if (!stillCompatible) {
     form.value.salary_rule_id = null
   }
 }

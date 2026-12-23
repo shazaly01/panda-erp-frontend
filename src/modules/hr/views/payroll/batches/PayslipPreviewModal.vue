@@ -621,6 +621,12 @@
                       >
                         <td class="py-1.5 px-2.5 font-mono text-slate-600 whitespace-nowrap">
                           {{ item.date || '---' }}
+                          <span
+                            v-if="item.is_carried_over"
+                            class="block mt-0.5 w-fit font-sans font-bold text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200"
+                          >
+                            متأخر من فترة سابقة
+                          </span>
                         </td>
                         <td class="py-1.5 px-2.5 whitespace-nowrap">
                           <span
@@ -636,6 +642,9 @@
                         </td>
                         <td class="py-1.5 px-2.5 text-slate-800">
                           {{ item.reason || 'بدون بيان إضافي' }}
+                          <span v-if="item.salary_rule_name" class="block text-[10px] text-slate-500">
+                            يُسجل في بند: {{ item.salary_rule_name }}
+                          </span>
                         </td>
                         <td
                           class="py-1.5 px-2.5 text-left font-mono font-bold whitespace-nowrap"
@@ -667,6 +676,9 @@
                         class="font-mono px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200"
                       >
                         {{ d }}
+                      </span>
+                      <span class="w-full text-[10px] text-slate-500">
+                        للعلم: الغياب لا يُخصم آلياً، ويُخصم فقط بقرار جزاء معتمد بعد التحقيق.
                       </span>
                     </div>
 
@@ -727,6 +739,12 @@
                         </td>
                         <td class="py-1.5 px-2.5 font-mono text-slate-600">
                           {{ loan.due_month || '---' }}
+                          <span
+                            v-if="loan.is_carried_over"
+                            class="block mt-0.5 w-fit font-sans font-bold text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200"
+                          >
+                            قسط متأخر من فترة سابقة
+                          </span>
                         </td>
                         <td class="py-1.5 px-2.5 text-left font-mono font-bold text-rose-600">
                           {{ formatCurrency(loan.amount) }}
@@ -740,6 +758,34 @@
                       </tr>
                     </tbody>
                   </table>
+                </div>
+
+                <!-- 4. مخالفات معلقة بانتظار قرار التحقيق (لا تؤثر على هذا الكشف) -->
+                <div v-if="pendingDisciplinaryActions.length > 0" class="space-y-1.5">
+                  <h4 class="font-bold text-amber-700 text-[11px]">
+                    رابعاً: مخالفات معلقة بانتظار القرار (غير مخصومة في هذا الكشف)
+                  </h4>
+                  <div
+                    class="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1.5 text-[11px] text-amber-800"
+                  >
+                    <p
+                      v-for="action in pendingDisciplinaryActions"
+                      :key="'pending-da-' + action.id"
+                    >
+                      يوجد مخالفة
+                      <strong>{{ action.violation_type_name || '---' }}</strong>
+                      رقم <span class="font-mono">{{ action.number }}</span>
+                      بتاريخ <span class="font-mono">{{ action.violation_date }}</span>
+                      ({{ action.action_type_label }})
+                      <template v-if="Number(action.expected_deduction_amount) > 0">
+                        بخصم متوقع
+                        <strong class="font-mono">{{
+                          formatCurrency(action.expected_deduction_amount)
+                        }}</strong>
+                      </template>
+                      — بانتظار القرار، وتُخصم في مسير لاحق إن اعتُمدت.
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -918,6 +964,9 @@ const transparency = computed(() => {
 
 const inputItems = computed(() => transparency.value.input_items || [])
 const loanItems = computed(() => transparency.value.loan_items || [])
+const pendingDisciplinaryActions = computed(
+  () => transparency.value.pending_disciplinary_actions || [],
+)
 const absentDates = computed(() => transparency.value.absent_dates || [])
 const unpaidLeaveRanges = computed(() => transparency.value.unpaid_leave_ranges || [])
 const delayMinutes = computed(() =>
@@ -938,7 +987,10 @@ const hasAttendanceDeductionDetails = computed(() => {
 
 const hasTransparencyDetails = computed(() => {
   return (
-    inputItems.value.length > 0 || loanItems.value.length > 0 || hasAttendanceDeductionDetails.value
+    inputItems.value.length > 0 ||
+    loanItems.value.length > 0 ||
+    pendingDisciplinaryActions.value.length > 0 ||
+    hasAttendanceDeductionDetails.value
   )
 })
 

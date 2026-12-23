@@ -58,6 +58,28 @@
         />
       </div>
 
+      <!-- ربط قاعدة المدخل الخارجي بمصدر آلي (السلف، الجزاءات، المكافآت...) لتستقبل مبالغه تلقائياً في المسير -->
+      <div v-if="modelValue.type === 'input'" class="md:col-span-2 space-y-1.5">
+        <AppDropdown
+          id="rule-system-source"
+          label="مصدر النظام (تستقبل القاعدة مبالغه تلقائياً)"
+          :model-value="modelValue.system_source"
+          @update:model-value="updateField('system_source', $event || null)"
+          :options="systemSourceOptions"
+          placeholder="بدون (قيمة تُخصص على العقد أو بحركة مربوطة بالقاعدة)"
+        />
+        <p class="text-[11px] text-text-muted">
+          تُوجَّه مبالغ المصدر المختار إلى هذه القاعدة في مسير الرواتب. لكل مصدر قاعدة واحدة فقط، وتدخل
+          القاعدة القسيمة تلقائياً عند وجود مبالغ حتى لو لم تكن في هيكل الموظف.
+        </p>
+        <p
+          v-if="systemSourceCategoryMismatch"
+          class="text-[11px] font-bold text-rose-600 dark:text-rose-400"
+        >
+          هذا المصدر يتطلب قاعدة من فئة ({{ systemSourceCategoryMismatch }}).
+        </p>
+      </div>
+
       <div v-if="modelValue.type === 'fixed'" class="md:col-span-1">
         <AppCurrencyInput
           id="rule-value"
@@ -481,9 +503,29 @@ const typeOptions = [
   { id: 'input', name: 'مدخل يدوي / متغير' },
 ]
 
+// مصادر النظام الآلية والفئة المطلوبة لكل مصدر (مطابقة لـ SalaryRuleSystemSource في الخادم)
+const systemSourceDefinitions = [
+  { id: 'loan_installment', name: 'أقساط السلف', category: 'deduction' },
+  { id: 'penalty', name: 'الجزاءات (التأديبية واليدوية)', category: 'deduction' },
+  { id: 'bonus', name: 'المكافآت والحوافز', category: 'allowance' },
+  { id: 'variable_allowance', name: 'البدلات المتغيرة', category: 'allowance' },
+  { id: 'variable_deduction', name: 'الاستقطاعات المتغيرة', category: 'deduction' },
+]
+
+const systemSourceOptions = systemSourceDefinitions.map(({ id, name }) => ({ id, name }))
+
+const systemSourceCategoryMismatch = computed(() => {
+  const source = systemSourceDefinitions.find((s) => s.id === props.modelValue.system_source)
+  if (!source || source.category === props.modelValue.category) return null
+  return categoryOptions.find((c) => c.id === source.category)?.name || source.category
+})
+
 const formulaChips = [
   { label: 'BASIC', snippet: 'BASIC' },
   { label: 'GROSS', snippet: 'GROSS' },
+  { label: 'DAILY_WAGE', snippet: 'DAILY_WAGE' },
+  { label: 'ABSENT_DAYS', snippet: 'ABSENT_DAYS' },
+  { label: 'UNPAID_LEAVE_DAYS', snippet: 'UNPAID_LEAVE_DAYS' },
   { label: 'NET_BEFORE_POST_DEDUCTIONS', snippet: 'NET_BEFORE_POST_DEDUCTIONS' },
   { label: 'IF(...)', snippet: 'IF(BASIC > 50000, (BASIC - 50000) * 0.10, 0)' },
   { label: 'MAX(...)', snippet: 'MAX(0, BASIC - 50000)' },

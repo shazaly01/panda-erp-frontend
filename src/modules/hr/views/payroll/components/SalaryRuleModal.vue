@@ -98,6 +98,7 @@ const defaultForm = () => ({
   category: 'allowance',
   deduction_stage: 'pre_net',
   type: 'fixed',
+  system_source: null,
   value: 0,
   percentage_of_code: '',
   formula_expression: '',
@@ -123,6 +124,7 @@ watch(
           category: props.ruleToEdit.category,
           deduction_stage: props.ruleToEdit.deduction_stage || 'pre_net',
           type: props.ruleToEdit.type,
+          system_source: props.ruleToEdit.system_source || null,
           value: props.ruleToEdit.value || 0,
           percentage_of_code: props.ruleToEdit.percentage_of_code || '',
           formula_expression: props.ruleToEdit.formula_expression || '',
@@ -204,6 +206,11 @@ const submit = async () => {
   const { brackets: _rawBrackets, ...basePayload } = form.value
   const payload = { ...basePayload }
 
+  // مصدر النظام يخص فقط القواعد من نوع (مدخل خارجي)
+  if (payload.type !== 'input') {
+    payload.system_source = null
+  }
+
   if (form.value.type === 'bracket') {
     payload.brackets = (form.value.brackets || []).map((b, idx) => ({
       min_amount: Number(b.min_amount ?? 0),
@@ -230,7 +237,9 @@ const submit = async () => {
     emit('update:modelValue', false)
     emit('saved')
   } catch (error) {
-    toast.error(error.response?.data?.message || 'حدث خطأ أثناء الحفظ.')
+    const validationErrors = error.response?.data?.errors
+    const firstValidationError = validationErrors ? Object.values(validationErrors).flat()[0] : null
+    toast.error(firstValidationError || error.response?.data?.message || 'حدث خطأ أثناء الحفظ.')
   } finally {
     isSaving.value = false
   }
