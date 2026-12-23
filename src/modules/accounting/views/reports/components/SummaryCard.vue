@@ -1,29 +1,31 @@
+<!-- src/modules/accounting/views/reports/components/SummaryCard.vue -->
+<!-- بطاقة مؤشر زجاجية لملخص كشف الحساب (متوافقة مع الوضعين الفاتح والداكن) -->
 <template>
   <div
-    class="p-5 rounded-2xl border transition-all duration-300 shadow-sm"
-    :class="[bg, border, isDark ? 'shadow-lg shadow-primary/10' : '']"
+    class="dashboard-luminous-card dashboard-kpi-card rounded-xl p-4"
+    :class="{ 'ring-1 ring-primary/40': highlight }"
+    :style="{ '--accent-rgb': accent }"
   >
-    <p
-      class="text-[10px] font-black uppercase tracking-widest mb-1"
-      :class="isDark ? 'text-slate-900/70' : color"
-    >
-      {{ title }}
-    </p>
+    <div class="relative z-10 flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs font-extrabold text-text-muted">{{ title }}</p>
+        <p
+          class="mt-1.5 text-2xl font-black tracking-tight tabular-nums text-right"
+          :class="valueClass"
+          dir="ltr"
+        >
+          {{ formatNumber(value) }}
+        </p>
+        <p v-if="hint" class="mt-1 text-[11px] font-semibold text-text-muted truncate">
+          {{ hint }}
+        </p>
+      </div>
 
-    <div class="flex items-baseline justify-between">
-      <h3
-        class="text-2xl font-black font-mono tracking-tight"
-        :class="isDark ? 'text-slate-900' : 'text-white'"
+      <div
+        v-if="icon"
+        class="dashboard-icon-gem flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
       >
-        {{ formatNumber(value) }}
-      </h3>
-
-      <div class="opacity-10" :class="isDark ? 'text-slate-900' : color">
-        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-          <path
-            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"
-          />
-        </svg>
+        <component :is="icon" class="h-5 w-5 drop-shadow-sm" stroke-width="2" />
       </div>
     </div>
   </div>
@@ -33,14 +35,16 @@
 defineProps({
   title: { type: String, required: true },
   value: { type: [Number, String], default: 0 },
-  color: { type: String, default: 'text-primary' },
-  bg: { type: String, default: 'bg-slate-800' },
-  border: { type: String, default: 'border-slate-700' },
-  isDark: { type: Boolean, default: false }, // للتمييز مثل الرصيد الختامي
+  hint: { type: String, default: '' },
+  icon: { type: [Object, Function], default: null },
+  // لون البطاقة بصيغة "R, G, B" يُستخدم للتوهج والأيقونة
+  accent: { type: String, default: 'var(--primary-rgb)' },
+  valueClass: { type: String, default: 'text-text-primary' },
+  highlight: { type: Boolean, default: false },
 })
 
 const formatNumber = (num) => {
-  return Number(num).toLocaleString('en-US', {
+  return Number(num || 0).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })

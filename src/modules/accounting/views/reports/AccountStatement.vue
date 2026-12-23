@@ -1,22 +1,28 @@
 <template>
-  <div class="p-6 space-y-6 rtl text-right" dir="rtl">
+  <div class="space-y-6 text-right font-sans" dir="rtl">
+    <!-- ترويسة الصفحة -->
     <div
-      class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl"
+      class="dashboard-luminous-hero p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
     >
-      <div>
-        <h1 class="text-2xl font-black text-white flex items-center gap-2">
-          <CalculatorIcon class="w-8 h-8 text-primary" />
-          كشف حساب تفصيلي
-        </h1>
-        <p class="text-sm text-slate-400 mt-1 font-medium">
-          عرض وتحليل حركات الأستاذ العام والأرصدة التراكمية
-        </p>
+      <div class="relative z-10 flex items-center gap-3.5">
+        <div
+          class="dashboard-icon-gem flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+        >
+          <CalculatorIcon class="h-6 w-6 drop-shadow-sm" stroke-width="2" />
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-black text-text-primary">كشف حساب تفصيلي</h1>
+          <p class="text-xs md:text-sm text-text-muted mt-0.5 font-medium">
+            عرض وتحليل حركات الأستاذ العام والأرصدة التراكمية
+          </p>
+        </div>
       </div>
-      <div v-if="reportData" class="no-print">
+
+      <div v-if="reportData" class="relative z-10 no-print">
         <button
           type="button"
           @click="printReport"
-          class="px-6 py-2.5 bg-slate-800 text-white rounded-xl hover:bg-slate-700 transition-all font-bold border border-slate-700 flex items-center gap-2 cursor-pointer"
+          class="px-5 py-2.5 rounded-xl border border-surface-border bg-surface-card text-text-primary hover:text-primary hover:border-primary/60 transition-all text-sm font-bold flex items-center gap-2 cursor-pointer"
         >
           <PrinterIcon class="w-5 h-5" />
           طباعة التقرير
@@ -24,178 +30,195 @@
       </div>
     </div>
 
+    <!-- صندوق البحث والفلاتر -->
     <div
-      class="bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden no-print"
+      class="no-print bg-surface-header/60 p-4 rounded-xl border border-surface-border border-t-4 border-t-primary shadow-xs transition-all duration-200"
     >
-      <div class="bg-primary/5 border-b border-primary/20 p-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-          <div class="lg:col-span-4">
-            <label class="block text-sm font-bold text-primary mb-2 flex items-center gap-2">
-              <MagnifyingGlassIcon class="w-5 h-5" />
-              البحث عن حساب أو عميل أو مورد أو موظف
-            </label>
-            <AccountPartySearchGrid
-              context="statement"
-              :allowed-types="['account', 'partner', 'employee']"
-              placeholder="ابحث بالاسم أو الكود أو الهاتف..."
-              @select="onTargetSelected"
-            />
-
-            <div
-              v-if="selectedAccount"
-              class="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold"
-            >
-              <span class="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-                {{ targetTypeLabel }}
-              </span>
-              <span v-if="selectedAccount.code" class="font-mono text-slate-400">
-                {{ selectedAccount.code }}
-              </span>
-              <span class="text-white">{{ selectedAccount.name }}</span>
-
-              <!-- عميل ومورد في نفس الوقت: كشف مجمّع بالرصيد الصافي (مقاصة) -->
-              <button
-                v-if="['customer', 'supplier', 'partner'].includes(selectedAccount.statement_type)"
-                type="button"
-                @click="togglePartnerCombined"
-                class="px-2 py-0.5 rounded border border-slate-700 text-slate-300 hover:text-white hover:border-primary transition-colors cursor-pointer"
-              >
-                {{
-                  selectedAccount.statement_type === 'partner'
-                    ? 'عرض الكشف المنفصل'
-                    : 'كشف مجمّع (عميل + مورد)'
-                }}
-              </button>
-            </div>
-          </div>
-
-          <div class="lg:col-span-2">
-            <label class="block text-sm font-bold text-slate-400 mb-2">من تاريخ</label>
-            <input
-              type="date"
-              v-model="filters.from_date"
-              @change="loadIfAccountSelected"
-              class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white font-bold focus:ring-2 focus:ring-primary outline-none"
-            />
-          </div>
-
-          <div class="lg:col-span-2">
-            <label class="block text-sm font-bold text-slate-400 mb-2">إلى تاريخ</label>
-            <input
-              type="date"
-              v-model="filters.to_date"
-              @change="loadIfAccountSelected"
-              class="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-white font-bold focus:ring-2 focus:ring-primary outline-none"
-            />
-          </div>
-
-          <div class="lg:col-span-2">
-            <button
-              @click="loadReport"
-              :disabled="loading || !selectedAccount"
-              class="w-full bg-primary text-slate-900 py-2.5 rounded-lg font-black hover:bg-primary/90 transition-all disabled:opacity-30 flex items-center justify-center gap-2"
-            >
-              <ArrowPathIcon v-if="loading" class="w-5 h-5 animate-spin" />
-              <ChartBarIcon v-else class="w-5 h-5" />
-              تحديث الكشف
-            </button>
-          </div>
-
-          <div class="lg:col-span-2 flex flex-col justify-end pb-1">
-            <label class="flex items-center gap-2 cursor-pointer group">
-              <input
-                type="checkbox"
-                v-model="filters.include_drafts"
-                @change="loadIfAccountSelected"
-                class="w-5 h-5 text-primary bg-slate-800 border-slate-600 rounded focus:ring-primary focus:ring-2 cursor-pointer"
-              />
-              <span
-                class="text-xs font-bold text-slate-300 group-hover:text-white transition-colors leading-tight"
-              >
-                تضمين المسودات<br />
-                <span class="text-[10px] text-slate-500 font-normal">لأغراض المراجعة</span>
-              </span>
-            </label>
-          </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-4">
+          <label class="block text-xs font-bold text-text-secondary mb-1.5 flex items-center gap-1.5">
+            <MagnifyingGlassIcon class="w-4 h-4 text-primary" />
+            البحث عن حساب أو عميل أو مورد أو موظف
+          </label>
+          <AccountPartySearchGrid
+            context="statement"
+            :allowed-types="['account', 'partner', 'employee']"
+            placeholder="ابحث بالاسم أو الكود أو الهاتف..."
+            @select="onTargetSelected"
+          />
         </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-bold text-text-secondary mb-1.5">من تاريخ</label>
+          <input
+            type="date"
+            v-model="filters.from_date"
+            @change="loadIfAccountSelected"
+            class="block w-full h-[42px] px-3 rounded-lg bg-surface-card border border-surface-border text-text-primary text-sm font-bold shadow-2xs hover:border-primary/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-bold text-text-secondary mb-1.5">إلى تاريخ</label>
+          <input
+            type="date"
+            v-model="filters.to_date"
+            @change="loadIfAccountSelected"
+            class="block w-full h-[42px] px-3 rounded-lg bg-surface-card border border-surface-border text-text-primary text-sm font-bold shadow-2xs hover:border-primary/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label
+            class="h-[42px] flex items-center gap-2.5 px-3 rounded-lg bg-surface-card border border-surface-border cursor-pointer group hover:border-primary/70 transition-all"
+          >
+            <input
+              type="checkbox"
+              v-model="filters.include_drafts"
+              @change="loadIfAccountSelected"
+              class="w-4 h-4 accent-primary cursor-pointer"
+            />
+            <span class="text-xs font-bold text-text-secondary group-hover:text-text-primary leading-tight">
+              تضمين المسودات
+              <span class="block text-[10px] text-text-muted font-medium">لأغراض المراجعة</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="lg:col-span-2">
+          <button
+            @click="loadReport"
+            :disabled="loading || !selectedAccount"
+            class="w-full h-[42px] bg-primary text-white rounded-lg text-sm font-black transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <ArrowPathIcon v-if="loading" class="w-5 h-5 animate-spin" />
+            <ChartBarIcon v-else class="w-5 h-5" />
+            تحديث الكشف
+          </button>
+        </div>
+      </div>
+
+      <!-- الهدف المختار -->
+      <div
+        v-if="selectedAccount"
+        class="mt-3 pt-3 border-t border-primary/15 flex flex-wrap items-center gap-2 text-xs font-bold"
+      >
+        <span class="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30">
+          {{ targetTypeLabel }}
+        </span>
+        <span v-if="selectedAccount.code" class="font-mono text-text-muted" dir="ltr">
+          {{ selectedAccount.code }}
+        </span>
+        <span class="text-sm text-text-primary font-black">{{ selectedAccount.name }}</span>
+        <span
+          v-if="reportData?.account_info?.nature"
+          class="px-2 py-0.5 rounded-md bg-surface-ground border border-surface-border text-text-secondary"
+        >
+          طبيعته: {{ reportData.account_info.nature }}
+        </span>
+
+        <!-- عميل ومورد في نفس الوقت: كشف مجمّع بالرصيد الصافي (مقاصة) -->
+        <button
+          v-if="['customer', 'supplier', 'partner'].includes(selectedAccount.statement_type)"
+          type="button"
+          @click="togglePartnerCombined"
+          class="mr-auto px-3 py-1 rounded-lg border border-surface-border bg-surface-card text-text-secondary hover:text-primary hover:border-primary/50 transition-colors cursor-pointer"
+        >
+          {{
+            selectedAccount.statement_type === 'partner'
+              ? 'عرض الكشف المنفصل'
+              : 'كشف مجمّع (عميل + مورد)'
+          }}
+        </button>
       </div>
     </div>
 
     <template v-if="reportData">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <!-- بطاقات الملخص -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <SummaryCard
           title="الرصيد الافتتاحي"
           :value="reportData.summary.opening_balance"
-          color="text-blue-400"
-          bg="bg-blue-500/5"
-          border="border-blue-500/20"
+          :hint="`قبل ${filters.from_date}`"
+          :icon="BookOpenIcon"
+          accent="14, 165, 233"
         />
         <SummaryCard
           title="حركات المدين"
           :value="reportData.summary.total_debit"
-          color="text-emerald-400"
-          bg="bg-emerald-500/5"
-          border="border-emerald-500/20"
+          :hint="`${debitCount} حركة مدينة`"
+          :icon="ArrowTrendingUpIcon"
+          accent="16, 185, 129"
+          value-class="text-emerald-700 dark:text-emerald-300"
         />
         <SummaryCard
           title="حركات الدائن"
           :value="reportData.summary.total_credit"
-          color="text-rose-400"
-          bg="bg-rose-500/5"
-          border="border-rose-500/20"
+          :hint="`${creditCount} حركة دائنة`"
+          :icon="ArrowTrendingDownIcon"
+          accent="244, 63, 94"
+          value-class="text-rose-700 dark:text-rose-300"
         />
         <SummaryCard
           title="الرصيد الختامي"
           :value="reportData.summary.closing_balance"
-          color="text-white"
-          bg="bg-primary"
-          border="border-primary"
-          is-dark
+          :hint="`حتى ${filters.to_date}`"
+          :icon="ScaleIcon"
+          accent="var(--primary-rgb)"
+          value-class="text-primary"
+          highlight
         />
       </div>
 
       <!-- حساب رئيسي بدفتر مساعد: المجموع = الموزّع على الأطراف + غير الموزّع -->
       <div
         v-if="reportData.subledger"
-        class="bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden no-print"
+        class="no-print rounded-xl border border-surface-border bg-surface-section overflow-hidden"
       >
-        <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="text-sm font-bold text-slate-300">
-            حساب رئيسي ({{ reportData.subledger.type_label }}) — رصيده موزّع على الأطراف:
-            <span class="font-mono text-emerald-400 mx-1" dir="ltr">
-              {{ formatNumber(reportData.subledger.assigned_balance) }}
+        <div class="relative z-10 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30"
+            >
+              <UsersIcon class="h-5 w-5" />
             </span>
-            <template v-if="Math.abs(reportData.subledger.unassigned_balance) >= 0.01">
-              وغير موزّع:
-              <span class="font-mono text-amber-400 mx-1" dir="ltr">
-                {{ formatNumber(reportData.subledger.unassigned_balance) }}
+            <div class="text-sm font-bold text-text-secondary leading-relaxed">
+              حساب رئيسي ({{ reportData.subledger.type_label }}) — رصيده موزّع على الأطراف:
+              <span class="font-mono font-black text-emerald-700 dark:text-emerald-300 mx-1" dir="ltr">
+                {{ formatNumber(reportData.subledger.assigned_balance) }}
               </span>
-            </template>
+              <template v-if="Math.abs(reportData.subledger.unassigned_balance) >= 0.01">
+                وغير موزّع:
+                <span class="font-mono font-black text-amber-700 dark:text-amber-300 mx-1" dir="ltr">
+                  {{ formatNumber(reportData.subledger.unassigned_balance) }}
+                </span>
+              </template>
+            </div>
           </div>
           <button
             type="button"
             @click="toggleSubledgerBalances"
-            class="px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-all text-xs font-bold border border-slate-700 flex items-center gap-2 cursor-pointer"
+            class="px-4 py-2 rounded-lg border border-surface-border bg-surface-card text-text-primary hover:text-primary hover:border-primary/60 transition-all text-xs font-bold flex items-center gap-2 cursor-pointer shrink-0"
           >
             <ArrowPathIcon v-if="subledgerLoading" class="w-4 h-4 animate-spin" />
             {{ subledgerBalances ? 'إخفاء أرصدة الأطراف' : 'عرض أرصدة الأطراف' }}
           </button>
         </div>
 
-        <div v-if="subledgerBalances" class="border-t border-slate-800 max-h-96 overflow-y-auto">
+        <div v-if="subledgerBalances" class="relative z-10 max-h-96 overflow-y-auto">
           <table class="w-full text-right">
-            <thead class="bg-slate-800/50 border-b border-slate-700 sticky top-0">
+            <thead class="invoice-thead-3d sticky top-0 z-10">
               <tr>
-                <th class="p-3 text-xs font-bold text-slate-400">الكود</th>
-                <th class="p-3 text-xs font-bold text-slate-400">الطرف</th>
-                <th class="p-3 text-xs font-bold text-slate-400 text-left">مدين</th>
-                <th class="p-3 text-xs font-bold text-slate-400 text-left">دائن</th>
-                <th class="p-3 text-xs font-bold text-slate-400 text-left">الرصيد</th>
+                <th class="px-4 py-3 text-xs font-extrabold">الكود</th>
+                <th class="px-4 py-3 text-xs font-extrabold">الطرف</th>
+                <th class="px-4 py-3 text-xs font-extrabold text-left">مدين</th>
+                <th class="px-4 py-3 text-xs font-extrabold text-left">دائن</th>
+                <th class="px-4 py-3 text-xs font-extrabold text-left">الرصيد</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800">
+            <tbody class="divide-y divide-surface-border/70 bg-surface-section">
               <tr v-if="!subledgerBalances.parties.length">
-                <td colspan="5" class="p-4 text-center text-sm text-slate-500 font-bold">
+                <td colspan="5" class="p-5 text-center text-sm text-text-muted font-bold">
                   لا توجد أرصدة مفتوحة للأطراف حتى تاريخ نهاية الكشف.
                 </td>
               </tr>
@@ -203,26 +226,40 @@
                 v-for="party in subledgerBalances.parties"
                 :key="`${party.party_type}-${party.party_id}`"
                 @click="openPartyStatement(party)"
-                class="hover:bg-slate-800/40 transition-colors cursor-pointer"
+                class="hover:bg-primary/5 transition-colors cursor-pointer"
                 title="انقر لعرض كشف حساب الطرف"
               >
-                <td class="p-3 text-sm font-mono text-slate-400">{{ party.code }}</td>
-                <td class="p-3 text-sm font-bold text-primary">{{ party.name }}</td>
-                <td class="p-3 text-sm text-emerald-400 text-left">{{ formatNumber(party.total_debit) }}</td>
-                <td class="p-3 text-sm text-rose-400 text-left">{{ formatNumber(party.total_credit) }}</td>
-                <td class="p-3 text-sm font-black text-white text-left" dir="ltr">
+                <td class="px-4 py-3 text-sm font-mono text-text-muted">{{ party.code }}</td>
+                <td class="px-4 py-3 text-sm font-bold text-primary">{{ party.name }}</td>
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums text-emerald-700 dark:text-emerald-300 text-left"
+                >
+                  {{ formatNumber(party.total_debit) }}
+                </td>
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums text-rose-700 dark:text-rose-300 text-left"
+                >
+                  {{ formatNumber(party.total_credit) }}
+                </td>
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums font-black text-text-primary text-left"
+                  dir="ltr"
+                >
                   {{ formatNumber(party.balance) }}
                 </td>
               </tr>
               <tr
                 v-if="Math.abs(subledgerBalances.unassigned_balance) >= 0.01"
-                class="bg-amber-500/5"
+                class="bg-amber-500/10"
               >
                 <td></td>
-                <td colspan="3" class="p-3 text-sm font-bold text-amber-400">
+                <td colspan="3" class="px-4 py-3 text-sm font-bold text-amber-700 dark:text-amber-300">
                   أرصدة غير موزّعة على أطراف (قيود قديمة بدون طرف)
                 </td>
-                <td class="p-3 text-sm font-black text-amber-400 text-left" dir="ltr">
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums font-black text-amber-700 dark:text-amber-300 text-left"
+                  dir="ltr"
+                >
                   {{ formatNumber(subledgerBalances.unassigned_balance) }}
                 </td>
               </tr>
@@ -231,100 +268,240 @@
         </div>
       </div>
 
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
-        <div class="overflow-x-auto">
+      <!-- جدول الحركات -->
+      <div
+        class="invoice-stage-3d rounded-2xl overflow-hidden transition-opacity"
+        :class="{ 'opacity-60 pointer-events-none': loading }"
+      >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-surface-border"
+        >
+          <h2 class="text-sm font-black text-text-primary flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-primary inline-block"></span>
+            حركات الفترة
+            <span class="text-xs font-bold text-text-muted">({{ statementRows.length }} حركة)</span>
+          </h2>
+          <div
+            class="no-print hidden md:flex items-center gap-3 text-[11px] font-semibold text-text-muted"
+          >
+            <span class="flex items-center gap-1">
+              <kbd :class="kbdClass">↑</kbd><kbd :class="kbdClass">↓</kbd> تنقل
+            </span>
+            <span class="flex items-center gap-1"><kbd :class="kbdClass">Enter</kbd> معاينة</span>
+            <span class="flex items-center gap-1">
+              <kbd :class="kbdClass">Ctrl</kbd> + ضغطة: تبويب جديد
+            </span>
+          </div>
+        </div>
+
+        <!-- التنقل بالأسهم ↑↓ بين الحركات و Enter لمعاينة المستند -->
+        <div
+          ref="tableRef"
+          tabindex="0"
+          @keydown="onTableKeydown"
+          class="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+        >
           <table class="w-full text-right">
-            <thead class="bg-slate-800/50 border-b border-slate-700">
+            <thead class="invoice-thead-3d">
               <tr>
-                <th class="p-4 text-xs font-bold text-slate-400">التاريخ</th>
-                <th class="p-4 text-xs font-bold text-slate-400">رقم القيد</th>
-                <th class="p-4 text-xs font-bold text-slate-400">البيان والشرح</th>
-                <th v-if="isPartyStatement" class="p-4 text-xs font-bold text-slate-400">الحساب</th>
-                <th class="p-4 text-xs font-bold text-slate-400">الحساب المقابل</th>
-                <th class="p-4 text-xs font-bold text-slate-400 text-left">مدين</th>
-                <th class="p-4 text-xs font-bold text-slate-400 text-left">دائن</th>
-                <th class="p-4 text-xs font-bold text-slate-400 text-left">الرصيد التراكمي</th>
+                <th class="px-4 py-3 text-xs font-extrabold whitespace-nowrap">التاريخ</th>
+                <th class="px-4 py-3 text-xs font-extrabold">المستند</th>
+                <th class="px-4 py-3 text-xs font-extrabold">البيان والشرح</th>
+                <th v-if="isPartyStatement" class="px-4 py-3 text-xs font-extrabold">الحساب</th>
+                <th class="px-4 py-3 text-xs font-extrabold">الحساب المقابل</th>
+                <th class="px-4 py-3 text-xs font-extrabold text-left">مدين</th>
+                <th class="px-4 py-3 text-xs font-extrabold text-left">دائن</th>
+                <th class="px-4 py-3 text-xs font-extrabold text-left whitespace-nowrap">
+                  الرصيد التراكمي
+                </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800">
-              <tr class="bg-slate-800/20 italic">
-                <td :colspan="isPartyStatement ? 5 : 4" class="p-4 text-sm text-slate-500 font-bold">
+            <tbody>
+              <tr class="bg-surface-ground/60 border-b border-surface-border">
+                <td
+                  :colspan="isPartyStatement ? 5 : 4"
+                  class="px-4 py-3 text-sm text-text-muted font-bold italic"
+                >
                   رصيد أول المدة...
                 </td>
                 <td colspan="2"></td>
-                <td class="p-4 text-sm font-black text-slate-300 text-left" dir="ltr">
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums font-black text-text-secondary text-left bg-primary/5"
+                  dir="ltr"
+                >
                   {{ formatNumber(reportData.summary.opening_balance) }}
                 </td>
               </tr>
+
+              <tr v-if="!statementRows.length">
+                <td
+                  :colspan="isPartyStatement ? 8 : 7"
+                  class="p-8 text-center text-sm text-text-muted font-bold bg-surface-section"
+                >
+                  لا توجد حركات خلال هذه الفترة.
+                </td>
+              </tr>
+
               <tr
-                v-for="(tx, i) in reportData.transactions"
+                v-for="({ tx, doc }, i) in statementRows"
                 :key="i"
-                class="hover:bg-slate-800/40 transition-colors"
-                :class="{ 'opacity-75': tx.status === 'draft' }"
+                :data-row-index="i"
+                @click="activeIndex = i"
+                class="invoice-row-3d invoice-row-filled"
+                :class="{
+                  'opacity-75': tx.status === 'draft',
+                  '!bg-primary/10 shadow-[inset_-4px_0_0_0_rgb(var(--color-primary))]':
+                    activeIndex === i,
+                }"
               >
-                <td class="p-4 text-sm text-slate-400 font-mono">{{ tx.date }}</td>
-                <td class="p-4 text-sm font-bold">
-                  <div class="flex items-center gap-2">
-                    <button
-                      @click="navigateToEntry(tx)"
-                      class="text-primary hover:text-white hover:bg-primary/20 px-2 py-1 rounded transition-all flex items-center gap-1 group"
-                      title="انقر للانتقال لشاشة التعديل"
+                <td class="px-4 py-3 text-sm text-text-muted font-mono whitespace-nowrap" dir="ltr">
+                  {{ tx.date }}
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-1.5">
+                    <div class="flex flex-col items-start gap-0.5">
+                      <!-- ضغطة: معاينة المستند | Ctrl + ضغطة أو الزر الأوسط: فتح شاشته في تبويب جديد -->
+                      <a
+                        :href="doc.href"
+                        @click="onDocumentClick($event, i)"
+                        class="group inline-flex items-center gap-2 rounded-lg px-1.5 py-1 -mx-1.5 hover:bg-primary/10 transition-colors whitespace-nowrap cursor-pointer"
+                        title="انقر لمعاينة المستند"
+                      >
+                        <span
+                          class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                          :class="DOCUMENT_BADGE_CLASSES[doc.type] || DOCUMENT_BADGE_CLASSES.journal_entry"
+                        >
+                          {{ doc.label }}
+                        </span>
+                        <span
+                          class="font-mono font-bold text-sm text-primary group-hover:underline underline-offset-4"
+                        >
+                          {{ doc.number }}
+                        </span>
+                      </a>
+                      <span
+                        v-if="doc.number !== tx.entry_number"
+                        class="text-[10px] text-text-muted font-mono"
+                      >
+                        قيد #{{ tx.entry_number }}
+                      </span>
+                    </div>
+
+                    <RouterLink
+                      v-if="doc.to"
+                      :to="doc.to"
+                      class="p-1.5 rounded-lg text-text-muted hover:text-primary hover:bg-primary/10 transition-colors"
+                      title="فتح شاشة المستند"
                     >
-                      <span class="font-mono">#{{ tx.entry_number }}</span>
-                      <ArrowTopRightOnSquareIcon
-                        class="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity"
-                      />
-                    </button>
+                      <ArrowTopRightOnSquareIcon class="w-4 h-4" />
+                    </RouterLink>
 
                     <span
                       v-if="tx.status === 'draft'"
-                      class="text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 px-1.5 py-0.5 rounded whitespace-nowrap"
+                      class="text-[10px] font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full whitespace-nowrap"
                     >
                       مسودة
                     </span>
                   </div>
                 </td>
-                <td class="p-4 text-sm text-slate-200">{{ tx.description }}</td>
-                <td v-if="isPartyStatement" class="p-4 text-xs text-slate-400 whitespace-nowrap">
-                  <span class="font-mono">{{ tx.account_code }}</span> {{ tx.account_name }}
+                <td class="px-4 py-3 text-sm font-medium text-text-primary min-w-[220px]">
+                  {{ tx.description }}
                 </td>
-                <td class="p-4 text-sm text-slate-500">{{ tx.opposite_account }}</td>
-                <td class="p-4 text-sm font-bold text-emerald-400 text-left">
+                <td v-if="isPartyStatement" class="px-4 py-3 text-xs text-text-secondary whitespace-nowrap">
+                  <span class="font-mono text-text-muted">{{ tx.account_code }}</span>
+                  {{ tx.account_name }}
+                </td>
+                <td class="px-4 py-3 text-sm text-text-secondary">{{ tx.opposite_account }}</td>
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums font-bold text-left"
+                  :class="tx.debit > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-text-muted/60'"
+                >
                   {{ tx.debit > 0 ? formatNumber(tx.debit) : '-' }}
                 </td>
-                <td class="p-4 text-sm font-bold text-rose-400 text-left">
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums font-bold text-left"
+                  :class="tx.credit > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-text-muted/60'"
+                >
                   {{ tx.credit > 0 ? formatNumber(tx.credit) : '-' }}
                 </td>
-                <td class="p-4 text-sm font-black text-white text-left bg-primary/5" dir="ltr">
+                <td
+                  class="px-4 py-3 text-sm font-mono tabular-nums font-black text-left bg-primary/5"
+                  :class="tx.balance < 0 ? 'text-rose-700 dark:text-rose-300' : 'text-text-primary'"
+                  dir="ltr"
+                >
                   {{ formatNumber(tx.balance) }}
                 </td>
               </tr>
             </tbody>
+            <tfoot>
+              <tr class="bg-surface-ground/70 border-t-2 border-primary/40">
+                <td
+                  :colspan="isPartyStatement ? 5 : 4"
+                  class="px-4 py-3.5 text-sm font-black text-text-primary"
+                >
+                  إجماليات الفترة والرصيد الختامي
+                </td>
+                <td
+                  class="px-4 py-3.5 text-sm font-mono tabular-nums font-black text-emerald-700 dark:text-emerald-300 text-left"
+                >
+                  {{ formatNumber(reportData.summary.total_debit) }}
+                </td>
+                <td
+                  class="px-4 py-3.5 text-sm font-mono tabular-nums font-black text-rose-700 dark:text-rose-300 text-left"
+                >
+                  {{ formatNumber(reportData.summary.total_credit) }}
+                </td>
+                <td
+                  class="px-4 py-3.5 text-base font-mono tabular-nums font-black text-primary text-left bg-primary/10"
+                  dir="ltr"
+                >
+                  {{ formatNumber(reportData.summary.closing_balance) }}
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
     </template>
 
+    <!-- حالة التحميل الأولى -->
     <div
-      v-else-if="!loading"
-      class="py-32 flex flex-col items-center justify-center bg-slate-900 rounded-3xl border-2 border-dashed border-slate-800"
+      v-else-if="loading"
+      class="py-24 flex flex-col items-center justify-center gap-3 rounded-2xl border border-surface-border bg-surface-section"
     >
-      <div class="p-6 bg-slate-800 rounded-full mb-4">
-        <DocumentMagnifyingGlassIcon class="w-12 h-12 text-slate-600" />
+      <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+      <span class="text-xs text-text-muted font-bold">جاري استخراج كشف الحساب...</span>
+    </div>
+
+    <!-- الحالة الفارغة -->
+    <div
+      v-else
+      class="py-24 px-6 flex flex-col items-center justify-center text-center rounded-2xl border-2 border-dashed border-surface-border bg-surface-section/60"
+    >
+      <div
+        class="dashboard-icon-gem flex h-16 w-16 items-center justify-center rounded-2xl mb-4"
+      >
+        <DocumentMagnifyingGlassIcon class="h-8 w-8 drop-shadow-sm" stroke-width="1.8" />
       </div>
-      <p class="text-slate-500 font-bold">
+      <p class="text-text-primary font-black">ابدأ باختيار الحساب</p>
+      <p class="text-text-muted text-sm font-medium mt-1">
         ابحث عن حساب مالي أو عميل أو مورد أو موظف لعرض كشف الحساب التلقائي
       </p>
     </div>
+
+    <StatementDocumentPreview ref="documentPreview" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/authStore'
 import reportingService from '@/modules/accounting/services/reporting.service'
 import AccountPartySearchGrid from '@/components/ui/AccountPartySearchGrid.vue'
 import SummaryCard from './components/SummaryCard.vue'
+import StatementDocumentPreview from './components/StatementDocumentPreview.vue'
+import { resolveStatementDocument } from './components/statementDocuments'
 import {
   PrinterIcon,
   MagnifyingGlassIcon,
@@ -333,6 +510,11 @@ import {
   CalculatorIcon,
   ChartBarIcon,
   ArrowTopRightOnSquareIcon,
+  BookOpenIcon,
+  ArrowTrendingUpIcon,
+  ArrowTrendingDownIcon,
+  ScaleIcon,
+  UsersIcon,
 } from '@heroicons/vue/24/outline'
 
 const route = useRoute()
@@ -356,6 +538,21 @@ const ROLE_STATEMENT_TYPES = {
   employee_advance: 'employee',
 }
 
+// ألوان شارات أنواع المستندات في عمود "المستند"
+const DOCUMENT_BADGE_CLASSES = {
+  journal_entry: 'bg-slate-500/10 text-slate-700 dark:text-slate-200 border-slate-500/30',
+  receipt_voucher: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+  payment_voucher: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30',
+  sales_invoice: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30',
+  sales_return: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
+  purchase_bill: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/30',
+  purchase_return: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
+  payroll_batch: 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/30',
+}
+
+const kbdClass =
+  'px-1.5 py-0.5 rounded border border-surface-border bg-surface-card font-mono text-[10px] text-text-secondary shadow-2xs'
+
 // 1. Data State
 const loading = ref(false)
 const reportData = ref(null)
@@ -368,6 +565,13 @@ const targetTypeLabel = computed(
   () => TARGET_TYPE_LABELS[selectedAccount.value?.statement_type] || 'حساب',
 )
 const isPartyStatement = computed(() => Boolean(reportData.value?.party_info))
+
+const debitCount = computed(
+  () => (reportData.value?.transactions || []).filter((tx) => tx.debit > 0).length,
+)
+const creditCount = computed(
+  () => (reportData.value?.transactions || []).filter((tx) => tx.credit > 0).length,
+)
 
 const filters = reactive({
   from_date: route.query.from_date || new Date().toISOString().substr(0, 7) + '-01',
@@ -539,21 +743,75 @@ onMounted(() => {
   }
 })
 
-// دالة الانتقال الذكي لشاشة التعديل حسب المصدر
-const navigateToEntry = (tx) => {
-  // 1. إذا كان قيد يدوي
-  if (tx.source === 'manual') {
-    router.push({ name: 'journal-entries.edit', params: { id: tx.id } })
+// 4. فتح المستندات المصدرية من الكشف (معاينة بضغطة، وشاشة المستند عبر الأيقونة أو تبويب جديد)
+const authStore = useAuthStore()
+const documentPreview = ref(null)
+const tableRef = ref(null)
+const activeIndex = ref(-1)
+
+const statementRows = computed(() =>
+  (reportData.value?.transactions || []).map((tx) => {
+    const doc = resolveStatementDocument(tx, { router, authStore })
+    return { tx, doc: { ...doc, href: doc.to ? router.resolve(doc.to).href : undefined } }
+  }),
+)
+
+// كشف جديد: إلغاء تحديد السطر السابق
+watch(reportData, () => {
+  activeIndex.value = -1
+})
+
+const openDocumentPreview = (index) => {
+  const row = statementRows.value[index]
+  if (row) documentPreview.value?.open(row.doc)
+}
+
+const onDocumentClick = (event, index) => {
+  // ترك Ctrl/Shift + ضغطة للمتصفح ليفتح شاشة المستند في تبويب أو نافذة جديدة
+  if (statementRows.value[index]?.doc.href && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+    return
   }
-  // 2. إذا كان سند صرف (Payment)
-  else if (tx.source === 'payment') {
-    router.push({ name: 'payments.edit', params: { id: tx.source_id } })
-  }
-  // 3. إذا كان سند قبض (Receipt)
-  else if (tx.source === 'receipt') {
-    router.push({ name: 'receipts.edit', params: { id: tx.source_id } })
+
+  event.preventDefault()
+  activeIndex.value = index
+  openDocumentPreview(index)
+}
+
+const onTableKeydown = (event) => {
+  if (documentPreview.value?.isOpen) return
+
+  const count = statementRows.value.length
+  if (!count) return
+
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    const step = event.key === 'ArrowDown' ? 1 : -1
+    activeIndex.value =
+      activeIndex.value < 0
+        ? step > 0
+          ? 0
+          : count - 1
+        : Math.min(count - 1, Math.max(0, activeIndex.value + step))
+
+    nextTick(() => {
+      tableRef.value
+        ?.querySelector(`[data-row-index="${activeIndex.value}"]`)
+        ?.scrollIntoView({ block: 'nearest' })
+    })
+  } else if (event.key === 'Enter' && event.target === event.currentTarget && activeIndex.value >= 0) {
+    // Enter على رابط داخل الجدول يتولاه الرابط نفسه
+    event.preventDefault()
+    openDocumentPreview(activeIndex.value)
   }
 }
+
+// بعد إغلاق المعاينة يعود التركيز للجدول لمتابعة المراجعة بالأسهم
+watch(
+  () => documentPreview.value?.isOpen,
+  (isOpen, wasOpen) => {
+    if (wasOpen && !isOpen) tableRef.value?.focus({ preventScroll: true })
+  },
+)
 
 const formatNumber = (num) =>
   Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
