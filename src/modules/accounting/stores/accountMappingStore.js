@@ -8,6 +8,8 @@ export const useAccountMappingStore = defineStore('accountingMapping', () => {
   // ==========================
   const mappings = ref([])
   const candidates = ref([])
+  // الحسابات الرئيسية لمفاتيح المجلّدات (مثل مجلّد الخزائن ومجلّد البنوك)
+  const groupCandidates = ref([])
   const loading = ref(false)
   const error = ref(null)
 
@@ -38,6 +40,21 @@ export const useAccountMappingStore = defineStore('accountingMapping', () => {
       candidates.value = Array.isArray(rawData) ? rawData : []
     } catch (err) {
       error.value = 'فشل تحميل قائمة الحسابات المرشحة'
+      console.error(err)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function fetchGroupCandidates() {
+    loading.value = true
+    error.value = null
+    try {
+      const response = await accountMappingService.getCandidates({ group: 1 })
+      const rawData = response.data.data !== undefined ? response.data.data : response.data
+      groupCandidates.value = Array.isArray(rawData) ? rawData : []
+    } catch (err) {
+      error.value = 'فشل تحميل قائمة الحسابات الرئيسية'
       console.error(err)
     } finally {
       loading.value = false
@@ -112,11 +129,13 @@ export const useAccountMappingStore = defineStore('accountingMapping', () => {
   return {
     mappings,
     candidates,
+    groupCandidates,
     loading,
     error,
     groupedMappings,
     fetchMappings,
     fetchCandidates,
+    fetchGroupCandidates,
     createMapping,
     updateMapping,
     deleteMapping,

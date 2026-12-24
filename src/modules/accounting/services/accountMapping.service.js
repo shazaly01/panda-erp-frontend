@@ -27,8 +27,8 @@ export default {
     return apiClient.delete(`${resource}/${id}`)
   },
 
-  // جلب الحسابات المرشحة للربط
-  getCandidates() {
-    return apiClient.get(`${resource}/candidates`)
+  // جلب الحسابات المرشحة للربط (الحركية افتراضياً، أو الرئيسية مع { group: 1 } لمفاتيح المجلّدات)
+  getCandidates(params = {}) {
+    return apiClient.get(`${resource}/candidates`, { params })
   },
 }

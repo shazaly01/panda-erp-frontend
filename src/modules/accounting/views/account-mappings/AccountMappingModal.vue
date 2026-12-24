@@ -52,6 +52,7 @@
             :default-prefix="defaultPrefix"
             :is-saving="isSaving"
             :candidates="mappingStore.candidates"
+            :group-candidates="mappingStore.groupCandidates"
             @submit="handleFormSubmit"
             @cancel="close"
           />
@@ -62,7 +63,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import AccountMappingForm from './AccountMappingForm.vue'
 import { useAccountMappingStore } from '../../stores/accountMappingStore'
 
@@ -88,6 +89,17 @@ onMounted(async () => {
     await mappingStore.fetchCandidates()
   }
 })
+
+// مفاتيح المجلّدات (مثل مجلّد الخزائن) تُربط بحساب رئيسي: نجلب قائمتها عند فتح أحدها
+watch(
+  () => props.modelValue && props.mapping?.expects_group_account,
+  async (needsGroupAccounts) => {
+    if (needsGroupAccounts && mappingStore.groupCandidates.length === 0) {
+      await mappingStore.fetchGroupCandidates()
+    }
+  },
+  { immediate: true },
+)
 
 const close = () => {
   emit('update:modelValue', false)

@@ -86,11 +86,15 @@
           id="account-id"
           label="الحساب المحاسبي المرتبط"
           v-model="form.account_id"
-          :candidates="candidates"
+          :candidates="expectsGroupAccount ? groupCandidates : candidates"
           required
         />
 
-        <p class="text-[11px] text-orange-500 mt-1">
+        <p v-if="expectsGroupAccount" class="text-[11px] text-orange-500 mt-1">
+          * هذا المفتاح يُربط بحساب رئيسي: تُنشأ داخله حسابات الخزائن أو البنوك الجديدة تلقائياً، ولا تُسجَّل
+          عليه قيود مباشرة.
+        </p>
+        <p v-else class="text-[11px] text-orange-500 mt-1">
           * سيتم توجيه القيود الآلية الخاصة بهذا المفتاح إلى الحساب الفرعي المختار فوراً.
         </p>
       </div>
@@ -117,6 +121,8 @@ const props = defineProps({
   defaultPrefix: { type: String, default: 'hr' },
   isSaving: { type: Boolean, default: false },
   candidates: { type: Array, default: () => [] },
+  // الحسابات الرئيسية لمفاتيح المجلّدات
+  groupCandidates: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['submit', 'cancel'])
@@ -144,6 +150,7 @@ const keySuffix = ref('')
 
 const isEditMode = computed(() => Boolean(form.value.id))
 const isSystemMapping = computed(() => form.value.is_system !== false)
+const expectsGroupAccount = computed(() => Boolean(isEditMode.value && props.initialData?.expects_group_account))
 
 const sanitizedSuffix = computed(() =>
   (keySuffix.value || '')
