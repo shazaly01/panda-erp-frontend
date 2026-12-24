@@ -49,6 +49,22 @@
         />
       </div>
 
+      <!-- قسم قائمة الدخل: لحسابات الإيرادات والمصروفات فقط، ويرثه الأبناء تلقائياً -->
+      <div v-if="incomeSectionOptions.length">
+        <AppDropdown
+          id="income-statement-section"
+          label="قسم قائمة الدخل"
+          v-model="form.income_statement_section"
+          :options="incomeSectionOptions"
+          placeholder="تلقائي (يرث من الحساب الأب)"
+          :filter="false"
+        />
+        <p class="text-xs text-text-muted mt-1">
+          يحدد موقع الحساب في قائمة الدخل متعددة المراحل. اتركه فارغاً ليرث قسم الحساب الأب، وإلا يُعامل
+          {{ form.type === 'revenue' ? 'كإيراد تشغيلي' : 'كمصروف تشغيلي' }}.
+        </p>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <AppDropdown
           id="parent-account"
@@ -159,10 +175,37 @@ const createFreshForm = () => ({
   parent_id: '',
   is_transactional: true,
   requires_cost_center: false,
+  income_statement_section: null,
   notes: '',
 })
 
 const form = ref(createFreshForm())
+
+// أقسام قائمة الدخل المتوافقة مع نوع الحساب (مطابقة لـ IncomeStatementSection في الباك إند)
+const INCOME_SECTIONS = {
+  revenue: [
+    { id: 'operating_revenue', name: 'الإيرادات التشغيلية' },
+    { id: 'other_revenue', name: 'إيرادات وأرباح أخرى' },
+  ],
+  expense: [
+    { id: 'cost_of_sales', name: 'تكلفة المبيعات' },
+    { id: 'operating_expense', name: 'المصروفات التشغيلية' },
+    { id: 'other_expense', name: 'مصروفات وخسائر أخرى' },
+  ],
+}
+
+const incomeSectionOptions = computed(() => INCOME_SECTIONS[form.value.type] || [])
+
+// تغيير نوع الحساب يلغي القسم غير المتوافق معه (الباك إند يرفضه)
+watch(
+  () => form.value.type,
+  () => {
+    const section = form.value.income_statement_section
+    if (section && !incomeSectionOptions.value.some((o) => o.id === section)) {
+      form.value.income_statement_section = null
+    }
+  },
+)
 
 // فلترة الآباء (منع الحساب من اختيار نفسه كأب عند التعديل)
 const filteredParentAccounts = computed(() => {
@@ -187,6 +230,7 @@ watch(
         parent_id: newData.parent_id || '',
         is_transactional: newData.id ? Boolean(newData.is_transactional) : true,
         requires_cost_center: Boolean(newData.requires_cost_center),
+        income_statement_section: newData.income_statement_section?.value || newData.income_statement_section || null,
         notes: newData.notes || newData.description || '',
       }
 
