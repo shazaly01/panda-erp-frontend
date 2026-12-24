@@ -72,6 +72,7 @@
         v-model:lines="form.details"
         :accounts="transactionalAccounts"
         :cost-centers="activeCostCenters"
+        :default-cost-center-id="form.cost_center_id || null"
       />
     </template>
 

@@ -44,6 +44,7 @@
     <BillHeaderForm
       v-model="form"
       :departments="departmentsList"
+      :cost-centers="costCentersList"
       :validation-errors="billStore.validationErrors"
       :is-receipt-linked="isReceiptLinked"
       :is-direct-inventory-purchase="isDirectInventoryPurchase"
@@ -248,6 +249,7 @@ const {
   form,
   items,
   departmentsList,
+  costCentersList,
   visibleTableSchema,
   isReceiptLinked,
   isDirectInventoryPurchase,

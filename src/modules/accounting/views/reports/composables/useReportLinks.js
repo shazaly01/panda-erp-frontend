@@ -15,11 +15,11 @@ export function useReportLinks() {
   }
 
   /**
-   * كشف حساب لحساب واحد خلال فترة
+   * كشف حساب لحساب واحد خلال فترة (ومحصور في مركز تكلفة وتوابعه، أو في الحركات بلا مركز، اختيارياً)
    * @param {number|string} accountId
-   * @param {{ from: string, to: string, includeDrafts: boolean }} period
+   * @param {{ from: string, to: string, includeDrafts: boolean, costCenterId?: number|null, withoutCostCenter?: boolean }} period
    */
-  const statementRoute = (accountId, { from, to, includeDrafts }) =>
+  const statementRoute = (accountId, { from, to, includeDrafts, costCenterId = null, withoutCostCenter = false }) =>
     guard({
       name: 'account-statement.index',
       query: {
@@ -28,17 +28,24 @@ export function useReportLinks() {
         from_date: from,
         to_date: to,
         include_drafts: String(Boolean(includeDrafts)),
+        ...(costCenterId ? { cost_center_id: String(costCenterId) } : {}),
+        ...(withoutCostCenter ? { without_cost_center: 'true' } : {}),
       },
     })
 
   /**
-   * قائمة الدخل لفترة
-   * @param {{ from: string, to: string, includeDrafts: boolean }} period
+   * قائمة الدخل لفترة (ومحصورة في مركز تكلفة وتوابعه اختيارياً)
+   * @param {{ from: string, to: string, includeDrafts: boolean, costCenterId?: number|null }} period
    */
-  const incomeStatementRoute = ({ from, to, includeDrafts }) =>
+  const incomeStatementRoute = ({ from, to, includeDrafts, costCenterId = null }) =>
     guard({
       name: 'income-statement.index',
-      query: { from_date: from, to_date: to, include_drafts: String(Boolean(includeDrafts)) },
+      query: {
+        from_date: from,
+        to_date: to,
+        include_drafts: String(Boolean(includeDrafts)),
+        ...(costCenterId ? { cost_center_id: String(costCenterId) } : {}),
+      },
     })
 
   return { guard, statementRoute, incomeStatementRoute }

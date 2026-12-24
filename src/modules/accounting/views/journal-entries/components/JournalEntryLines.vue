@@ -106,9 +106,12 @@
                     :value="line.cost_center_id || ''"
                     @change="updateLineField(index, 'cost_center_id', $event.target.value || null)"
                     class="invoice-pill-editable w-full h-9 pr-2.5 pl-6 border rounded-xl text-text-secondary text-xs font-bold outline-none appearance-none cursor-pointer transition-all"
+                    :class="{ '!border-rose-500 ring-2 ring-rose-500/25': isMissingCostCenter(line) }"
+                    :title="isMissingCostCenter(line) ? 'هذا الحساب يتطلب مركز تكلفة ولن يُرحَّل القيد بدونه' : ''"
+                    :aria-invalid="isMissingCostCenter(line)"
                   >
                     <option value="" class="bg-surface-section text-text-muted">
-                      -- عام للقيد --
+                      {{ isMissingCostCenter(line) ? '-- مطلوب: اختر المركز --' : '-- عام للقيد --' }}
                     </option>
                     <option
                       v-for="cc in costCenters"
@@ -433,6 +436,8 @@ const props = defineProps({
   lines: { type: Array, required: true },
   accounts: { type: Array, required: true },
   costCenters: { type: Array, default: () => [] },
+  // مركز تكلفة رأس القيد: السطر بلا مركز يأخذه عند الحفظ
+  defaultCostCenterId: { type: [Number, String], default: null },
 })
 
 const emit = defineEmits(['update:lines'])
@@ -586,6 +591,12 @@ const selectAccount = (selectedAcc) => {
 
 const getAccountCode = (id) => props.accounts.find((a) => a.id === id)?.code || ''
 const getAccountName = (id) => props.accounts.find((a) => a.id === id)?.name || ''
+
+// الحساب يتطلب مركز تكلفة (بعلامته أو الموروثة من أبيه) والسطر بلا مركز ولا مركز عام للقيد
+const isMissingCostCenter = (line) => {
+  const account = props.accounts.find((a) => a.id === line.account_id)
+  return Boolean(account?.requires_cost_center_effective) && !line.cost_center_id && !props.defaultCostCenterId
+}
 
 const moveToNextField = (index, fieldName) => {
   const el = document.getElementById(`${fieldName}-${index}`)

@@ -24,10 +24,18 @@ export default {
   /**
    * 3. قائمة الدخل - الأرباح والخسائر (Income Statement)
    * تعتمد على فترة محددة لأنها تقيس نشاط الشركة خلال هذه الفترة
-   * @param {Object} params - { from_date, to_date, include_drafts }
+   * @param {Object} params - { from_date, to_date, include_drafts, cost_center_id }
    */
   getIncomeStatement(params) {
     return apiClient.get(`${resource}/income-statement`, { params })
+  },
+
+  /**
+   * 3-ب. قائمة الدخل حسب مراكز التكلفة (مصفوفة: مركز لكل عمود + غير الموزع + الإجمالي)
+   * @param {Object} params - { from_date, to_date, include_drafts, parent_cost_center_id }
+   */
+  getIncomeStatementByCostCenter(params) {
+    return apiClient.get(`${resource}/income-statement/by-cost-center`, { params })
   },
 
   /**

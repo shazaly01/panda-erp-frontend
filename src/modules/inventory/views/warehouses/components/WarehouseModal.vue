@@ -8,7 +8,7 @@
     border-color="border-primary"
     :loading="isSaving"
   >
-    <WarehouseForm v-model="form" :users="users" />
+    <WarehouseForm v-model="form" :users="users" :cost-centers="costCenterOptions" />
 
     <template #footer>
       <AppButton variant="secondary" size="sm" @click="close" :disabled="isSaving">
@@ -26,6 +26,7 @@
 import { ref, computed, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useWarehouseStore } from '@/modules/inventory/stores/warehouseStore'
+import { useCostCenterStore } from '@/modules/accounting/stores/costCenterStore'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import WarehouseForm from './WarehouseForm.vue'
@@ -40,6 +41,14 @@ const emit = defineEmits(['update:modelValue', 'saved'])
 
 const toast = useToast()
 const warehouseStore = useWarehouseStore()
+const costCenterStore = useCostCenterStore()
+
+const costCenterOptions = computed(() =>
+  (costCenterStore.activeCostCenters || []).map((cc) => ({
+    id: cc.id,
+    name: cc.code ? `${cc.code} - ${cc.name}` : cc.name,
+  })),
+)
 
 const isSaving = ref(false)
 const isEditMode = computed(() => !!props.warehouseToEdit)
@@ -52,6 +61,7 @@ const defaultForm = () => ({
   phone: '',
   address: '',
   manager_id: null,
+  cost_center_id: null,
   is_active: true,
 })
 
@@ -61,6 +71,9 @@ watch(
   () => props.modelValue,
   (isOpen) => {
     if (isOpen) {
+      if (costCenterStore.costCenters.length === 0) {
+        costCenterStore.fetchCostCenters({ per_page: 500 }).catch(() => {})
+      }
       if (isEditMode.value) {
         form.value = {
           name: props.warehouseToEdit.name || '',
@@ -68,6 +81,7 @@ watch(
           phone: props.warehouseToEdit.phone || '',
           address: props.warehouseToEdit.address || '',
           manager_id: props.warehouseToEdit.manager_id || null,
+          cost_center_id: props.warehouseToEdit.cost_center_id || null,
           is_active: props.warehouseToEdit.is_active ?? true,
         }
       } else {
@@ -100,7 +114,7 @@ const submit = async () => {
 
     emit('update:modelValue', false)
     emit('saved')
-  } catch (error) {
+  } catch {
     toast.error(warehouseStore.error || 'حدث خطأ أثناء الحفظ.')
   } finally {
     isSaving.value = false

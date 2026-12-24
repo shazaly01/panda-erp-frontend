@@ -35,7 +35,7 @@
       class="no-print bg-surface-header/60 p-4 rounded-xl border border-surface-border border-t-4 border-t-primary shadow-xs transition-all duration-200"
     >
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
-        <div class="lg:col-span-4">
+        <div class="lg:col-span-3">
           <label class="block text-xs font-bold text-text-secondary mb-1.5 flex items-center gap-1.5">
             <MagnifyingGlassIcon class="w-4 h-4 text-primary" />
             البحث عن حساب أو عميل أو مورد أو موظف
@@ -68,6 +68,25 @@
           />
         </div>
 
+        <!-- مركز التكلفة: المركز المختار يشمل كل المراكز التابعة له (مطابقاً لقائمة الدخل) -->
+        <div class="lg:col-span-2">
+          <label for="statement-cost-center" class="block text-xs font-bold text-text-secondary mb-1.5">
+            مركز التكلفة
+          </label>
+          <select
+            id="statement-cost-center"
+            v-model="costCenterScope"
+            @change="loadIfAccountSelected"
+            class="block w-full h-[42px] px-3 rounded-lg bg-surface-card border border-surface-border text-text-primary text-sm font-bold shadow-2xs hover:border-primary/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          >
+            <option :value="null">كل المراكز</option>
+            <option :value="COST_CENTER_NONE">بدون مركز تكلفة</option>
+            <option v-for="cc in costCenterOptions" :key="cc.id" :value="cc.id">
+              {{ '\u00A0\u00A0'.repeat(cc.depth - 1) }}{{ cc.code }} - {{ cc.name }}
+            </option>
+          </select>
+        </div>
+
         <div class="lg:col-span-2">
           <label
             class="h-[42px] flex items-center gap-2.5 px-3 rounded-lg bg-surface-card border border-surface-border cursor-pointer group hover:border-primary/70 transition-all"
@@ -85,15 +104,16 @@
           </label>
         </div>
 
-        <div class="lg:col-span-2">
+        <div class="lg:col-span-1">
           <button
             @click="loadReport"
             :disabled="loading || !selectedAccount"
+            title="تحديث الكشف"
             class="w-full h-[42px] bg-primary text-white rounded-lg text-sm font-black transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             <ArrowPathIcon v-if="loading" class="w-5 h-5 animate-spin" />
             <ChartBarIcon v-else class="w-5 h-5" />
-            تحديث الكشف
+            <span class="lg:hidden xl:inline">تحديث</span>
           </button>
         </div>
       </div>
@@ -115,6 +135,12 @@
           class="px-2 py-0.5 rounded-md bg-surface-ground border border-surface-border text-text-secondary"
         >
           طبيعته: {{ reportData.account_info.nature }}
+        </span>
+        <span
+          v-if="costCenterScopeLabel"
+          class="px-2 py-0.5 rounded-md bg-info/10 text-info border border-info/30"
+        >
+          مركز التكلفة: {{ costCenterScopeLabel }}
         </span>
 
         <!-- عميل ومورد في نفس الوقت: كشف مجمّع بالرصيد الصافي (مقاصة) -->
@@ -497,6 +523,7 @@
 import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
+import { useCostCenterStore } from '@/modules/accounting/stores/costCenterStore'
 import reportingService from '@/modules/accounting/services/reporting.service'
 import AccountPartySearchGrid from '@/components/ui/AccountPartySearchGrid.vue'
 import SummaryCard from './components/SummaryCard.vue'
@@ -578,6 +605,55 @@ const filters = reactive({
   to_date: route.query.to_date || new Date().toISOString().substr(0, 10),
   include_drafts: route.query.include_drafts === 'true', // [جديد] قراءة الفلتر من الرابط
 })
+
+// نطاق مركز التكلفة: null = كل المراكز، COST_CENTER_NONE = السطور بلا مركز، رقم = المركز وتوابعه
+// (يُقرأ من الرابط ليطابق خلية قائمة الدخل حسب مراكز التكلفة التي فُتح منها الكشف)
+const COST_CENTER_NONE = 'none'
+const costCenterStore = useCostCenterStore()
+const costCenterScope = ref(
+  route.query.without_cost_center === 'true'
+    ? COST_CENTER_NONE
+    : route.query.cost_center_id
+      ? Number(route.query.cost_center_id)
+      : null,
+)
+
+const costCenterOptions = computed(() => {
+  const out = []
+  const walk = (nodes, depth) =>
+    (nodes || []).forEach((node) => {
+      out.push({ id: node.id, code: node.code, name: node.name, depth })
+      walk(node.children, depth + 1)
+    })
+  walk(costCenterStore.costCenterTree, 1)
+  return out
+})
+
+const selectedCostCenterName = computed(() => {
+  if (!costCenterScope.value || costCenterScope.value === COST_CENTER_NONE) return ''
+  const cc = costCenterOptions.value.find((c) => c.id === costCenterScope.value)
+  return cc ? `${cc.code} - ${cc.name}` : `#${costCenterScope.value}`
+})
+
+const costCenterScopeLabel = computed(() => {
+  if (costCenterScope.value === COST_CENTER_NONE) return 'بدون مركز تكلفة'
+  return selectedCostCenterName.value ? `${selectedCostCenterName.value} (شامل التابعة)` : ''
+})
+
+// معاملات مركز التكلفة: للرابط بصيغة نصية، وللباك إند بصيغة 1 / رقم
+const costCenterQuery = () =>
+  costCenterScope.value === COST_CENTER_NONE
+    ? { without_cost_center: 'true' }
+    : costCenterScope.value
+      ? { cost_center_id: String(costCenterScope.value) }
+      : {}
+
+const costCenterParams = () =>
+  costCenterScope.value === COST_CENTER_NONE
+    ? { without_cost_center: 1 }
+    : costCenterScope.value
+      ? { cost_center_id: costCenterScope.value }
+      : {}
 
 // 2. Search Logic: محرك البحث الموحد يعيد لكل نتيجة نوع الكشف ومعرّفه مباشرة
 const onTargetSelected = (item) => {
@@ -670,6 +746,7 @@ const loadReport = async () => {
       target_id: selectedAccount.value.statement_id,
       target_type: selectedAccount.value.statement_type,
       include_drafts: filters.include_drafts,
+      ...costCenterQuery(),
     },
   })
 
@@ -680,6 +757,7 @@ const loadReport = async () => {
       target_id: selectedAccount.value.statement_id,
       // التحويل الصريح لرقم 1 أو 0 ليتوافق مع لارافل
       include_drafts: filters.include_drafts ? 1 : 0,
+      ...costCenterParams(),
     }
 
     const response = await reportingService.getAccountStatement(params)
@@ -717,6 +795,8 @@ const printReport = () => {
       from_date: filters.from_date,
       to_date: filters.to_date,
       include_drafts: Boolean(filters.include_drafts),
+      without_cost_center: costCenterScope.value === COST_CENTER_NONE,
+      cost_center_name: selectedCostCenterName.value,
     },
     reportData: reportData.value,
   }
@@ -729,6 +809,10 @@ const printReport = () => {
 
 // فتح الكشف تلقائياً من رابط مباشر لأي نوع (حساب، خزينة، بنك، عميل، مورد، موظف)
 onMounted(() => {
+  if (costCenterStore.costCenters.length === 0) {
+    costCenterStore.fetchCostCenters({ per_page: 500 }).catch(() => {})
+  }
+
   const { target_id: targetId, target_type: targetType } = route.query
 
   if (targetId && TARGET_TYPE_LABELS[targetType]) {

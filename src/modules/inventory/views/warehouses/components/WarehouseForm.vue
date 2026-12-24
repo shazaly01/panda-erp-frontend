@@ -44,6 +44,26 @@
       />
     </div>
 
+    <!-- مركز التكلفة: يُورَّث لقيود المشتريات والتسويات والمبيعات الصادرة من هذا المستودع -->
+    <div>
+      <AppDropdown
+        id="wh-cost-center"
+        label="مركز التكلفة"
+        :model-value="modelValue.cost_center_id"
+        @update:model-value="updateField('cost_center_id', $event)"
+        :options="costCenters"
+        option-label="name"
+        option-value="id"
+        :filter="true"
+        filter-placeholder="ابحث عن المركز..."
+        placeholder="-- بدون مركز تكلفة --"
+        :show-clear="true"
+      />
+      <p class="text-[10px] text-text-muted mt-1 pr-1">
+        يُحمَّل تلقائياً على قيود الإيرادات والمصروفات الناتجة عن هذا المستودع.
+      </p>
+    </div>
+
     <!-- 4. رقم الهاتف -->
     <div>
       <AppInput
@@ -109,6 +129,7 @@ import AppTextarea from '@/components/ui/AppTextarea.vue'
 const props = defineProps({
   modelValue: { type: Object, required: true },
   users: { type: Array, default: () => [] },
+  costCenters: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['update:modelValue'])

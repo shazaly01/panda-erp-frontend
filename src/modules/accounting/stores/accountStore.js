@@ -18,12 +18,15 @@ export const useAccountStore = defineStore('accountingAccount', () => {
   // ==========================
 
   // دالة ذكية لتحويل الشجرة إلى قائمة مسطحة مع إزاحة بصرية للقوائم المنسدلة
-  const buildFlatList = (nodes, level = 0) => {
+  // requires_cost_center_effective: علامة "يتطلب مركز تكلفة" بعد وراثتها من الآباء (كما يفرضها الخادم عند الترحيل)
+  const buildFlatList = (nodes, level = 0, inheritedRequiresCostCenter = false) => {
     let result = []
     nodes.forEach((node) => {
+      const requiresCostCenter = inheritedRequiresCostCenter || Boolean(node.requires_cost_center)
       result.push({
         ...node,
         level,
+        requires_cost_center_effective: requiresCostCenter,
         // إضافة مسافات بادئة ورموز شجرية لتسهيل القراءة في الـ Dropdown
         dropdownName:
           '\u00A0\u00A0\u00A0'.repeat(level) +
@@ -33,7 +36,7 @@ export const useAccountStore = defineStore('accountingAccount', () => {
           node.name,
       })
       if (node.children && node.children.length > 0) {
-        result = result.concat(buildFlatList(node.children, level + 1))
+        result = result.concat(buildFlatList(node.children, level + 1, requiresCostCenter))
       }
     })
     return result

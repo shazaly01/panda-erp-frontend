@@ -17,12 +17,25 @@ export const useCostCenterStore = defineStore('costCenter', () => {
   // 2. Actions (العمليات)
   // ==========================
 
+  /**
+   * الخادم يعيد المراكز كشجرة متداخلة (children)، والمتجر يحفظها قائمة مسطحة بالترتيب الشجري
+   * لتعمل كل المستنتجات (القوائم المنسدلة، الفروع، إعادة بناء الشجرة) على كل المستويات وليس الجذور فقط
+   */
+  function flattenTree(nodes, out = []) {
+    ;(nodes || []).forEach((node) => {
+      const { children, ...center } = node
+      out.push(center)
+      flattenTree(children, out)
+    })
+    return out
+  }
+
   async function fetchCostCenters(params = {}) {
     loading.value = true
     error.value = null
     try {
       const response = await costCenterService.get(params)
-      costCenters.value = response.data.data
+      costCenters.value = flattenTree(response.data.data)
       pagination.value = response.data.meta || {}
     } catch (err) {
       error.value = 'فشل في تحميل مراكز التكلفة.'

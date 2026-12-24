@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { usePurchaseBillStore } from '@/modules/purchasing/stores/purchaseBillStore'
 import { useProductStore } from '@/modules/inventory/stores/productStore'
 import { useDepartmentStore } from '@/modules/hr/stores/departmentStore'
+import { useCostCenterStore } from '@/modules/accounting/stores/costCenterStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useToast } from 'vue-toastification'
 
@@ -23,6 +24,15 @@ export function usePurchaseBillFormLogic() {
 
   // ربط مباشر مع القائمة المسطحة الهرمية للأقسام
   const departmentsList = computed(() => departmentStore.flatDepartments)
+
+  // مراكز التكلفة النشطة (اختياري: عند تركه يُورَّث مركز تكلفة المستودع على قيد الفاتورة)
+  const costCenterStore = useCostCenterStore()
+  const costCentersList = computed(() =>
+    (costCenterStore.activeCostCenters || []).map((cc) => ({
+      id: cc.id,
+      name: cc.code ? `${cc.code} - ${cc.name}` : cc.name,
+    })),
+  )
 
   // =========================================================
   // 0. إدارة الإفصاح التدريجي للأعمدة (Progressive Disclosure)
@@ -47,6 +57,7 @@ export function usePurchaseBillFormLogic() {
     supplier_id: '',
     warehouse_id: '',
     department_id: '',
+    cost_center_id: '',
     purchase_order_id: null,
     receipt_id: null,
     currency_id: 1,
@@ -545,10 +556,16 @@ export function usePurchaseBillFormLogic() {
     }
   }
 
+  const loadCostCenters = async () => {
+    if (costCenterStore.costCenters.length === 0) {
+      await costCenterStore.fetchCostCenters({ per_page: 500 }).catch(() => {})
+    }
+  }
+
   onMounted(async () => {
     isFormLoaded.value = false
     try {
-      const startupRequests = [loadDepartments()]
+      const startupRequests = [loadDepartments(), loadCostCenters()]
 
       if (isEdit.value) {
         activeBillId.value = route.params.id
@@ -568,6 +585,7 @@ export function usePurchaseBillFormLogic() {
           department_id:
             cur.department_id ||
             (cur.purchase_order?.department_id ?? cur.receipt?.department_id ?? ''),
+          cost_center_id: cur.cost_center_id || '',
           purchase_order_id: cur.purchase_order_id || null,
           receipt_id: cur.receipt_id || null,
           currency_id: cur.currency_id || 1,
@@ -743,6 +761,7 @@ export function usePurchaseBillFormLogic() {
       supplier_id: Number(form.value.supplier_id),
       warehouse_id: form.value.warehouse_id ? Number(form.value.warehouse_id) : null,
       department_id: form.value.department_id ? Number(form.value.department_id) : null,
+      cost_center_id: form.value.cost_center_id ? Number(form.value.cost_center_id) : null,
       purchase_order_id: form.value.purchase_order_id ? Number(form.value.purchase_order_id) : null,
       receipt_id: form.value.receipt_id ? Number(form.value.receipt_id) : null,
       currency_id: Number(form.value.currency_id),
@@ -832,6 +851,7 @@ export function usePurchaseBillFormLogic() {
     form,
     items,
     departmentsList,
+    costCentersList,
     detailSchema,
     visibleTableSchema,
     // إدارة الإفصاح التدريجي

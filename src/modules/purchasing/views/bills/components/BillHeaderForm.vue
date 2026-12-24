@@ -344,6 +344,53 @@
         </p>
       </div>
     </div>
+
+    <!-- الصف الثالث: التوجيه المحاسبي (مركز التكلفة) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-start">
+      <!-- 9. مركز التكلفة -->
+      <div class="w-full">
+        <label class="block text-[11px] font-bold text-text-secondary pr-1 mb-1">
+          مركز التكلفة
+        </label>
+        <div
+          class="relative w-full h-9 bg-surface-card border border-surface-border rounded-lg flex items-center shadow-2xs transition-all hover:border-primary/60 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 overflow-hidden"
+        >
+          <span
+            class="absolute right-2.5 inset-y-0 flex items-center text-primary pointer-events-none z-10"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+              />
+            </svg>
+          </span>
+
+          <div class="w-full h-full pr-8 pl-1 flex items-center min-w-0">
+            <AppDropdown
+              id="bill-cost-center-id"
+              v-model="formData.cost_center_id"
+              :options="costCenters"
+              option-label="name"
+              option-value="id"
+              :show-clear="true"
+              :filter="true"
+              filter-placeholder="ابحث عن المركز..."
+              placeholder="افتراضي: مركز تكلفة المستودع"
+              class="w-full bg-transparent header-embedded-dropdown"
+            />
+          </div>
+        </div>
+        <p
+          v-if="getFieldError('cost_center_id')"
+          class="text-danger text-[10px] font-bold mt-0.5 pr-1"
+        >
+          {{ getFieldError('cost_center_id') }}
+        </p>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -357,6 +404,7 @@ const formData = defineModel({ type: Object, required: true })
 
 const props = defineProps({
   departments: { type: Array, default: () => [] },
+  costCenters: { type: Array, default: () => [] },
   validationErrors: { type: Object, default: () => null },
   isReceiptLinked: { type: Boolean, default: false },
   isDirectInventoryPurchase: { type: Boolean, default: true },

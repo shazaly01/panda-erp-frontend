@@ -13,8 +13,19 @@
         <div>
           <h1 class="text-xl md:text-2xl font-black text-text-primary">قائمة الدخل (الأرباح والخسائر)</h1>
           <p class="text-xs md:text-sm text-text-muted mt-0.5 font-medium">
-            من الإيرادات إلى صافي الربح على مراحل: مجمل الربح، ثم الربح التشغيلي، ثم صافي الربح
+            {{
+              isMatrix
+                ? 'ربح وخسارة كل مركز تكلفة جنباً إلى جنب، وكل مركز يجمع المراكز التابعة له'
+                : 'من الإيرادات إلى صافي الربح على مراحل: مجمل الربح، ثم الربح التشغيلي، ثم صافي الربح'
+            }}
           </p>
+          <span
+            v-if="!isMatrix && reportData?.cost_center"
+            class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-[11px] font-black"
+          >
+            <BuildingOffice2Icon class="w-3.5 h-3.5" />
+            مركز التكلفة: {{ reportData.cost_center.name }} (مع المراكز التابعة)
+          </span>
         </div>
       </div>
 
@@ -34,6 +45,27 @@
     <div
       class="no-print bg-surface-header/60 p-4 rounded-xl border border-surface-border border-t-4 border-t-primary shadow-xs transition-all duration-200"
     >
+      <!-- طريقة العرض -->
+      <div class="mb-4 inline-flex rounded-xl border border-surface-border bg-surface-card p-1 gap-1" role="tablist">
+        <button
+          v-for="option in viewOptions"
+          :key="option.key"
+          type="button"
+          role="tab"
+          :aria-selected="filters.view === option.key"
+          @click="setView(option.key)"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          :class="
+            filters.view === option.key
+              ? 'bg-primary text-white shadow-sm'
+              : 'text-text-secondary hover:text-primary'
+          "
+        >
+          <component :is="option.icon" class="w-4 h-4" />
+          {{ option.label }}
+        </button>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
         <div class="md:col-span-1">
           <label class="block text-xs font-bold text-text-secondary mb-1.5 flex items-center gap-1.5">
@@ -63,7 +95,35 @@
           />
         </div>
 
-        <div class="md:col-span-2">
+        <!-- مركز التكلفة: حصر القائمة الموحدة في مركز وتوابعه، أو تفصيل المصفوفة إلى أبنائه -->
+        <div class="md:col-span-1">
+          <label
+            for="income-cost-center"
+            class="block text-xs font-bold text-text-secondary mb-1.5 flex items-center gap-1.5"
+          >
+            <BuildingOffice2Icon class="w-4 h-4 text-primary" />
+            {{ isMatrix ? 'تفصيل مركز' : 'مركز التكلفة' }}
+          </label>
+          <select
+            id="income-cost-center"
+            v-model="selectedCostCenter"
+            @change="loadReport"
+            :disabled="!costCenterOptions.length"
+            class="block w-full h-[42px] px-3 rounded-lg bg-surface-card border border-surface-border text-text-primary text-sm font-bold shadow-2xs hover:border-primary/70 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all disabled:opacity-50"
+          >
+            <option :value="null">{{ isMatrix ? 'المراكز الرئيسية' : 'كل المراكز (الشركة كاملة)' }}</option>
+            <option
+              v-for="cc in costCenterOptions"
+              :key="cc.id"
+              :value="cc.id"
+              :disabled="isMatrix && !cc.has_children"
+            >
+              {{ '\u00A0\u00A0'.repeat(cc.depth - 1) }}{{ cc.code }} - {{ cc.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="md:col-span-1">
           <label
             class="h-[42px] flex items-center gap-2.5 px-3 rounded-lg bg-surface-card border border-surface-border cursor-pointer group hover:border-primary/70 transition-all"
           >
@@ -167,12 +227,29 @@
           @set-level="setLevel"
         >
           <template #info>
-            <span v-if="percentBase" class="text-[11px] font-semibold text-text-muted">
+            <span v-if="isMatrix" class="text-[11px] font-semibold text-text-muted">
+              عمود "الإجمالي" يطابق {{ reportData.parent ? `قائمة دخل ${reportData.parent.name}` : 'قائمة الدخل الموحدة' }}
+            </span>
+            <span v-else-if="percentBase" class="text-[11px] font-semibold text-text-muted">
               النسب من {{ summary.operating_revenue > 0 ? 'الإيرادات التشغيلية' : 'إجمالي الإيرادات' }}
             </span>
           </template>
         </TreeToolbar>
 
+        <!-- عرض المصفوفة حسب مراكز التكلفة -->
+        <IncomeStatementMatrix
+          v-if="isMatrix"
+          :data="reportData"
+          :section-meta="sectionMeta"
+          :level="level"
+          :level-version="version"
+          :search="search"
+          :link-to="matrixStatementRoute"
+          @drill="drillTo"
+          @open-center="openCenterStatement"
+        />
+
+        <template v-else>
         <!-- ترويسة الأعمدة -->
         <div class="invoice-thead-3d">
           <div class="grid items-center" :class="percentBase ? 'grid-cols-[1fr_10rem_6rem]' : 'grid-cols-[1fr_10rem]'">
@@ -246,6 +323,7 @@
             </span>
           </div>
         </template>
+        </template>
       </div>
     </template>
 
@@ -294,12 +372,17 @@ import {
   BriefcaseIcon,
   PlusCircleIcon,
   MinusCircleIcon,
+  BuildingOffice2Icon,
+  DocumentTextIcon,
+  TableCellsIcon,
 } from '@heroicons/vue/24/outline'
 
 import reportingService from '@/modules/accounting/services/reporting.service'
+import { useCostCenterStore } from '@/modules/accounting/stores/costCenterStore'
 import SummaryCard from './components/SummaryCard.vue'
 import TreeToolbar from './components/TreeToolbar.vue'
 import FinancialStatementSection from './components/FinancialStatementSection.vue'
+import IncomeStatementMatrix from './components/IncomeStatementMatrix.vue'
 import { formatAmount, formatPercentOf } from './components/financialFormat'
 import { useTreeLevels } from './composables/useAccountTree'
 import { useReportLinks } from './composables/useReportLinks'
@@ -307,6 +390,7 @@ import { incomePeriodPresets, isValidDateInput } from './composables/reportDates
 
 const route = useRoute()
 const { statementRoute: accountStatementRoute } = useReportLinks()
+const costCenterStore = useCostCenterStore()
 
 const loading = ref(false)
 const reportData = ref(null)
@@ -314,14 +398,56 @@ const reportData = ref(null)
 const periodPresets = incomePeriodPresets()
 const thisMonth = periodPresets.find((p) => p.key === 'this_month')
 
+const VIEW_STANDARD = 'standard'
+const VIEW_COST_CENTERS = 'cost_centers'
+
+const viewOptions = [
+  { key: VIEW_STANDARD, label: 'القائمة الموحدة', icon: DocumentTextIcon },
+  { key: VIEW_COST_CENTERS, label: 'حسب مراكز التكلفة', icon: TableCellsIcon },
+]
+
+const queryId = (value) => (Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null)
+
 // الفلاتر: الشهر الحالي افتراضياً، أو الفترة القادمة في الرابط (مثل رابط ربح السنة من الميزانية)
 const filters = reactive({
   from_date: isValidDateInput(route.query.from_date) ? route.query.from_date : thisMonth.from,
   to_date: isValidDateInput(route.query.to_date) ? route.query.to_date : thisMonth.to,
   include_drafts: route.query.include_drafts === 'true',
+  view: route.query.view === VIEW_COST_CENTERS ? VIEW_COST_CENTERS : VIEW_STANDARD,
 })
 
-const summary = computed(() => reportData.value?.summary || {})
+const isMatrix = computed(() => filters.view === VIEW_COST_CENTERS)
+
+// اختيار المركز مستقل لكل عرض: حصر القائمة الموحدة في مركز، أو المركز المُفصَّل في المصفوفة
+const costCenterFilter = reactive({
+  [VIEW_STANDARD]: queryId(route.query.cost_center_id),
+  [VIEW_COST_CENTERS]: queryId(route.query.parent_cost_center_id),
+})
+
+const selectedCostCenter = computed({
+  get: () => costCenterFilter[filters.view],
+  set: (value) => {
+    costCenterFilter[filters.view] = value
+  },
+})
+
+// شجرة المراكز مسطحة بالترتيب مع العمق (للقائمة المنسدلة)
+const costCenterOptions = computed(() => {
+  const out = []
+  const walk = (nodes, depth) =>
+    (nodes || []).forEach((node) => {
+      const children = node.children || []
+      out.push({ id: node.id, code: node.code, name: node.name, depth, has_children: children.length > 0 })
+      walk(children, depth + 1)
+    })
+  walk(costCenterStore.costCenterTree, 1)
+  return out
+})
+
+// ملخص القائمة الموحدة، أو عمود الإجمالي في المصفوفة
+const summary = computed(() =>
+  (isMatrix.value ? reportData.value?.summary?.total : reportData.value?.summary) || {},
+)
 
 const periodLabel = computed(() =>
   reportData.value ? `${reportData.value.period.from_date} ← ${reportData.value.period.to_date}` : '',
@@ -413,9 +539,14 @@ const applyPeriod = (preset) => {
   loadReport()
 }
 
+// رقم آخر طلب: يمنع استجابة متأخرة لعرض سابق من استبدال العرض الحالي
+let requestSeq = 0
+
 const loadReport = async () => {
   if (!isValidDateInput(filters.from_date) || !isValidDateInput(filters.to_date)) return
   if (filters.from_date > filters.to_date) return
+  const requestId = ++requestSeq
+  const matrix = isMatrix.value
   loading.value = true
   try {
     const params = {
@@ -423,28 +554,73 @@ const loadReport = async () => {
       to_date: filters.to_date,
       include_drafts: filters.include_drafts ? 1 : 0,
     }
-    const response = await reportingService.getIncomeStatement(params)
+    if (selectedCostCenter.value) {
+      params[matrix ? 'parent_cost_center_id' : 'cost_center_id'] = selectedCostCenter.value
+    }
+    const response = matrix
+      ? await reportingService.getIncomeStatementByCostCenter(params)
+      : await reportingService.getIncomeStatement(params)
+    if (requestId !== requestSeq) return
     reportData.value = response.data.data
   } catch (err) {
-    alert(err.response?.data?.message || 'حدث خطأ أثناء استخراج التقرير')
+    if (requestId === requestSeq) alert(err.response?.data?.message || 'حدث خطأ أثناء استخراج التقرير')
   } finally {
-    loading.value = false
+    if (requestId === requestSeq) loading.value = false
   }
+}
+
+// تبديل العرض: شكل البيانات يختلف بين العرضين فتُفرَّغ قبل التحميل
+const setView = (view) => {
+  if (filters.view === view) return
+  filters.view = view
+  reportData.value = null
+  loadReport()
+}
+
+// تفصيل مركز في المصفوفة إلى أبنائه (null = المراكز الرئيسية)
+const drillTo = (costCenterId) => {
+  costCenterFilter[VIEW_COST_CENTERS] = costCenterId || null
+  loadReport()
+}
+
+// فتح قائمة الدخل الكاملة لمركز واحد (مع توابعه)
+const openCenterStatement = (costCenterId) => {
+  costCenterFilter[VIEW_STANDARD] = costCenterId
+  setView(VIEW_STANDARD)
 }
 
 const printReport = () => window.print()
 
-// كشف حساب الحساب لنفس فترة القائمة: حركة الفترة فيه تطابق مبلغه هنا
+// كشف حساب الحساب لنفس فترة القائمة (ونفس مركز التكلفة): حركة الفترة فيه تطابق مبلغه هنا
 const statementRoute = (acc) =>
   accountStatementRoute(acc.id, {
     from: reportData.value.period.from_date,
     to: reportData.value.period.to_date,
     includeDrafts: filters.include_drafts,
+    costCenterId: reportData.value.cost_center?.id || null,
   })
+
+// كشف حساب الحساب محصوراً في عمود المصفوفة: المركز وتوابعه، أو الحركات بلا مركز
+// (عمود "مباشر" يخص المركز الأب وحده بدون توابعه، فلا كشف مطابق له)
+const matrixStatementRoute = (acc, col) => {
+  if (col.kind === 'direct') return null
+
+  const period = {
+    from: reportData.value.period.from_date,
+    to: reportData.value.period.to_date,
+    includeDrafts: filters.include_drafts,
+  }
+
+  if (col.kind === 'unassigned') return accountStatementRoute(acc.id, { ...period, withoutCostCenter: true })
+
+  const costCenterId = col.kind === 'total' ? reportData.value.parent?.id || null : col.cost_center_id
+  return accountStatementRoute(acc.id, { ...period, costCenterId })
+}
 
 // تحميل تلقائي عند فتح الصفحة
 onMounted(() => {
   loadReport()
+  if (!costCenterStore.costCenters.length) costCenterStore.fetchCostCenters()
 })
 </script>
 

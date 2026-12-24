@@ -157,6 +157,20 @@
           </div>
 
           <div
+            v-if="filters.without_cost_center || filters.cost_center_name"
+            class="filter-badge flex items-center gap-1.5 bg-white/10 border border-white/10 px-2.5 py-0.5 rounded-md"
+          >
+            <span class="badge-label text-blue-200">{{ t.costCenterLabel }}</span>
+            <span class="badge-value font-bold text-white">
+              {{
+                filters.without_cost_center
+                  ? t.withoutCostCenter
+                  : `${filters.cost_center_name} ${t.withChildren}`
+              }}
+            </span>
+          </div>
+
+          <div
             class="export-time-badge flex items-center gap-1.5 bg-slate-950/40 border border-white/10 px-2 py-0.5 rounded text-[9px] text-slate-300"
           >
             <span>{{ t.exportDateLabel }}</span>
@@ -426,6 +440,9 @@ const dictionary = {
     statusLabel: 'الحالة:',
     draftsIncluded: 'شامل المسودات',
     postedOnly: 'القيود المرحلة فقط',
+    costCenterLabel: 'مركز التكلفة:',
+    withoutCostCenter: 'بدون مركز تكلفة',
+    withChildren: '(شامل التابعة)',
     exportDateLabel: 'تاريخ الطباعة:',
     accountLabel: 'اسم الحساب:',
     accountCodeLabel: 'رقم الحساب:',
@@ -463,6 +480,9 @@ const dictionary = {
     statusLabel: 'Status:',
     draftsIncluded: 'Includes Drafts',
     postedOnly: 'Posted Entries Only',
+    costCenterLabel: 'Cost Center:',
+    withoutCostCenter: 'No Cost Center',
+    withChildren: '(incl. sub-centers)',
     exportDateLabel: 'Printed On:',
     accountLabel: 'Account Name:',
     accountCodeLabel: 'Account Code:',
@@ -536,6 +556,8 @@ const filters = ref({
   from_date: '',
   to_date: '',
   include_drafts: false,
+  cost_center_name: '',
+  without_cost_center: false,
 })
 const reportData = ref(null)
 
@@ -591,6 +613,8 @@ onMounted(async () => {
         from_date: parsed.filters?.from_date || '',
         to_date: parsed.filters?.to_date || '',
         include_drafts: Boolean(parsed.filters?.include_drafts),
+        cost_center_name: parsed.filters?.cost_center_name || '',
+        without_cost_center: Boolean(parsed.filters?.without_cost_center),
       }
       reportData.value = parsed.reportData || null
     } catch (err) {
