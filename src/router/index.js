@@ -47,6 +47,8 @@ import inventoryRoutes from '@/modules/inventory/router'
 import purchasingRoutes from '@/modules/purchasing/router'
 import salesRoutes, { salesPosStandaloneRoutes } from '@/modules/sales/router'
 import clinicRoutes from '@/modules/clinic/router'
+import shareholdingRoutes, { shareholdingStandaloneRoutes } from '@/modules/shareholding/router'
+import projectsRoutes from '@/modules/projects/router'
 
 const routes = [
   // --- المسارات العامة (لا تتطلب مصادقة) ---
@@ -82,6 +84,7 @@ const routes = [
     component: ExpensesReportPrintView,
     meta: { requiresAuth: true },
   },
+  ...shareholdingStandaloneRoutes,
 
   // --- المسارات المحمية (تتطلب مصادقة وتعمل داخل AppLayout) ---
   {
@@ -110,6 +113,8 @@ const routes = [
       ...purchasingRoutes,
       ...salesRoutes,
       ...clinicRoutes,
+      ...shareholdingRoutes,
+      ...projectsRoutes,
 
       // --- مسارات طلبات الدعم والمنح المؤسسية ---
       {

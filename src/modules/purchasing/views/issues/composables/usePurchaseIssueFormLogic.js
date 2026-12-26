@@ -33,6 +33,7 @@ export function usePurchaseIssueFormLogic() {
     requisition_id: null,
     warehouse_id: '',
     department_id: null,
+    cost_center_id: null,
     recipient_id: null,
     issue_date: new Date().toISOString().substring(0, 10),
     status: 'draft',
@@ -390,6 +391,7 @@ export function usePurchaseIssueFormLogic() {
           requisition_id: cur.requisition_id || null,
           warehouse_id: cur.warehouse_id || '',
           department_id: cur.department_id || (cur.requisition?.department_id ?? null),
+          cost_center_id: cur.cost_center_id || null,
           recipient_id: cur.recipient_id || null,
           issue_date: cur.issue_date
             ? cur.issue_date.substring(0, 10)
@@ -525,6 +527,7 @@ export function usePurchaseIssueFormLogic() {
       warehouse_id: Number(form.value.warehouse_id),
       requisition_id: form.value.requisition_id ? Number(form.value.requisition_id) : null,
       department_id: form.value.department_id ? Number(form.value.department_id) : null,
+      cost_center_id: form.value.cost_center_id ? Number(form.value.cost_center_id) : null,
       recipient_id: form.value.recipient_id ? Number(form.value.recipient_id) : null,
       issue_date: form.value.issue_date,
       notes: form.value.notes || null,

@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+// موديولات لا تظهر إلا لمن فعّلها، فتبقى مخفية إذا تعذر جلب الإعدادات من الخادم
+const OPT_IN_MODULES = ['shareholding', 'projects']
+
 export const useBrandingStore = defineStore('branding', () => {
   // --- State ---
   const appName = ref('نظام ERP')
@@ -46,6 +49,7 @@ export const useBrandingStore = defineStore('branding', () => {
       // تحديث عناصر الـ DOM للمتصفح فوراً
       updateDOM()
     } catch (error) {
+      hiddenModules.value = [...OPT_IN_MODULES]
       console.error('🔴 فشل جلب الهوية البصرية للنظام، سيتم اعتماد الإعدادات الافتراضية:', error)
     } finally {
       isLoaded.value = true

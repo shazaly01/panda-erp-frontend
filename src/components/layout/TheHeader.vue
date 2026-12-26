@@ -15,7 +15,8 @@
     <!-- أزرار التبديل بين موديولات الـ ERP المتاحة لصلاحيات المستخدم -->
     <nav
       aria-label="أقسام النظام"
-      class="flex-1 min-w-0 flex items-center justify-start lg:justify-center gap-1.5 sm:gap-3 px-1 sm:px-4 overflow-x-auto no-scrollbar scroll-smooth"
+      class="flex-1 min-w-0 flex items-center justify-start lg:[justify-content:safe_center] gap-1.5 px-1 sm:px-4 overflow-x-auto no-scrollbar scroll-smooth"
+      :class="{ 'sm:gap-3': !manyModules }"
     >
       <button
         v-for="mod in visibleModules"
@@ -26,7 +27,8 @@
           appStore.activeModule === mod.key
             ? 'bg-primary text-white shadow-md shadow-primary/20'
             : 'text-text-secondary hover:bg-surface-ground hover:text-text-primary',
-          'px-3 sm:px-5 py-2 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200 flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer',
+          manyModules ? 'px-3' : 'px-3 sm:px-5',
+          'py-2 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200 flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer',
         ]"
       >
         <component :is="mod.icon" class="w-5 h-5 hidden sm:block" />
@@ -87,6 +89,8 @@ import {
   CubeIcon,
   ShoppingCartIcon,
   HeartIcon,
+  ChartPieIcon,
+  BriefcaseIcon,
 } from '@heroicons/vue/24/outline'
 
 const emit = defineEmits(['open-sidebar', 'module-selected'])
@@ -102,6 +106,8 @@ const allModulesConfig = [
   { key: 'inventory', label: 'المخازن', icon: CubeIcon },
   { key: 'hr', label: 'الموارد البشرية', icon: UserGroupIcon },
   { key: 'clinic', label: 'العيادات', icon: HeartIcon },
+  { key: 'shareholding', label: 'المساهمون', icon: ChartPieIcon },
+  { key: 'projects', label: 'المشاريع', icon: BriefcaseIcon },
 ]
 
 // عرض الموديولات التي يملك المستخدم صلاحيات تشغيلية داخلها فقط
@@ -109,6 +115,9 @@ const visibleModules = computed(() => {
   const allowedKeys = getAccessibleModules(authStore, router)
   return allModulesConfig.filter((mod) => allowedKeys.includes(mod.key))
 })
+
+// مع كثرة الأقسام تتقارب الأزرار لتظهر كلها على شاشة اللابتوب
+const manyModules = computed(() => visibleModules.value.length > 6)
 
 const handleSelectModule = (moduleKey) => {
   appStore.setActiveModule(moduleKey)

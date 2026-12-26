@@ -570,6 +570,14 @@
             {{ getFieldError('customer_name_text') }}
           </p>
         </div>
+
+        <!-- 4. المشروع الذي يُحسب له الإيراد (اختياري، لمن فعّل المشاريع) -->
+        <ProjectField
+          id="invoice-project"
+          v-model="formData.cost_center_id"
+          placeholder="المشروع (اختياري)"
+          :error="getFieldError('cost_center_id')"
+        />
       </div>
     </template>
 
@@ -670,6 +678,7 @@ import { useToast } from 'vue-toastification'
 
 import WarehouseDropdown from '@/modules/inventory/forms/WarehouseDropdown.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
+import ProjectField from '@/modules/projects/components/ProjectField.vue'
 
 const formData = defineModel({ type: Object, required: true })
 

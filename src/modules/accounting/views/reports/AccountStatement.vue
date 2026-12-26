@@ -42,7 +42,7 @@
           </label>
           <AccountPartySearchGrid
             context="statement"
-            :allowed-types="['account', 'partner', 'employee']"
+            :allowed-types="['account', 'partner', 'employee', 'member']"
             placeholder="ابحث بالاسم أو الكود أو الهاتف..."
             @select="onTargetSelected"
           />
@@ -556,6 +556,7 @@ const TARGET_TYPE_LABELS = {
   supplier: 'مورد',
   partner: 'عميل + مورد (صافي)',
   employee: 'موظف (سلف وعهد)',
+  member: 'مساهم (أسهمه وأرباحه)',
 }
 
 // دور الحساب الرئيسي ← نوع كشف الطرف التابع له

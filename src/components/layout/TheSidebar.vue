@@ -225,6 +225,8 @@ import {
   CubeIcon,
   UserGroupIcon,
   HeartIcon,
+  ChartPieIcon,
+  BriefcaseIcon,
 } from '@heroicons/vue/24/outline'
 import { appMenus } from '@/core/menus'
 
@@ -303,6 +305,24 @@ const moduleMetaMap = {
     iconBox: 'bg-teal-500 text-white shadow-sm shadow-teal-500/30',
     titleColor: 'text-teal-700 dark:text-teal-300',
     dotColor: 'bg-teal-500',
+  },
+  shareholding: {
+    label: 'المساهمون',
+    subtitle: 'الأسهم والأرباح',
+    icon: ChartPieIcon,
+    bannerBg: 'bg-teal-500/10 border-teal-500/30 dark:bg-teal-400/10 dark:border-teal-400/30',
+    iconBox: 'bg-teal-500 text-white shadow-sm shadow-teal-500/30',
+    titleColor: 'text-teal-700 dark:text-teal-300',
+    dotColor: 'bg-teal-500',
+  },
+  projects: {
+    label: 'المشاريع',
+    subtitle: 'الأرباح ومستحقات المشرفين',
+    icon: BriefcaseIcon,
+    bannerBg: 'bg-sky-500/10 border-sky-500/30 dark:bg-sky-400/10 dark:border-sky-400/30',
+    iconBox: 'bg-sky-500 text-white shadow-sm shadow-sky-500/30',
+    titleColor: 'text-sky-700 dark:text-sky-300',
+    dotColor: 'bg-sky-500',
   },
 }
 
@@ -389,6 +409,8 @@ const defaultModuleThemeMap = {
   inventory: 'sky',
   hr: 'slate',
   clinic: 'teal',
+  shareholding: 'teal',
+  projects: 'sky',
 }
 
 const getTheme = (themeName) => {

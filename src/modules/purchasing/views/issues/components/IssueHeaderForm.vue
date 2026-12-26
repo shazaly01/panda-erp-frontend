@@ -193,6 +193,14 @@
           {{ getFieldError('requisition_id') }}
         </p>
       </div>
+
+      <!-- 5. المشروع الذي تُحمّل عليه البضاعة (اختياري، لمن فعّل المشاريع) -->
+      <ProjectField
+        id="issue-project"
+        label="المشروع"
+        v-model="formData.cost_center_id"
+        :error="getFieldError('cost_center_id')"
+      />
     </div>
   </div>
 </template>
@@ -201,6 +209,7 @@
 import { computed } from 'vue'
 import WarehouseDropdown from '@/modules/inventory/forms/WarehouseDropdown.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
+import ProjectField from '@/modules/projects/components/ProjectField.vue'
 
 const formData = defineModel({ type: Object, required: true })
 

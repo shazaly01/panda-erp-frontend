@@ -4,7 +4,16 @@ import { appMenus, systemSettingsMenu } from '@/core/menus'
 import { useBrandingStore } from '@/stores/brandingStore'
 
 // الترتيب القياسي لموديولات النظام عند البحث عن أول موديول متاح للمستخدم
-export const MODULE_ORDER = ['accounting', 'sales', 'purchasing', 'inventory', 'hr', 'clinic']
+export const MODULE_ORDER = [
+  'accounting',
+  'sales',
+  'purchasing',
+  'inventory',
+  'hr',
+  'clinic',
+  'shareholding',
+  'projects',
+]
 
 /**
  * التحقق مما إذا كان الموديول مخفياً عبر إعدادات الخادم (HIDDEN_MODULES)
