@@ -22,10 +22,24 @@
       @go-to-shifts="goToShiftsPage"
     />
 
+    <!-- على التاب بالطول: الدور أولاً، والحجز يُفتح بزر -->
+    <button
+      v-if="selectedShift"
+      type="button"
+      class="lg:hidden w-full h-12 rounded-xl text-base font-extrabold text-primary bg-primary/10 border border-primary/40 inline-flex items-center justify-center gap-2 cursor-pointer"
+      @click="isBookingOpen = !isBookingOpen"
+    >
+      <component :is="isBookingOpen ? XMarkIcon : UserPlusIcon" class="w-5 h-5" />
+      <span>{{ isBookingOpen ? 'إغلاق الحجز' : 'حجز جديد' }}</span>
+    </button>
+
     <!-- 2. مساحة العمل المقسومة (Split-Screen: 35% حجز سريع / 65% الطابور الحي) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- العمود الأيمن (35% تقريباً = 4 من 12): صندوق الحجز السريع في 10 ثوانٍ -->
-      <div class="lg:col-span-4 lg:sticky lg:top-4">
+      <div
+        class="lg:block lg:col-span-4 lg:sticky lg:top-4"
+        :class="isBookingOpen ? 'block' : 'hidden'"
+      >
         <QuickBookingPanel
           ref="quickBookingRef"
           :selected-shift="selectedShift"
@@ -46,6 +60,8 @@
           :late-and-completed-visits="lateAndCompletedVisits"
           :loading="queueLoading"
           :busy-visit-id="busyVisitId"
+          @next="handleNext"
+          @send-to-lab="handleSendToLab"
           @check-in="handleCheckIn"
           @confirm="handleConfirmVisit"
           @call-next="handleCallNext"
@@ -55,9 +71,26 @@
           @move-down="handleMoveDown"
           @upload-lab-result="openLabUploadModal"
           @ready-for-review="openDirectReviewConfirm"
-        />
+        >
+          <template #after-room>
+            <MissingCardsPanel
+              v-if="canCaptureCards"
+              :visits="missingCardVisits"
+              @capture="cardCaptureRef.capture($event)"
+            />
+          </template>
+        </LiveQueueBoard>
       </div>
     </div>
+
+    <CardCapture ref="cardCaptureRef" @saved="loadMissingCards" />
+
+    <AppConfirmDialog
+      v-model="isEarlyNextConfirmOpen"
+      title="هل خرج المريض فعلاً؟"
+      :message="`دخل (${inConsultationVisit?.patient?.full_name || ''}) قبل أقل من دقيقتين. التأكيد ينهي زيارته.`"
+      @confirmed="advanceQueue"
+    />
 
     <!-- 3. نافذة إلغاء الزيارة مع سبب اختياري -->
     <VisitCancelModal
@@ -96,6 +129,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
+import { UserPlusIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import { useClinicShiftStore } from '@/modules/clinic/stores/clinicShiftStore'
@@ -107,8 +141,11 @@ import ReceptionShiftBar from './components/ReceptionShiftBar.vue'
 import QuickBookingPanel from './components/QuickBookingPanel.vue'
 import LiveQueueBoard from './components/LiveQueueBoard.vue'
 import VisitCancelModal from './components/VisitCancelModal.vue'
+import CardCapture from './components/CardCapture.vue'
+import MissingCardsPanel from './components/MissingCardsPanel.vue'
 
 const POLL_INTERVAL_MS = 15000
+const EARLY_NEXT_MS = 2 * 60 * 1000
 
 const route = useRoute()
 const router = useRouter()
@@ -128,6 +165,7 @@ const {
   pendingLabVisits,
   lateAndCompletedVisits,
   queueCounters,
+  missingCardVisits,
 } = storeToRefs(visitStore)
 
 // ==========================
@@ -135,6 +173,15 @@ const {
 // ==========================
 const quickBookingRef = ref(null)
 const liveQueueBoardRef = ref(null)
+const cardCaptureRef = ref(null)
+
+const isBookingOpen = ref(false)
+const isEarlyNextConfirmOpen = ref(false)
+
+// آخر من أدخله هذا الجهاز ووقت إدخاله بساعته، فلا يتأثر السؤال باختلاف ساعة الخادم
+const lastEntered = ref({ visitId: null, at: 0 })
+
+const canCaptureCards = computed(() => clinicAuthStore.can('clinic.medical_records.create'))
 
 const selectedShiftId = ref(null)
 const busyShiftId = ref(null)
@@ -157,13 +204,14 @@ const visitForDirectReview = ref(null)
 // ==========================
 // المساعدات والحسابات
 // ==========================
-const getTodayDateString = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
+const toDateString = (date) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
+
+const getTodayDateString = () => toDateString(new Date())
 
 const formatNowClock = () => {
   const now = new Date()
@@ -181,7 +229,11 @@ const selectedShift = computed(() => {
 })
 
 const hasAnyModalOpen = computed(
-  () => isCancelModalOpen.value || isLabUploadModalOpen.value || isDirectReviewConfirmOpen.value,
+  () =>
+    isCancelModalOpen.value ||
+    isLabUploadModalOpen.value ||
+    isDirectReviewConfirmOpen.value ||
+    isEarlyNextConfirmOpen.value,
 )
 
 const extractErrorMessage = (err, fallback) => {
@@ -264,6 +316,26 @@ const loadOpenShiftsAndQueue = async ({ preferredShiftId = null, silent = false 
   }
 }
 
+// كروت اليوم وأمس لكل ورديات المركز، حتى المغلقة منها
+const loadMissingCards = async () => {
+  if (!canCaptureCards.value) return
+
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+
+  try {
+    await visitStore.fetchMissingCards({
+      medical_center_id: clinicAuthStore.activeCenterId || null,
+      from_date: toDateString(yesterday),
+    })
+  } catch {
+    // قائمة مساعدة: تبقى كما كانت وتُحدَّث مع خروج المريض التالي، ولا تقطع عمل الدور
+  }
+}
+
+// تتغير القائمة كلما انتهت زيارة، سواء من هذا الجهاز أو من شاشة الطبيب
+watch(() => queueCounters.value.completed, loadMissingCards)
+
 // ==========================
 // التحديث التلقائي الصامت كل 15 ثانية
 // ==========================
@@ -326,7 +398,10 @@ onMounted(async () => {
   }
 
   const queryShiftId = route.query.shift_id ? Number(route.query.shift_id) : null
-  await loadOpenShiftsAndQueue({ preferredShiftId: queryShiftId })
+  await Promise.all([
+    loadOpenShiftsAndQueue({ preferredShiftId: queryShiftId }),
+    loadMissingCards(),
+  ])
 
   document.addEventListener('visibilitychange', handleVisibilityChange)
   if (autoRefreshEnabled.value) {
@@ -345,7 +420,7 @@ watch(
     if (newCenterId === oldCenterId) return
     selectedShiftId.value = null
     visitStore.clearQueueVisits()
-    await loadOpenShiftsAndQueue()
+    await Promise.all([loadOpenShiftsAndQueue(), loadMissingCards()])
   },
 )
 
@@ -380,7 +455,10 @@ const handleChangeCenter = (centerId) => {
 }
 
 const handleManualRefresh = async () => {
-  await loadOpenShiftsAndQueue({ preferredShiftId: selectedShiftId.value })
+  await Promise.all([
+    loadOpenShiftsAndQueue({ preferredShiftId: selectedShiftId.value }),
+    loadMissingCards(),
+  ])
 }
 
 const goToShiftsPage = () => {
@@ -421,6 +499,7 @@ const handlePauseShift = async (shift) => {
 // حدث اكتمال الحجز السريع
 // ==========================
 const handleVisitBooked = async (createdVisit) => {
+  isBookingOpen.value = false
   await loadShiftQueue({ silent: true })
 
   // توجيه التبويب المناسب تلقائياً حسب نوع الحجز
@@ -469,6 +548,7 @@ const handleCallNext = async (visit) => {
   try {
     const wasScheduledShift = selectedShift.value?.status === 'scheduled'
     await visitStore.callNextVisit(visit.id)
+    lastEntered.value = { visitId: visit.id, at: Date.now() }
     toast.success(`تم استدعاء (${visit.patient?.full_name || ''}) للدخول إلى غرفة الطبيب.`)
     await loadShiftQueue({ silent: true })
 
@@ -478,6 +558,55 @@ const handleCallNext = async (visit) => {
     }
   } catch (err) {
     toast.error(extractErrorMessage(err, visitStore.error || 'تعذر استدعاء المريض لغرفة الكشف.'))
+  } finally {
+    busyVisitId.value = null
+  }
+}
+
+// «التالي»: الخروج بعد أقل من دقيقتين غالباً ضغطة بالخطأ، فنسأل أولاً
+const handleNext = (visit) => {
+  if (!visit || busyVisitId.value !== null) return
+
+  const { visitId, at } = lastEntered.value
+  if (visitId === visit.id && Date.now() - at < EARLY_NEXT_MS) {
+    isEarlyNextConfirmOpen.value = true
+    return
+  }
+
+  advanceQueue()
+}
+
+const advanceQueue = async () => {
+  const current = inConsultationVisit.value
+  if (!current || busyVisitId.value !== null) return
+
+  busyVisitId.value = current.id
+  try {
+    const { called } = await visitStore.advanceQueue(selectedShiftId.value, current.id)
+    if (called) {
+      lastEntered.value = { visitId: called.id, at: Date.now() }
+      toast.success(`تم استدعاء (${called.patient?.full_name || ''}) للدخول.`)
+    } else {
+      toast.success(`خرج (${current.patient?.full_name || ''}) وانتهت زيارته.`)
+    }
+  } catch (err) {
+    toast.error(extractErrorMessage(err, visitStore.error || 'تعذر استدعاء المريض التالي.'))
+  } finally {
+    // حتى عند الخطأ: قد يكون الطلب وصل وضاع رده، أو تغيّر الدور من جهاز آخر
+    await loadShiftQueue({ silent: true })
+    busyVisitId.value = null
+  }
+}
+
+const handleSendToLab = async (visit) => {
+  if (!visit || busyVisitId.value !== null) return
+  busyVisitId.value = visit.id
+  try {
+    await visitStore.sendVisitToLab(visit.id)
+    toast.success(`خرج (${visit.patient?.full_name || ''}) للفحص، ويعود بأولوية بعد النتيجة.`)
+    await loadShiftQueue({ silent: true })
+  } catch (err) {
+    toast.error(extractErrorMessage(err, visitStore.error || 'تعذر تحويل المريض للفحص.'))
   } finally {
     busyVisitId.value = null
   }

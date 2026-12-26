@@ -6,7 +6,7 @@
            ======================================================= -->
     <div
       v-if="selectedShift && inConsultationVisit"
-      class="rounded-2xl p-4 border-2 border-emerald-500/50 bg-emerald-500/10 dark:bg-emerald-950/35 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      class="rounded-2xl p-4 border-2 border-emerald-500/50 bg-emerald-500/10 dark:bg-emerald-950/35 shadow-sm space-y-3"
     >
       <div class="flex items-start sm:items-center gap-3 min-w-0">
         <div
@@ -64,15 +64,47 @@
         </div>
       </div>
 
-      <div class="shrink-0 flex items-center gap-2">
-        <AppBadge variant="success" size="md" pill dot> قيد الكشف </AppBadge>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button
+          v-if="canAdvance"
+          type="button"
+          :disabled="busyVisitId !== null"
+          class="flex-1 min-w-0 h-14 px-5 rounded-xl text-base font-extrabold bg-primary text-white hover:bg-primary-dark shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
+          @click="$emit('next', inConsultationVisit)"
+        >
+          <ArrowRightOnRectangleIcon class="w-5 h-5 shrink-0" />
+          <span class="truncate">
+            {{ nextVisit ? `التالي: ${nextVisit.patient?.full_name}` : 'خرج المريض' }}
+          </span>
+        </button>
+
+        <div class="flex gap-2">
+          <button
+            v-if="canSendToLab"
+            type="button"
+            :disabled="busyVisitId !== null"
+            class="flex-1 h-14 px-4 rounded-xl text-sm font-bold bg-surface-section text-text-secondary border border-surface-border whitespace-nowrap cursor-pointer disabled:opacity-45"
+            @click="$emit('send-to-lab', inConsultationVisit)"
+          >
+            ذهب للفحص
+          </button>
+          <button
+            v-if="canSkip"
+            type="button"
+            :disabled="busyVisitId !== null"
+            class="flex-1 h-14 px-4 rounded-xl text-sm font-bold bg-surface-section text-text-secondary border border-surface-border whitespace-nowrap cursor-pointer disabled:opacity-45"
+            @click="$emit('skip-late', inConsultationVisit)"
+          >
+            لم يدخل
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- حالة الغرفة خالية -->
     <div
       v-else-if="selectedShift"
-      class="rounded-xl px-4 py-2.5 bg-surface-section border border-surface-border flex flex-wrap items-center justify-between gap-2 text-xs"
+      class="rounded-2xl p-4 bg-surface-section border border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
     >
       <div class="flex items-center gap-2">
         <span
@@ -88,11 +120,19 @@
         </span>
       </div>
 
-      <span v-if="activeWaitingQueue.length > 0" class="text-[11px] font-bold text-primary">
-        الدور التالي: {{ activeWaitingQueue[0].queue_number }} —
-        {{ activeWaitingQueue[0].patient?.full_name }}
-      </span>
+      <button
+        v-if="nextVisit && canCallNext"
+        type="button"
+        :disabled="busyVisitId !== null"
+        class="min-w-0 h-14 px-6 rounded-xl text-base font-extrabold bg-primary text-white hover:bg-primary-dark shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
+        @click="$emit('call-next', nextVisit)"
+      >
+        <ArrowRightOnRectangleIcon class="w-5 h-5 shrink-0" />
+        <span class="truncate">أدخل: {{ nextVisit.patient?.full_name }}</span>
+      </button>
     </div>
+
+    <slot name="after-room" />
 
     <!-- =======================================================
            2. حاوية الطابور الحي والتبويبات الأربعة
@@ -140,7 +180,7 @@
               type="text"
               autocomplete="off"
               placeholder="تصفية سريعة داخل القائمة برقم الدور، اسم المريض، أو رقم الهاتف..."
-              class="block w-full h-[38px] rounded-lg pr-9 pl-8 bg-surface-section border border-surface-border text-xs font-bold text-text-primary placeholder:text-text-muted/65 placeholder:font-normal focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
+              class="block w-full h-11 rounded-lg pr-9 pl-8 bg-surface-section border border-surface-border text-xs font-bold text-text-primary placeholder:text-text-muted/65 placeholder:font-normal focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
             />
             <button
               v-if="queueSearch"
@@ -157,7 +197,7 @@
             v-if="activeTab === 'active' && !isSearchFiltering && activeWaitingQueue.length > 1"
             class="text-[11px] font-semibold text-text-muted shrink-0"
           >
-            استخدم أسهم (↑ ↓) لتعديل أولوية الدخول
+            لتغيير الترتيب افتح «المزيد» في بطاقة المريض
           </span>
           <span v-else-if="isSearchFiltering" class="text-[11px] font-bold text-primary shrink-0">
             نتائج التصفية: {{ displayedVisits.length }} من {{ currentTabRawVisits.length }}
@@ -240,7 +280,13 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { MagnifyingGlassIcon, XMarkIcon, QueueListIcon } from '@heroicons/vue/24/outline'
+import {
+  MagnifyingGlassIcon,
+  XMarkIcon,
+  QueueListIcon,
+  ArrowRightOnRectangleIcon,
+} from '@heroicons/vue/24/outline'
+import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import QueueVisitCard from './QueueVisitCard.vue'
 
@@ -256,6 +302,8 @@ const props = defineProps({
 })
 
 defineEmits([
+  'next',
+  'send-to-lab',
   'check-in',
   'confirm',
   'call-next',
@@ -266,6 +314,17 @@ defineEmits([
   'upload-lab-result',
   'ready-for-review',
 ])
+
+const clinicAuthStore = useClinicAuthStore()
+const canCallNext = computed(() => clinicAuthStore.can('clinic.visits.call_next'))
+const canAdvance = computed(() => canCallNext.value && clinicAuthStore.can('clinic.visits.complete'))
+const canSendToLab = computed(() => clinicAuthStore.can('clinic.visits.send_to_lab'))
+const canSkip = computed(() => clinicAuthStore.can('clinic.visits.update'))
+
+// من سيدخل الآن؛ لا أحد إذا كانت الوردية متوقفة
+const nextVisit = computed(() =>
+  props.selectedShift?.status === 'paused' ? null : props.activeWaitingQueue[0] || null,
+)
 
 const activeTab = ref('active') // 'active' | 'pre_booked' | 'pending_lab' | 'late_completed'
 const queueSearch = ref('')

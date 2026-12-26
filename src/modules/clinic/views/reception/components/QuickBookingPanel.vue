@@ -843,7 +843,11 @@ const handleSearchEnter = async () => {
   }
 }
 
+// على شاشات اللمس يفتح التركيز لوحة المفاتيح فوق الدور، فنتركه لضغطة الموظف
+const isTouchScreen = window.matchMedia('(pointer: coarse)').matches
+
 const focusSearchInput = async () => {
+  if (isTouchScreen) return
   await nextTick()
   searchInputRef.value?.focus()
 }

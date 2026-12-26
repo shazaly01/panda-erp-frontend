@@ -2,6 +2,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import visitService from '../services/visit.service'
+import clinicShiftService from '../services/clinicShift.service'
 
 export const useVisitStore = defineStore('clinicVisit', () => {
   // ==========================
@@ -9,6 +10,7 @@ export const useVisitStore = defineStore('clinicVisit', () => {
   // ==========================
   const visits = ref([])
   const queueVisits = ref([])
+  const missingCardVisits = ref([])
   const currentVisit = ref(null)
   const pagination = ref(null)
   const loading = ref(false)
@@ -285,6 +287,38 @@ export const useVisitStore = defineStore('clinicVisit', () => {
     }
   }
 
+  // «التالي»: ينهي زيارة من في الغرفة ويستدعي من بعده، ويعيد { finished, called }
+  async function advanceQueue(shiftId, currentVisitId = null) {
+    actionLoading.value = true
+    error.value = null
+    try {
+      const response = await clinicShiftService.next(shiftId, currentVisitId)
+      const { finished = null, called = null } = response.data?.data || {}
+
+      syncVisitAcrossLists(finished)
+      syncVisitAcrossLists(called)
+
+      return { finished, called }
+    } catch (err) {
+      error.value = err.response?.data?.message || 'فشل استدعاء المريض التالي'
+      throw err
+    } finally {
+      actionLoading.value = false
+    }
+  }
+
+  // الزيارات المنتهية التي لم تُرفع صورة كرتها، والأحدث خروجاً أولاً
+  async function fetchMissingCards(params = {}) {
+    const response = await visitService.get({ all: 1, missing_card: 1, ...params })
+    const data = response.data?.data ?? response.data
+    const list = Array.isArray(data) ? data : []
+
+    missingCardVisits.value = [...list].sort((a, b) =>
+      String(b.exited_at || '').localeCompare(String(a.exited_at || '')),
+    )
+    return missingCardVisits.value
+  }
+
   // تحويل المريض إلى المعمل / الأشعة
   async function sendVisitToLab(id, doctorNotes = null) {
     actionLoading.value = true
@@ -425,6 +459,7 @@ export const useVisitStore = defineStore('clinicVisit', () => {
   return {
     visits,
     queueVisits,
+    missingCardVisits,
     currentVisit,
     pagination,
     loading,
@@ -447,6 +482,8 @@ export const useVisitStore = defineStore('clinicVisit', () => {
     confirmVisit,
     checkInVisit,
     callNextVisit,
+    advanceQueue,
+    fetchMissingCards,
     sendVisitToLab,
     markVisitReadyForReview,
     skipLateVisit,

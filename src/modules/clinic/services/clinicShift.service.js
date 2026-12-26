@@ -48,6 +48,11 @@ export default {
     return apiClient.post(`${resource}/${id}/pause`)
   },
 
+  // «التالي»: إنهاء زيارة من في الغرفة واستدعاء أول المنتظرين (null تعني أن الغرفة فارغة)
+  next(id, currentVisitId = null) {
+    return apiClient.post(`${resource}/${id}/next`, { current_visit_id: currentVisitId })
+  },
+
   // إغلاق الوردية نهائياً (نقل الحالة إلى closed بعد التحقق من خلو غرفة الطبيب)
   close(id) {
     return apiClient.post(`${resource}/${id}/close`)

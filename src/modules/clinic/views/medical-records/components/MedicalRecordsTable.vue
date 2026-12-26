@@ -208,6 +208,7 @@ const categoryLabels = {
   lab: 'تحليل مخبري',
   radiology: 'أشعة / تصوير طبي',
   report: 'تقرير طبي',
+  visit_card: 'كرت الزيارة',
   other: 'مرفق آخر',
 }
 
@@ -216,6 +217,7 @@ const categoryVariants = {
   radiology: 'warning',
   prescription: 'primary',
   report: 'success',
+  visit_card: 'primary',
   other: 'secondary',
 }
 

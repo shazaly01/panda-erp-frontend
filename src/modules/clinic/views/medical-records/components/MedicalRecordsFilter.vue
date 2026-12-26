@@ -187,6 +187,7 @@ const categoryOptions = [
   { value: 'radiology', label: 'أشعة / تصوير طبي' },
   { value: 'prescription', label: 'روشتة / وصفة طبية' },
   { value: 'report', label: 'تقرير طبي' },
+  { value: 'visit_card', label: 'كرت الزيارة' },
   { value: 'other', label: 'مرفق آخر' },
 ]
 

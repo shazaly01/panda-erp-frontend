@@ -11,36 +11,6 @@
     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
       <!-- الجزء الأيمن: رقم الدور + أزرار الترتيب + بيانات المريض -->
       <div class="flex items-start gap-3 min-w-0 flex-1">
-        <!-- أزرار إعادة الترتيب (تظهر في الطابور النشط فقط) -->
-        <div
-          v-if="showReorderControls && canReorder"
-          class="flex flex-col items-center gap-1 pt-0.5 shrink-0"
-        >
-          <button
-            type="button"
-            :disabled="isFirst || isBusy || reorderDisabled"
-            @click="$emit('move-up', visit)"
-            class="w-7 h-7 rounded-lg border border-surface-border bg-surface-section text-text-secondary hover:text-primary hover:border-primary/70 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-            :title="
-              reorderDisabled ? 'امسح بحث الطابور أولاً لإعادة الترتيب' : 'تقديم الدور للأعلى'
-            "
-          >
-            <ChevronUpIcon class="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            :disabled="isLast || isBusy || reorderDisabled"
-            @click="$emit('move-down', visit)"
-            class="w-7 h-7 rounded-lg border border-surface-border bg-surface-section text-text-secondary hover:text-primary hover:border-primary/70 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-            :title="
-              reorderDisabled ? 'امسح بحث الطابور أولاً لإعادة الترتيب' : 'تأخير الدور للأسفل'
-            "
-          >
-            <ChevronDownIcon class="w-4 h-4" />
-          </button>
-        </div>
-
         <!-- شارة رقم الدور البارزة -->
         <div
           class="min-w-[74px] px-2.5 py-2 rounded-xl border text-center shrink-0 flex flex-col items-center justify-center shadow-2xs"
@@ -180,161 +150,65 @@
         </div>
       </div>
 
-      <!-- الجزء الأيسر: أزرار الإجراءات الصريحة حسب حالة الزيارة -->
+      <!-- الجزء الأيسر: زر رئيسي واحد حسب حالة الزيارة، والباقي داخل «المزيد» -->
       <div
-        v-if="hasAnyAction"
-        class="flex flex-wrap sm:flex-col items-stretch sm:items-end justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-surface-border/60 shrink-0"
+        v-if="primaryAction || moreActions.length > 0"
+        class="flex items-stretch justify-end gap-2 shrink-0"
       >
-        <!-- 1. أزرار الطابور النشط (waiting / ready_for_review) -->
-        <template v-if="visit.status === 'waiting' || visit.status === 'ready_for_review'">
-          <button
-            v-if="canCallNext"
-            type="button"
-            :disabled="isBusy || isCallNextBlocked"
-            @click="$emit('call-next', visit)"
-            class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-            :title="callNextTooltip"
-          >
-            <ArrowRightOnRectangleIcon class="w-3.5 h-3.5" />
-            <span>إدخال للطبيب</span>
-          </button>
+        <button
+          v-if="primaryAction"
+          type="button"
+          :disabled="isBusy"
+          class="flex-1 sm:flex-none h-12 px-5 rounded-xl text-sm font-extrabold bg-primary text-white hover:bg-primary-dark shadow-xs inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45"
+          @click="$emit(primaryAction.event, visit)"
+        >
+          <component :is="primaryAction.icon" class="w-5 h-5" />
+          <span>{{ primaryAction.label }}</span>
+        </button>
 
-          <div class="flex items-center gap-1.5">
-            <button
-              v-if="canSkipLate"
-              type="button"
-              :disabled="isBusy"
-              @click="$emit('skip-late', visit)"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-surface-section text-text-secondary border border-surface-border hover:border-amber-500/60 hover:text-amber-700 dark:hover:text-amber-300 inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-45"
-              title="تأجيل دور المريض كمتأخر لحين حضوره"
-            >
-              <ClockIcon class="w-3.5 h-3.5" />
-              <span>تأجيل متأخر</span>
-            </button>
-
-            <button
-              v-if="canCancel"
-              type="button"
-              :disabled="isBusy"
-              @click="$emit('cancel', visit)"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-45"
-              title="إلغاء الزيارة"
-            >
-              <XMarkIcon class="w-3.5 h-3.5" />
-              <span>إلغاء</span>
-            </button>
-          </div>
-        </template>
-
-        <!-- 2. أزرار الحجوزات المسبقة (booked / confirmed) -->
-        <template v-else-if="visit.status === 'booked' || visit.status === 'confirmed'">
-          <button
-            v-if="canCheckIn"
-            type="button"
-            :disabled="isBusy"
-            @click="$emit('check-in', visit)"
-            class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-primary text-white hover:bg-primary-dark shadow-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-45"
-          >
-            <CheckCircleIcon class="w-4 h-4" />
-            <span>تسجيل حضور</span>
-          </button>
-
-          <div class="flex items-center gap-1.5">
-            <button
-              v-if="visit.status === 'booked' && canConfirm"
-              type="button"
-              :disabled="isBusy"
-              @click="$emit('confirm', visit)"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/12 text-sky-700 dark:text-sky-300 border border-sky-500/35 hover:bg-sky-500/20 inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-45"
-              title="تأكيد الموعد مسبقاً قبل الوصول"
-            >
-              <CheckIcon class="w-3.5 h-3.5" />
-              <span>تأكيد</span>
-            </button>
-
-            <button
-              v-if="canCancel"
-              type="button"
-              :disabled="isBusy"
-              @click="$emit('cancel', visit)"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-45"
-            >
-              <XMarkIcon class="w-3.5 h-3.5" />
-              <span>إلغاء</span>
-            </button>
-          </div>
-        </template>
-
-        <!-- 3. أزرار دورة المعمل المدمجة (pending_lab) -->
-        <template v-else-if="visit.status === 'pending_lab'">
-          <button
-            v-if="canUploadLabResult"
-            type="button"
-            :disabled="isBusy"
-            @click="$emit('upload-lab-result', visit)"
-            class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-purple-600 text-white hover:bg-purple-700 shadow-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-45"
-          >
-            <ArrowUpTrayIcon class="w-3.5 h-3.5" />
-            <span>رفع نتيجة وإرجاع للطبيب</span>
-          </button>
-
-          <div class="flex items-center gap-1.5">
-            <button
-              v-if="canReadyForReview"
-              type="button"
-              :disabled="isBusy"
-              @click="$emit('ready-for-review', visit)"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-500/12 text-purple-700 dark:text-purple-300 border border-purple-500/35 hover:bg-purple-500/20 inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-45"
-              title="إرجاع المريض لمقدمة الطابور بدون رفع ملف (في حال كانت النتيجة ورقية فقط)"
-            >
-              <ArrowUturnRightIcon class="w-3.5 h-3.5" />
-              <span>إرجاع بدون ملف</span>
-            </button>
-
-            <button
-              v-if="canCancel"
-              type="button"
-              :disabled="isBusy"
-              @click="$emit('cancel', visit)"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 inline-flex items-center gap-1 transition-all cursor-pointer disabled:opacity-45"
-            >
-              <XMarkIcon class="w-3.5 h-3.5" />
-              <span>إلغاء</span>
-            </button>
-          </div>
-        </template>
-
-        <!-- 4. أزرار المتأخرين (skipped_late) -->
-        <template v-else-if="visit.status === 'skipped_late'">
-          <button
-            v-if="canCheckIn"
-            type="button"
-            :disabled="isBusy"
-            @click="$emit('check-in', visit)"
-            class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-primary text-white hover:bg-primary-dark shadow-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-45"
-          >
-            <ArrowUturnRightIcon class="w-3.5 h-3.5" />
-            <span>عاد المريض — إدراج بالطابور</span>
-          </button>
-
-          <button
-            v-if="canCancel"
-            type="button"
-            :disabled="isBusy"
-            @click="$emit('cancel', visit)"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 inline-flex items-center justify-center gap-1 transition-all cursor-pointer disabled:opacity-45"
-          >
-            <XMarkIcon class="w-3.5 h-3.5" />
-            <span>إلغاء</span>
-          </button>
-        </template>
+        <button
+          v-if="moreActions.length > 0"
+          type="button"
+          :aria-expanded="isMoreOpen"
+          class="h-12 px-4 rounded-xl text-sm font-bold bg-surface-section text-text-secondary border border-surface-border inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          @click="isMoreOpen = !isMoreOpen"
+        >
+          <span>المزيد</span>
+          <ChevronDownIcon
+            class="w-4 h-4 transition-transform"
+            :class="{ 'rotate-180': isMoreOpen }"
+          />
+        </button>
       </div>
+    </div>
+
+    <div
+      v-if="isMoreOpen && moreActions.length > 0"
+      class="mt-3 pt-3 border-t border-surface-border/60 grid grid-cols-2 sm:grid-cols-3 gap-2"
+    >
+      <button
+        v-for="action in moreActions"
+        :key="action.event"
+        type="button"
+        :disabled="isBusy || action.disabled"
+        :title="action.hint"
+        class="h-12 px-3 rounded-xl text-sm font-bold border inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+        :class="
+          action.isDanger
+            ? 'bg-danger/10 text-danger border-danger/30'
+            : 'bg-surface-section text-text-secondary border-surface-border'
+        "
+        @click="$emit(action.event, visit)"
+      >
+        <component :is="action.icon" class="w-4 h-4" />
+        <span>{{ action.label }}</span>
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import {
   ChevronUpIcon,
   ChevronDownIcon,
@@ -404,21 +278,97 @@ const callNextTooltip = computed(() => {
   return 'استدعاء المريض للدخول إلى غرفة الكشف'
 })
 
-const hasAnyAction = computed(() => {
-  const s = props.visit.status
-  if (s === 'waiting' || s === 'ready_for_review') {
-    return canCallNext.value || canSkipLate.value || canCancel.value
+// ==========================
+// إجراءات البطاقة
+// ==========================
+const isMoreOpen = ref(false)
+
+watch(
+  () => props.visit.status,
+  () => {
+    isMoreOpen.value = false
+  },
+)
+
+// المنتظر لا زر رئيسي له: إدخال صاحب الدور من لوحة الغرفة، وغيره استثناء داخل «المزيد»
+const primaryAction = computed(() => {
+  switch (props.visit.status) {
+    case 'booked':
+    case 'confirmed':
+      return canCheckIn.value ? { event: 'check-in', label: 'حضر', icon: CheckCircleIcon } : null
+    case 'pending_lab':
+      return canUploadLabResult.value
+        ? { event: 'upload-lab-result', label: 'رفع النتيجة', icon: ArrowUpTrayIcon }
+        : null
+    case 'skipped_late':
+      return canCheckIn.value
+        ? { event: 'check-in', label: 'عاد المريض', icon: ArrowUturnRightIcon }
+        : null
+    default:
+      return null
   }
-  if (s === 'booked' || s === 'confirmed') {
-    return canCheckIn.value || (s === 'booked' && canConfirm.value) || canCancel.value
-  }
-  if (s === 'pending_lab') {
-    return canUploadLabResult.value || canReadyForReview.value || canCancel.value
-  }
-  if (s === 'skipped_late') {
-    return canCheckIn.value || canCancel.value
-  }
-  return false
+})
+
+const moreActions = computed(() => {
+  const status = props.visit.status
+  const isWaiting = status === 'waiting' || status === 'ready_for_review'
+  const isReorderable = isWaiting && props.showReorderControls && canReorder.value
+  const reorderHint = props.reorderDisabled ? 'امسح بحث الطابور أولاً لإعادة الترتيب' : ''
+
+  return [
+    {
+      isShown: isWaiting && canCallNext.value,
+      event: 'call-next',
+      label: 'أدخله الآن',
+      icon: ArrowRightOnRectangleIcon,
+      disabled: isCallNextBlocked.value,
+      hint: callNextTooltip.value,
+    },
+    {
+      isShown: isReorderable,
+      event: 'move-up',
+      label: 'قدّم دوره',
+      icon: ChevronUpIcon,
+      disabled: props.isFirst || props.reorderDisabled,
+      hint: reorderHint,
+    },
+    {
+      isShown: isReorderable,
+      event: 'move-down',
+      label: 'أخّر دوره',
+      icon: ChevronDownIcon,
+      disabled: props.isLast || props.reorderDisabled,
+      hint: reorderHint,
+    },
+    {
+      isShown: isWaiting && canSkipLate.value,
+      event: 'skip-late',
+      label: 'غير موجود',
+      icon: ClockIcon,
+      hint: 'تأجيل دور المريض كمتأخر لحين حضوره',
+    },
+    {
+      isShown: status === 'booked' && canConfirm.value,
+      event: 'confirm',
+      label: 'أكّد الموعد',
+      icon: CheckIcon,
+      hint: 'تأكيد الموعد مسبقاً قبل الوصول',
+    },
+    {
+      isShown: status === 'pending_lab' && canReadyForReview.value,
+      event: 'ready-for-review',
+      label: 'عاد بدون ملف',
+      icon: ArrowUturnRightIcon,
+      hint: 'إرجاع المريض لمقدمة الطابور دون رفع النتيجة',
+    },
+    {
+      isShown: !['completed', 'cancelled', 'no_show', 'in_consultation'].includes(status) && canCancel.value,
+      event: 'cancel',
+      label: 'إلغاء الزيارة',
+      icon: XMarkIcon,
+      isDanger: true,
+    },
+  ].filter((action) => action.isShown)
 })
 
 // ==========================

@@ -422,6 +422,7 @@ const categoryFilters = [
   { value: 'radiology', label: 'أشعة' },
   { value: 'prescription', label: 'روشتات' },
   { value: 'report', label: 'تقارير' },
+  { value: 'visit_card', label: 'كروت الزيارات' },
   { value: 'other', label: 'أخرى' },
 ]
 
