@@ -28,6 +28,13 @@ export default {
     return apiClient.get(`${resource}/${id}`)
   },
 
+  // الفترات المتاحة للحجز من الاستقبال (90 يوماً) من جدول الدوام والحجوزات الفعلية
+  availability(id, medicalCenterId) {
+    return apiClient.get(`${resource}/${id}/availability`, {
+      params: { medical_center_id: medicalCenterId },
+    })
+  },
+
   // إنشاء ملف طبيب جديد وربطه بالمراكز الصحية والغرف (centers)
   create(payload) {
     return apiClient.post(resource, payload)

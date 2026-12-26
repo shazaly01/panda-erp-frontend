@@ -58,6 +58,17 @@
               تطبيق
             </AppBadge>
 
+            <!-- ملف قديم ينتظر قرار الاستقبال والمريض أمامه -->
+            <button
+              v-if="isLinkShown"
+              type="button"
+              class="h-9 px-3 rounded-full text-xs font-extrabold bg-warning/15 border border-warning/50 text-text-primary inline-flex items-center gap-1.5 cursor-pointer"
+              @click="$emit('review-link', visit)"
+            >
+              <LinkIcon class="w-3.5 h-3.5" />
+              <span>له ملف قديم</span>
+            </button>
+
             <!-- شارة عدد المرفقات الطبية إن وُجدت -->
             <span
               v-if="Number(visit.medical_records_count || 0) > 0"
@@ -222,6 +233,8 @@ import {
   ArrowUpTrayIcon,
   ArrowUturnRightIcon,
   ArrowRightOnRectangleIcon,
+  CalendarDaysIcon,
+  LinkIcon,
 } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -238,6 +251,9 @@ const props = defineProps({
 })
 
 defineEmits([
+  'review-link',
+  'follow-up',
+  'change-appointment',
   'check-in',
   'confirm',
   'call-next',
@@ -258,6 +274,8 @@ const canCheckIn = computed(() => clinicAuthStore.can('clinic.visits.check_in'))
 const canConfirm = computed(() => clinicAuthStore.can('clinic.visits.update'))
 const canCallNext = computed(() => clinicAuthStore.can('clinic.visits.call_next'))
 const canSkipLate = computed(() => clinicAuthStore.can('clinic.visits.update'))
+const canBook = computed(() => clinicAuthStore.can('clinic.visits.create'))
+const canMove = computed(() => clinicAuthStore.can('clinic.visits.update'))
 const canCancel = computed(() => clinicAuthStore.can('clinic.visits.cancel'))
 const canReorder = computed(() => clinicAuthStore.can('clinic.visits.update'))
 const canUploadLabResult = computed(() => clinicAuthStore.can('clinic.medical_records.create'))
@@ -265,6 +283,13 @@ const canReadyForReview = computed(
   () =>
     clinicAuthStore.can('clinic.visits.update') ||
     clinicAuthStore.can('clinic.medical_records.create'),
+)
+
+const isLinkShown = computed(
+  () =>
+    Boolean(props.visit.has_pending_link) &&
+    !['completed', 'cancelled', 'no_show'].includes(props.visit.status) &&
+    clinicAuthStore.can('clinic.patients.update'),
 )
 
 const isCallNextBlocked = computed(
@@ -355,6 +380,18 @@ const moreActions = computed(() => {
       hint: 'تأكيد الموعد مسبقاً قبل الوصول',
     },
     {
+      isShown: (status === 'booked' || status === 'confirmed') && canMove.value,
+      event: 'change-appointment',
+      label: 'غيّر الموعد',
+      icon: CalendarDaysIcon,
+    },
+    {
+      isShown: status === 'completed' && canBook.value,
+      event: 'follow-up',
+      label: 'موعد مراجعة',
+      icon: CalendarDaysIcon,
+    },
+    {
       isShown: status === 'pending_lab' && canReadyForReview.value,
       event: 'ready-for-review',
       label: 'عاد بدون ملف',
@@ -362,7 +399,9 @@ const moreActions = computed(() => {
       hint: 'إرجاع المريض لمقدمة الطابور دون رفع النتيجة',
     },
     {
-      isShown: !['completed', 'cancelled', 'no_show', 'in_consultation'].includes(status) && canCancel.value,
+      isShown:
+        !['completed', 'cancelled', 'no_show', 'in_consultation'].includes(status) &&
+        canCancel.value,
       event: 'cancel',
       label: 'إلغاء الزيارة',
       icon: XMarkIcon,
@@ -455,6 +494,7 @@ const queueTicketClass = computed(() => {
 const bookingSourceShortLabel = computed(() => {
   if (props.visit.booking_source === 'emergency') return 'حالة طارئة'
   if (props.visit.booking_source === 'app') return 'تطبيق'
+  if (props.visit.booking_source === 'reception') return 'حجز مسبق'
   return 'حضور مباشر'
 })
 

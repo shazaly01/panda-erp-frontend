@@ -262,6 +262,9 @@
             :reorder-disabled="isSearchFiltering"
             :is-room-occupied="Boolean(inConsultationVisit)"
             :shift-status="selectedShift?.status || 'active'"
+            @review-link="$emit('review-link', $event)"
+            @follow-up="$emit('follow-up', $event)"
+            @change-appointment="$emit('change-appointment', $event)"
             @check-in="$emit('check-in', $event)"
             @confirm="$emit('confirm', $event)"
             @call-next="$emit('call-next', $event)"
@@ -304,6 +307,9 @@ const props = defineProps({
 defineEmits([
   'next',
   'send-to-lab',
+  'review-link',
+  'follow-up',
+  'change-appointment',
   'check-in',
   'confirm',
   'call-next',
@@ -317,7 +323,9 @@ defineEmits([
 
 const clinicAuthStore = useClinicAuthStore()
 const canCallNext = computed(() => clinicAuthStore.can('clinic.visits.call_next'))
-const canAdvance = computed(() => canCallNext.value && clinicAuthStore.can('clinic.visits.complete'))
+const canAdvance = computed(
+  () => canCallNext.value && clinicAuthStore.can('clinic.visits.complete'),
+)
 const canSendToLab = computed(() => clinicAuthStore.can('clinic.visits.send_to_lab'))
 const canSkip = computed(() => clinicAuthStore.can('clinic.visits.update'))
 

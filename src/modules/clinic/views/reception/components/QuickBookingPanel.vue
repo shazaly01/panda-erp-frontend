@@ -80,28 +80,15 @@
         <p class="text-[11px] text-text-muted">يمكنك متابعة الطابور الحي من الجهة المقابلة فقط.</p>
       </div>
 
-      <div
-        v-else-if="!selectedShift"
-        class="p-5 rounded-xl bg-surface-ground/80 border border-dashed border-surface-border text-center space-y-1.5"
-      >
-        <p class="text-sm font-bold text-text-secondary">اختر وردية مفتوحة من الأعلى أولاً</p>
-        <p class="text-xs text-text-muted">
-          بمجرد اختيار وردية الطبيب يمكنك البحث عن المرضى وإصدار أرقام الطابور مباشرة.
-        </p>
-      </div>
-
-      <div
-        v-else-if="!isShiftAcceptingQueue"
-        class="p-4 rounded-xl bg-danger/10 border border-danger/30 text-center space-y-1"
-      >
-        <p class="text-xs font-extrabold text-danger">هذه الوردية مغلقة ولا تقبل حجوزات جديدة</p>
-        <p class="text-[11px] text-text-muted">
-          يرجى اختيار وردية نشطة أو مجدولة من الشريط العلوي.
-        </p>
-      </div>
-
       <!-- تدفق الحجز السريع النشط -->
       <template v-else>
+        <p
+          v-if="!isShiftAcceptingQueue"
+          class="p-3 rounded-xl bg-surface-ground border border-surface-border text-xs font-bold text-text-secondary"
+        >
+          لا توجد وردية مفتوحة مختارة، فالمتاح الآن حجز موعد ليوم آخر.
+        </p>
+
         <!-- =======================================================
                الوضع أ: البحث الفوري عن مريض (الافتراضي)
                ======================================================= -->
@@ -322,6 +309,13 @@
             </div>
           </div>
 
+          <UpcomingAppointments
+            ref="upcomingRef"
+            :patient-id="selectedPatient.id"
+            @change="$emit('change-appointment', $event)"
+            @cancel="$emit('cancel-appointment', $event)"
+          />
+
           <!-- منع الحجز المكرر في نفس الوردية مع رسالة دقيقة حسب الحالة -->
           <div
             v-if="selectedPatientActiveVisit && duplicateVisitGuidance"
@@ -352,6 +346,14 @@
             </button>
           </div>
 
+          <AppButton
+            v-else-if="!isShiftAcceptingQueue"
+            class="w-full py-3 text-base"
+            @click="requestAppointment(selectedPatient)"
+          >
+            حجز موعد
+          </AppButton>
+
           <!-- خيارات الحجز عند عدم وجود تكرار -->
           <template v-else>
             <!-- نوع الحجز بأزرار صريحة -->
@@ -362,7 +364,7 @@
                   v-for="src in bookingSourceOptions"
                   :key="src.value"
                   type="button"
-                  @click="bookingSource = src.value"
+                  @click="chooseSourceForPatient(src.value)"
                   class="py-2.5 px-2 rounded-xl border text-center transition-all cursor-pointer select-none flex flex-col items-center gap-0.5"
                   :class="getBookingSourceButtonClass(src.value)"
                 >
@@ -399,7 +401,6 @@
               <span v-else-if="bookingSource === 'emergency'">
                 حجز طارئ وإدراج في مقدمة الطابور
               </span>
-              <span v-else-if="bookingSource === 'app'"> تسجيل موعد مسبق (بانتظار الحضور) </span>
               <span v-else>حجز وإصدار رقم الدور فوراً</span>
             </AppButton>
           </template>
@@ -416,7 +417,7 @@
           class="space-y-3.5"
         >
           <div class="flex items-center justify-between gap-2 pb-2 border-b border-surface-border">
-            <span class="text-xs font-extrabold text-primary"> فتح ملف مريض جديد + حجز فوري </span>
+            <span class="text-xs font-extrabold text-primary"> فتح ملف مريض جديد + حجز </span>
             <button
               type="button"
               @click="backToSearch"
@@ -555,7 +556,7 @@
           </div>
 
           <!-- نوع الحجز -->
-          <div class="space-y-1.5">
+          <div v-if="isShiftAcceptingQueue" class="space-y-1.5">
             <label class="block text-xs font-bold text-text-secondary">نوع الحجز</label>
             <div class="grid grid-cols-3 gap-2">
               <button
@@ -592,6 +593,7 @@
           >
             <span v-if="isSubmitting">جاري فتح الملف وإصدار الدور...</span>
             <span v-else-if="bookingSource === 'emergency'">فتح الملف وحجز طارئ فوراً</span>
+            <span v-else-if="bookingSource === 'later'">فتح الملف ثم اختيار الموعد</span>
             <span v-else>فتح الملف وإصدار رقم الدور</span>
           </AppButton>
         </form>
@@ -613,6 +615,7 @@ import {
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import { usePatientStore } from '@/modules/clinic/stores/patientStore'
 import { useVisitStore } from '@/modules/clinic/stores/visitStore'
+import UpcomingAppointments from './UpcomingAppointments.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'
@@ -622,7 +625,7 @@ const props = defineProps({
   queueVisits: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['booked'])
+const emit = defineEmits(['booked', 'book-appointment', 'change-appointment', 'cancel-appointment'])
 
 const toast = useToast()
 const clinicAuthStore = useClinicAuthStore()
@@ -655,12 +658,14 @@ const mode = ref('search') // 'search' | 'create'
 const searchQuery = ref('')
 const hasSearched = ref(false)
 const selectedPatient = ref(null)
+// 'later' ليس مصدراً في الخادم: يفتح نافذة الموعد بدل إصدار دور الآن
 const bookingSource = ref('walk_in')
 const chiefComplaint = ref('')
 const lastBookedVisit = ref(null)
 const showExtraPatientFields = ref(false)
 
 const searchInputRef = ref(null)
+const upcomingRef = ref(null)
 const complaintInputRef = ref(null)
 const createFormRef = ref(null)
 
@@ -686,7 +691,7 @@ const bloodTypeOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 const bookingSourceOptions = [
   { value: 'walk_in', label: 'حضور مباشر', hint: 'دخول للطابور (W)' },
   { value: 'emergency', label: 'حالة طارئة', hint: 'مقدمة الطابور (E)' },
-  { value: 'app', label: 'موعد مسبق', hint: 'بانتظار الحضور (A)' },
+  { value: 'later', label: 'موعد مسبق', hint: 'اختيار اليوم' },
 ]
 
 const todayDateStr = computed(() => {
@@ -705,7 +710,7 @@ const getBookingSourceButtonClass = (value) => {
   if (value === 'emergency') {
     return 'bg-danger text-white border-danger ring-2 ring-danger/25 shadow-sm'
   }
-  if (value === 'app') {
+  if (value === 'later') {
     return 'bg-sky-600 text-white border-sky-600 ring-2 ring-sky-500/25 shadow-sm'
   }
   return 'bg-primary text-white border-primary ring-2 ring-primary/25 shadow-sm'
@@ -738,7 +743,7 @@ const duplicateVisitGuidance = computed(() => {
     case 'confirmed':
       return {
         title: 'المريض لديه حجز مسبق في هذه الوردية',
-        description: `الحالة الحالية: (${visit.status_label}) — افتح تبويب (حجوزات مسبقة) في الطابور واضغط (تسجيل حضور) لإدراجه للدخول.`,
+        description: `الحالة الحالية: (${visit.status_label}) — افتح تبويب (حجوزات مسبقة) في الطابور واضغط (حضر) عند وصوله.`,
       }
     case 'waiting':
     case 'ready_for_review':
@@ -760,8 +765,7 @@ const duplicateVisitGuidance = computed(() => {
     case 'skipped_late':
       return {
         title: 'المريض مسجل في قائمة المتأخرين',
-        description:
-          'افتح تبويب (متأخرون ومكتملون) واضغط (عاد المريض — إدراج بالطابور) لإعادته للدور.',
+        description: 'افتح تبويب (متأخرون ومكتملون) واضغط (عاد المريض) لإعادته للدور.',
       }
     default:
       return {
@@ -865,6 +869,7 @@ const selectPatient = async (patient) => {
   mode.value = 'search'
   bookingSource.value = 'walk_in'
   chiefComplaint.value = ''
+  if (isTouchScreen) return
   await nextTick()
   complaintInputRef.value?.focus()
 }
@@ -885,7 +890,7 @@ const openQuickCreateFromSearch = async () => {
   lastBookedVisit.value = null
   newPatientForm.value = createDefaultPatientForm()
   showExtraPatientFields.value = false
-  bookingSource.value = 'walk_in'
+  bookingSource.value = isShiftAcceptingQueue.value ? 'walk_in' : 'later'
   chiefComplaint.value = ''
 
   const prefilledPhone = Boolean(term && isMostlyPhoneNumber(term))
@@ -947,6 +952,13 @@ const bookForPatient = async (patient) => {
     `تم الحجز بنجاح — رقم الدور (${createdVisit?.queue_number || ''}) للمريض ${patient.full_name}`,
   )
 
+  resetPanel()
+  emit('booked', createdVisit)
+
+  return createdVisit
+}
+
+const resetPanel = () => {
   selectedPatient.value = null
   mode.value = 'search'
   searchQuery.value = ''
@@ -956,11 +968,18 @@ const bookForPatient = async (patient) => {
   newPatientForm.value = createDefaultPatientForm()
   showExtraPatientFields.value = false
   patientStore.clearSearchResults()
-
-  emit('booked', createdVisit)
   focusSearchInput()
+}
 
-  return createdVisit
+const requestAppointment = (patient) =>
+  emit('book-appointment', { patient, chiefComplaint: chiefComplaint.value.trim() || null })
+
+const chooseSourceForPatient = (value) => {
+  if (value === 'later') {
+    requestAppointment(selectedPatient.value)
+    return
+  }
+  bookingSource.value = value
 }
 
 const submitExistingPatientBooking = async () => {
@@ -1008,6 +1027,13 @@ const submitCreateAndBook = async () => {
     return
   }
 
+  if (bookingSource.value === 'later') {
+    selectedPatient.value = createdPatient
+    mode.value = 'search'
+    requestAppointment(createdPatient)
+    return
+  }
+
   try {
     await bookForPatient(createdPatient)
   } catch (err) {
@@ -1024,5 +1050,7 @@ const submitCreateAndBook = async () => {
 
 defineExpose({
   focusSearch: focusSearchInput,
+  reset: resetPanel,
+  reloadAppointments: () => upcomingRef.value?.reload(),
 })
 </script>

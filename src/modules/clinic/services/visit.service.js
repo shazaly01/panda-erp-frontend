@@ -38,6 +38,11 @@ export default {
     return apiClient.put(`${resource}/${id}`, payload)
   },
 
+  // تغيير موعد لم يحضر صاحبه بعد (doctor_id، visit_date، schedule_id)
+  move(id, payload) {
+    return apiClient.post(`${resource}/${id}/move`, payload)
+  },
+
   // تأكيد الحجز المسبق
   confirm(id) {
     return apiClient.post(`${resource}/${id}/confirm`)

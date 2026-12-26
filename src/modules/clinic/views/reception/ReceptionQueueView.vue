@@ -24,7 +24,6 @@
 
     <!-- على التاب بالطول: الدور أولاً، والحجز يُفتح بزر -->
     <button
-      v-if="selectedShift"
       type="button"
       class="lg:hidden w-full h-12 rounded-xl text-base font-extrabold text-primary bg-primary/10 border border-primary/40 inline-flex items-center justify-center gap-2 cursor-pointer"
       @click="isBookingOpen = !isBookingOpen"
@@ -45,6 +44,9 @@
           :selected-shift="selectedShift"
           :queue-visits="queueVisits"
           @booked="handleVisitBooked"
+          @book-appointment="openAppointment"
+          @change-appointment="openAppointmentChange"
+          @cancel-appointment="openCancelModal"
         />
       </div>
 
@@ -62,6 +64,9 @@
           :busy-visit-id="busyVisitId"
           @next="handleNext"
           @send-to-lab="handleSendToLab"
+          @review-link="linkReviewRef.openForPatient($event.patient_id)"
+          @follow-up="openFollowUp"
+          @change-appointment="openAppointmentChange"
           @check-in="handleCheckIn"
           @confirm="handleConfirmVisit"
           @call-next="handleCallNext"
@@ -73,6 +78,12 @@
           @ready-for-review="openDirectReviewConfirm"
         >
           <template #after-room>
+            <FollowUpPrompt
+              v-if="followUpVisit"
+              :visit="followUpVisit"
+              @book="openFollowUp"
+              @dismiss="followUpVisit = null"
+            />
             <MissingCardsPanel
               v-if="canCaptureCards"
               :visits="missingCardVisits"
@@ -83,7 +94,9 @@
       </div>
     </div>
 
-    <CardCapture ref="cardCaptureRef" @saved="loadMissingCards" />
+    <CardCapture ref="cardCaptureRef" @saved="handleCardSaved" />
+    <AppointmentDialog ref="appointmentRef" @saved="handleAppointmentSaved" />
+    <LinkReviewDialog ref="linkReviewRef" @resolved="loadShiftQueue({ silent: true })" />
 
     <AppConfirmDialog
       v-model="isEarlyNextConfirmOpen"
@@ -136,12 +149,16 @@ import { useClinicShiftStore } from '@/modules/clinic/stores/clinicShiftStore'
 import { useVisitStore } from '@/modules/clinic/stores/visitStore'
 
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
+import { toDateString } from '@/modules/clinic/dates'
+import LinkReviewDialog from '@/modules/clinic/views/patients/components/LinkReviewDialog.vue'
 import MedicalRecordUploadModal from '@/modules/clinic/views/medical-records/components/MedicalRecordUploadModal.vue'
 import ReceptionShiftBar from './components/ReceptionShiftBar.vue'
 import QuickBookingPanel from './components/QuickBookingPanel.vue'
 import LiveQueueBoard from './components/LiveQueueBoard.vue'
 import VisitCancelModal from './components/VisitCancelModal.vue'
+import AppointmentDialog from './components/AppointmentDialog.vue'
 import CardCapture from './components/CardCapture.vue'
+import FollowUpPrompt from './components/FollowUpPrompt.vue'
 import MissingCardsPanel from './components/MissingCardsPanel.vue'
 
 const POLL_INTERVAL_MS = 15000
@@ -174,6 +191,11 @@ const {
 const quickBookingRef = ref(null)
 const liveQueueBoardRef = ref(null)
 const cardCaptureRef = ref(null)
+const appointmentRef = ref(null)
+const linkReviewRef = ref(null)
+
+// من حُفظ كرته للتو وما زال أمام الموظف
+const followUpVisit = ref(null)
 
 const isBookingOpen = ref(false)
 const isEarlyNextConfirmOpen = ref(false)
@@ -204,13 +226,6 @@ const visitForDirectReview = ref(null)
 // ==========================
 // المساعدات والحسابات
 // ==========================
-const toDateString = (date) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 const getTodayDateString = () => toDateString(new Date())
 
 const formatNowClock = () => {
@@ -334,7 +349,13 @@ const loadMissingCards = async () => {
 }
 
 // تتغير القائمة كلما انتهت زيارة، سواء من هذا الجهاز أو من شاشة الطبيب
-watch(() => queueCounters.value.completed, loadMissingCards)
+watch(
+  () => queueCounters.value.completed,
+  () => {
+    followUpVisit.value = null
+    loadMissingCards()
+  },
+)
 
 // ==========================
 // التحديث التلقائي الصامت كل 15 ثانية
@@ -508,6 +529,66 @@ const handleVisitBooked = async (createdVisit) => {
   } else {
     liveQueueBoardRef.value?.switchTab?.('active')
   }
+}
+
+// ==========================
+// المواعيد: حجز ليوم قادم، مراجعة بعد الكرت، وتغيير موعد
+// ==========================
+const canBook = computed(() => clinicAuthStore.can('clinic.visits.create'))
+
+// ما فُتح من صندوق الحجز يفرّغه بعد الحفظ، وغيره لا يمس ما يكتبه الموظف فيه
+let isBookingFromPanel = false
+
+const openAppointment = ({ patient, chiefComplaint = null }) => {
+  const centerId = selectedShift.value?.medical_center_id || clinicAuthStore.activeCenterId
+  if (!centerId) {
+    toast.error('اختر المركز من الأعلى أولاً.')
+    return
+  }
+  isBookingFromPanel = true
+  appointmentRef.value.open({
+    patient,
+    chiefComplaint,
+    centerId,
+    doctorId: selectedShift.value?.doctor_id,
+  })
+}
+
+const openFollowUp = (visit) => {
+  isBookingFromPanel = false
+  appointmentRef.value.open({
+    patient: visit.patient,
+    centerId: visit.medical_center_id,
+    doctorId: visit.doctor_id,
+    doctorDate: visit.follow_up_date,
+    isFollowUp: true,
+  })
+}
+
+const openAppointmentChange = (visit) => {
+  isBookingFromPanel = false
+  appointmentRef.value.open({
+    patient: visit.patient,
+    visit,
+    centerId: visit.medical_center_id,
+    doctorId: visit.doctor_id,
+  })
+}
+
+const handleCardSaved = (visit) => {
+  followUpVisit.value = canBook.value ? visit : null
+  loadMissingCards()
+}
+
+const handleAppointmentSaved = async () => {
+  followUpVisit.value = null
+  if (isBookingFromPanel) {
+    isBookingOpen.value = false
+    quickBookingRef.value?.reset()
+  } else {
+    quickBookingRef.value?.reloadAppointments()
+  }
+  await loadShiftQueue({ silent: true })
 }
 
 // ==========================
@@ -698,6 +779,7 @@ const confirmCancelVisit = async ({ visit, reason }) => {
     toast.success(`تم إلغاء زيارة (${visit.patient?.full_name || ''}) بنجاح.`)
     isCancelModalOpen.value = false
     visitToCancel.value = null
+    quickBookingRef.value?.reloadAppointments()
     await loadShiftQueue({ silent: true })
   } catch (err) {
     toast.error(extractErrorMessage(err, visitStore.error || 'تعذر إلغاء الزيارة.'))

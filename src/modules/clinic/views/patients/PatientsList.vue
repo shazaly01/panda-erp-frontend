@@ -10,13 +10,19 @@
           السابقة.
         </p>
       </div>
-      <AppButton
-        v-if="clinicAuthStore.can('clinic.patients.create')"
-        @click="openCreateModal"
-        icon="plus"
-      >
-        فتح ملف مريض جديد
-      </AppButton>
+      <div class="flex flex-wrap items-center gap-2">
+        <LinkRequestsPanel
+          v-if="clinicAuthStore.can('clinic.patients.update')"
+          @resolved="handlePageChange(pagination?.current_page || 1)"
+        />
+        <AppButton
+          v-if="clinicAuthStore.can('clinic.patients.create')"
+          @click="openCreateModal"
+          icon="plus"
+        >
+          فتح ملف مريض جديد
+        </AppButton>
+      </div>
     </div>
 
     <!-- شريط البحث والفلترة -->
@@ -76,6 +82,7 @@ import { usePatientStore } from '@/modules/clinic/stores/patientStore'
 
 import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
+import LinkRequestsPanel from './components/LinkRequestsPanel.vue'
 import PatientsFilter from './components/PatientsFilter.vue'
 import PatientsTable from './components/PatientsTable.vue'
 import PatientModal from './components/PatientModal.vue'
