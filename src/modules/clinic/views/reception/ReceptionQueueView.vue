@@ -81,7 +81,10 @@
             <FollowUpPrompt
               v-if="followUpVisit"
               :visit="followUpVisit"
+              :can-postpone="canSetFollowUpDate"
+              :saving="savingFollowUp"
               @book="openFollowUp"
+              @postpone="saveFollowUpDate"
               @dismiss="followUpVisit = null"
             />
             <MissingCardsPanel
@@ -149,7 +152,7 @@ import { useClinicShiftStore } from '@/modules/clinic/stores/clinicShiftStore'
 import { useVisitStore } from '@/modules/clinic/stores/visitStore'
 
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
-import { toDateString } from '@/modules/clinic/dates'
+import { formatDay, toDateString } from '@/modules/clinic/dates'
 import LinkReviewDialog from '@/modules/clinic/views/patients/components/LinkReviewDialog.vue'
 import MedicalRecordUploadModal from '@/modules/clinic/views/medical-records/components/MedicalRecordUploadModal.vue'
 import ReceptionShiftBar from './components/ReceptionShiftBar.vue'
@@ -196,6 +199,7 @@ const linkReviewRef = ref(null)
 
 // من حُفظ كرته للتو وما زال أمام الموظف
 const followUpVisit = ref(null)
+const savingFollowUp = ref(false)
 
 const isBookingOpen = ref(false)
 const isEarlyNextConfirmOpen = ref(false)
@@ -535,6 +539,7 @@ const handleVisitBooked = async (createdVisit) => {
 // المواعيد: حجز ليوم قادم، مراجعة بعد الكرت، وتغيير موعد
 // ==========================
 const canBook = computed(() => clinicAuthStore.can('clinic.visits.create'))
+const canSetFollowUpDate = computed(() => clinicAuthStore.can('clinic.visits.update'))
 
 // ما فُتح من صندوق الحجز يفرّغه بعد الحفظ، وغيره لا يمس ما يكتبه الموظف فيه
 let isBookingFromPanel = false
@@ -563,6 +568,21 @@ const openFollowUp = (visit) => {
     doctorDate: visit.follow_up_date,
     isFollowUp: true,
   })
+}
+
+// يغادر دون موعد: نحفظ تاريخ مراجعته، فيذكّره به التطبيق ويحجز بنفسه
+const saveFollowUpDate = async ({ visit, date }) => {
+  if (savingFollowUp.value) return
+  savingFollowUp.value = true
+  try {
+    await visitStore.updateVisit(visit.id, { follow_up_date: date })
+    toast.success(`حُفظت مراجعة (${visit.patient?.full_name || ''}): ${formatDay(date)}.`)
+    if (followUpVisit.value?.id === visit.id) followUpVisit.value = null
+  } catch (err) {
+    toast.error(extractErrorMessage(err, visitStore.error || 'تعذر حفظ تاريخ المراجعة.'))
+  } finally {
+    savingFollowUp.value = false
+  }
 }
 
 const openAppointmentChange = (visit) => {
