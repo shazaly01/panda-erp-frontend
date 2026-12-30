@@ -50,6 +50,11 @@ export default [
       { name: 'قائمة الموظفين', routeName: 'EmployeesList', permission: 'hr.employees.view' },
       { name: 'العقود والتوظيف', routeName: 'ContractsList', permission: 'hr.contracts.view' },
       {
+        name: 'الإجراءات الوظيفية',
+        routeName: 'hr.employee-actions',
+        permission: 'hr.employee_actions.view',
+      },
+      {
         name: 'التوظيف والتدريب',
         routeName: 'InternshipApplicationsList',
         permission: 'hr.internship_applications.view',

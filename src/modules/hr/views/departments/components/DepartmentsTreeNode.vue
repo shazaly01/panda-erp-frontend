@@ -193,6 +193,7 @@ const formatType = (type) => {
     department: 'قسم',
     section: 'شعبة / وحدة',
     branch: 'فرع',
+    activity: 'نشاط',
   }
   return types[type] || type
 }

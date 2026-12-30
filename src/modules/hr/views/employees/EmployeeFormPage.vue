@@ -209,6 +209,7 @@
               label="حالة الموظف *"
               v-model="form.status"
               :options="statusOptions"
+              :disabled="locked.status"
               required
             />
           </div>
@@ -222,6 +223,7 @@
               option-label="dropdownName"
               option-value="id"
               placeholder="-- اختر الإدارة --"
+              :disabled="locked.department"
             />
           </div>
 
@@ -234,6 +236,7 @@
               option-label="name"
               option-value="id"
               placeholder="-- اختر الوظيفة --"
+              :disabled="locked.position"
             />
           </div>
 
@@ -262,6 +265,15 @@
             />
           </div>
         </div>
+
+        <p v-if="isEditMode" class="text-xs text-text-muted">
+          النقل والترقية وإنهاء الخدمة من زر «إجراء وظيفي» في
+          <router-link
+            :to="{ name: 'EmployeeProfile', params: { id: employeeId } }"
+            class="font-bold text-primary"
+            >ملف الموظف</router-link
+          >، حتى تُحفظ في مسيرته الوظيفية.
+        </p>
       </div>
     </div>
 
@@ -340,7 +352,8 @@ const paymentMethodOptions = [
   { id: 'cash', name: 'نقدي (كاش من الخزينة)' },
 ]
 
-const statusOptions = [
+const LEFT_STATUSES = ['dismissed', 'end_of_service']
+const allStatuses = [
   { id: 'in_service', name: 'في الخدمة' },
   { id: 'leave', name: 'إجازة' },
   { id: 'dismissed', name: 'مفصول' },
@@ -350,6 +363,14 @@ const statusOptions = [
   { id: 'temporary_transfer', name: 'تحويل لفتره موقته' },
   { id: 'monthly_temporary_transfer', name: 'تحويل لفتره موقته شهري' },
 ]
+
+// ما يتغير بقرار وظيفي لا يُعدّل من هنا. الحقل الفارغ يُملأ أول مرة من النموذج
+const locked = ref({ status: false, department: false, position: false })
+const statusOptions = computed(() =>
+  isEditMode.value && !locked.value.status
+    ? allStatuses.filter((status) => !LEFT_STATUSES.includes(status.id))
+    : allStatuses,
+)
 
 const availableManagers = computed(() => {
   const allEmployees = employeeStore.allEmployees || []
@@ -383,7 +404,7 @@ onMounted(async () => {
 
   try {
     if (departmentStore.flatDepartments.length === 0) await departmentStore.fetchDepartments()
-    if (positionStore.flatPositions.length === 0) await positionStore.fetchPositions()
+    await positionStore.fetchPositions({ per_page: 1000 })
 
     await Promise.all([employeeStore.fetchAllEmployees(), userStore.fetchUsers()])
 
@@ -407,6 +428,11 @@ onMounted(async () => {
         position_id: employeeData.position?.id || null,
         manager_id: employeeData.manager?.id || null,
         user_id: employeeData.user_id || null,
+      }
+      locked.value = {
+        status: LEFT_STATUSES.includes(employeeData.status),
+        department: Boolean(form.value.department_id),
+        position: Boolean(form.value.position_id),
       }
     }
   } catch {

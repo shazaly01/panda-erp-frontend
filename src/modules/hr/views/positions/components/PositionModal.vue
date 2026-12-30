@@ -50,6 +50,7 @@ const title = computed(() =>
 const defaultForm = () => ({
   name: '',
   code: '',
+  level: '',
   description: '',
   is_active: true,
 })
@@ -64,6 +65,7 @@ watch(
         form.value = {
           name: props.positionToEdit.name,
           code: props.positionToEdit.code || '',
+          level: props.positionToEdit.level ?? '',
           description: props.positionToEdit.description || '',
           is_active: props.positionToEdit.is_active ?? true,
         }

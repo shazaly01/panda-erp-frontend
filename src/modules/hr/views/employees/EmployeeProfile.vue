@@ -38,14 +38,24 @@
         </span>
       </div>
 
-      <AppButton
-        v-if="authStore.can('hr.employees.update') && employee"
-        size="sm"
-        @click="goToEdit"
-        icon="pencil"
-      >
-        تعديل البيانات
-      </AppButton>
+      <div v-if="employee" class="flex items-center gap-2">
+        <AppButton
+          v-if="authStore.can('hr.employee_actions.create')"
+          variant="outline"
+          size="sm"
+          @click="isActionOpen = true"
+        >
+          إجراء وظيفي
+        </AppButton>
+        <AppButton
+          v-if="authStore.can('hr.employees.update')"
+          size="sm"
+          @click="goToEdit"
+          icon="pencil"
+        >
+          تعديل البيانات
+        </AppButton>
+      </div>
     </div>
 
     <!-- المحتوى الرئيسي -->
@@ -464,6 +474,13 @@
 
           <!-- التبويب 5: نتائج تقييم الأداء -->
           <EmployeeAppraisals v-if="activeTab === 'appraisals'" :employee-id="employeeId" />
+
+          <!-- التبويب 6: النقل والترقية وإنهاء الخدمة -->
+          <EmployeeCareer
+            v-if="activeTab === 'career'"
+            :employee-id="employeeId"
+            @changed="loadEmployeeData"
+          />
         </div>
       </div>
     </div>
@@ -474,6 +491,14 @@
       v-model="isShiftModalOpen"
       :employee-id="employeeId"
       @saved="onShiftAssigned"
+    />
+
+    <!-- نقل أو ترقية أو إنهاء خدمة -->
+    <EmployeeActionDialog
+      v-if="isActionOpen"
+      :employee-id="employeeId"
+      @close="isActionOpen = false"
+      @saved="loadEmployeeData"
     />
   </div>
 </template>
@@ -495,6 +520,8 @@ import AppBadge from '@/components/ui/AppBadge.vue'
 import FullScreenLoader from '@/components/ui/FullScreenLoader.vue'
 import AssignEmployeeShiftModal from './components/AssignEmployeeShiftModal.vue'
 import EmployeeAppraisals from './components/EmployeeAppraisals.vue'
+import EmployeeCareer from './components/EmployeeCareer.vue'
+import EmployeeActionDialog from '@/modules/hr/views/employee-actions/components/EmployeeActionDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -518,6 +545,9 @@ const tabs = [
   { id: 'contracts', name: 'العقود والرواتب' },
   { id: 'custodies', name: 'العهد وإخلاء الطرف' },
   ...(authStore.can('hr.appraisals.view') ? [{ id: 'appraisals', name: 'تقييم الأداء' }] : []),
+  ...(authStore.can('hr.employee_actions.view')
+    ? [{ id: 'career', name: 'المسيرة الوظيفية' }]
+    : []),
 ]
 
 const loadEmployeeData = async () => {
@@ -555,6 +585,7 @@ onMounted(() => {
 })
 
 const isShiftModalOpen = ref(false)
+const isActionOpen = ref(false)
 
 const openShiftModal = () => {
   isShiftModalOpen.value = true
@@ -588,6 +619,8 @@ const getStatusVariant = (status) => {
     resigned: 'secondary',
     terminated: 'danger',
     dismissed: 'danger',
+    temporarily_dismissed: 'danger',
+    end_of_service: 'danger',
   }
   return map[status] || 'secondary'
 }

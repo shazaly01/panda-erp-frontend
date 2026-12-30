@@ -14,6 +14,10 @@
         </div>
       </template>
 
+      <template #cell-level="{ item }">
+        <span class="block text-center text-text-secondary">{{ item.level ?? '—' }}</span>
+      </template>
+
       <!-- 2. الوصف -->
       <template #cell-description="{ item }">
         <div
@@ -120,6 +124,7 @@ const authStore = useAuthStore()
 
 const tableHeaders = computed(() => [
   { key: 'position_info', label: 'المسمى الوظيفي والكود', class: 'min-w-[200px]' },
+  { key: 'level', label: 'المستوى', class: 'text-center' },
   { key: 'description', label: 'الوصف', class: 'min-w-[200px]' },
   { key: 'employees_count', label: 'المرتبطين', class: 'min-w-[120px] text-center' },
   { key: 'status', label: 'الحالة', class: 'min-w-[110px] text-center' },

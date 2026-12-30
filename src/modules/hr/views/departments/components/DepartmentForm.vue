@@ -163,6 +163,7 @@ const departmentTypes = [
   { id: 'department', name: 'قسم' },
   { id: 'section', name: 'شعبة / وحدة' },
   { id: 'branch', name: 'فرع' },
+  { id: 'activity', name: 'نشاط' },
 ]
 
 const updateField = (field, value) => {

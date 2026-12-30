@@ -42,6 +42,7 @@ export const usePositionStore = defineStore('hrPosition', () => {
         id: pos.id,
         name: pos.name,
         code: pos.code,
+        level: pos.level,
       }))
     } catch (err) {
       error.value = 'فشل تحميل قائمة المسميات الوظيفية'

@@ -24,6 +24,10 @@ const EmployeesList = () => import('./views/employees/EmployeesList.vue')
 const EmployeeFormPage = () => import('./views/employees/EmployeeFormPage.vue')
 const EmployeeProfile = () => import('./views/employees/EmployeeProfile.vue')
 
+// النقل والترقية وإنهاء الخدمة
+const EmployeeActionsList = () => import('./views/employee-actions/EmployeeActionsList.vue')
+const EmployeeActionPrint = () => import('./views/employee-actions/EmployeeActionPrint.vue')
+
 const ContractsList = () => import('./views/contracts/ContractsList.vue')
 const ContractFormPage = () => import('./views/contracts/ContractFormPage.vue')
 // 🌟 إضافات منظومة التدريب الأكاديمي
@@ -120,6 +124,22 @@ export const hrDashboardRoutes = [
         name: 'employees.edit',
         component: EmployeeFormPage,
         meta: { permission: 'hr.employees.update' },
+      },
+      {
+        path: 'employee-actions',
+        name: 'hr.employee-actions',
+        component: EmployeeActionsList,
+        meta: { permission: 'hr.employee_actions.view', pageTitle: 'الإجراءات الوظيفية' },
+      },
+      {
+        path: 'employee-actions/:id/print',
+        name: 'hr.employee-actions.print',
+        component: EmployeeActionPrint,
+        meta: {
+          permission: 'hr.employee_actions.view',
+          title: 'طباعة قرار وظيفي',
+          layout: 'blank',
+        },
       },
 
       // --- إدارة التدريب والمتدربين (لوحة التحكم) ---

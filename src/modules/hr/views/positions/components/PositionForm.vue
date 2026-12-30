@@ -31,6 +31,18 @@
       />
     </div>
 
+    <!-- مستوى الوظيفة: ينبّه عند الترقية إلى مستوى أقل -->
+    <div>
+      <AppInput
+        id="pos-level"
+        type="number"
+        label="المستوى (اختياري)"
+        :model-value="modelValue.level"
+        @update:model-value="updateField('level', $event)"
+        placeholder="1 هو الأدنى، وكلما زاد الرقم علت الوظيفة"
+      />
+    </div>
+
     <!-- 3. الوصف الوظيفي -->
     <div>
       <AppTextarea
