@@ -38,6 +38,22 @@
 
     <!-- عناصر التحكم ومعلومات المستخدم -->
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <!-- دليل الاستخدام: لكل المستخدمين، ويكتفي بالأيقونة عندما تضيق المساحة -->
+      <RouterLink
+        :to="{ name: 'GuideHome' }"
+        :class="[
+          isGuideOpen
+            ? 'border-primary/40 bg-primary/10 text-primary'
+            : 'border-surface-border/60 text-text-secondary hover:bg-surface-ground hover:text-primary',
+          'flex items-center gap-2 whitespace-nowrap rounded-xl border p-2 text-sm font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/40',
+        ]"
+        title="دليل الاستخدام"
+        aria-label="دليل الاستخدام"
+      >
+        <BookOpenIcon class="h-5 w-5" />
+        <span class="hidden" :class="manyModules ? '2xl:inline' : 'lg:inline'">دليل الاستخدام</span>
+      </RouterLink>
+
       <!-- زر التبديل بين الوضع الفاتح والداكن -->
       <button
         @click="themeStore.toggleTheme"
@@ -74,52 +90,31 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useAppStore } from '@/stores/appStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { erpModules } from '@/core/menus/modules'
 import { getAccessibleModules, resolveModuleLandingRoute } from '@/core/navigation/accessResolver'
-import {
-  Bars3Icon,
-  SunIcon,
-  MoonIcon,
-  BanknotesIcon,
-  ReceiptPercentIcon,
-  UserGroupIcon,
-  CubeIcon,
-  ShoppingCartIcon,
-  HeartIcon,
-  ChartPieIcon,
-  BriefcaseIcon,
-  FireIcon,
-} from '@heroicons/vue/24/outline'
+import { Bars3Icon, SunIcon, MoonIcon, BookOpenIcon } from '@heroicons/vue/24/outline'
 
 const emit = defineEmits(['open-sidebar', 'module-selected'])
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const appStore = useAppStore()
 const themeStore = useThemeStore()
 
-const allModulesConfig = [
-  { key: 'accounting', label: 'المحاسبة', icon: BanknotesIcon },
-  { key: 'sales', label: 'المبيعات', icon: ReceiptPercentIcon },
-  { key: 'purchasing', label: 'المشتريات', icon: ShoppingCartIcon },
-  { key: 'inventory', label: 'المخازن', icon: CubeIcon },
-  { key: 'hr', label: 'الموارد البشرية', icon: UserGroupIcon },
-  { key: 'clinic', label: 'العيادات', icon: HeartIcon },
-  { key: 'shareholding', label: 'المساهمون', icon: ChartPieIcon },
-  { key: 'projects', label: 'المشاريع', icon: BriefcaseIcon },
-  { key: 'kitchen', label: 'الإنتاج', icon: FireIcon },
-]
-
 // عرض الموديولات التي يملك المستخدم صلاحيات تشغيلية داخلها فقط
 const visibleModules = computed(() => {
   const allowedKeys = getAccessibleModules(authStore, router)
-  return allModulesConfig.filter((mod) => allowedKeys.includes(mod.key))
+  return erpModules.filter((mod) => allowedKeys.includes(mod.key))
 })
 
 // مع كثرة الأقسام تتقارب الأزرار لتظهر كلها على شاشة اللابتوب
 const manyModules = computed(() => visibleModules.value.length > 6)
+
+const isGuideOpen = computed(() => route.path.startsWith('/app/guide'))
 
 const handleSelectModule = (moduleKey) => {
   appStore.setActiveModule(moduleKey)
