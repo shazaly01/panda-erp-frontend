@@ -47,6 +47,12 @@ const EmployeeCustodiesPrint = () => import('./views/custodies/EmployeeCustodies
 const ViolationTypesList = () => import('./views/disciplinary/ViolationTypesList.vue')
 const DisciplinaryActionsList = () => import('./views/disciplinary/DisciplinaryActionsList.vue')
 
+// تقييم الأداء الشهري
+const TeamRating = () => import('./views/appraisals/TeamRating.vue')
+const AppraisalResults = () => import('./views/appraisals/AppraisalResults.vue')
+const AppraisalPolicyPage = () => import('./views/appraisals/AppraisalPolicyPage.vue')
+const AppraisalPrint = () => import('./views/appraisals/AppraisalPrint.vue')
+
 // 🌟 إضافات الجدولة الذكية (التجاوزات الفردية والطوارئ)
 const ShiftOverridesList = () => import('./views/schedules/ShiftOverridesList.vue')
 const CalendarExceptionsList = () => import('./views/schedules/CalendarExceptionsList.vue')
@@ -230,6 +236,38 @@ export const hrDashboardRoutes = [
         meta: {
           pageTitle: 'سجل المخالفات والجزاءات التأديبية',
         },
+      },
+
+      // --- تقييم الأداء ---
+      {
+        path: 'appraisals/team',
+        name: 'hr.appraisals.team',
+        component: TeamRating,
+        meta: { permission: 'hr.appraisals.rate', pageTitle: 'تقييم فريقي' },
+      },
+      {
+        path: 'appraisals',
+        name: 'hr.appraisals.results',
+        component: AppraisalResults,
+        meta: { permission: 'hr.appraisals.view', pageTitle: 'نتائج التقييم' },
+      },
+      {
+        path: 'appraisals/policy',
+        name: 'hr.appraisals.policy',
+        component: AppraisalPolicyPage,
+        meta: { permission: 'hr.appraisals.manage', pageTitle: 'إعداد تقييم الأداء' },
+      },
+      {
+        path: 'appraisals/print',
+        name: 'hr.appraisals.print',
+        component: AppraisalPrint,
+        meta: { permission: 'hr.appraisals.view', title: 'طباعة نتائج التقييم', layout: 'blank' },
+      },
+      {
+        path: 'appraisals/employees/:id/print',
+        name: 'hr.appraisals.employee.print',
+        component: AppraisalPrint,
+        meta: { permission: 'hr.appraisals.view', title: 'طباعة تقييم موظف', layout: 'blank' },
       },
 
       {

@@ -461,6 +461,9 @@
               </div>
             </div>
           </div>
+
+          <!-- التبويب 5: نتائج تقييم الأداء -->
+          <EmployeeAppraisals v-if="activeTab === 'appraisals'" :employee-id="employeeId" />
         </div>
       </div>
     </div>
@@ -491,6 +494,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import FullScreenLoader from '@/components/ui/FullScreenLoader.vue'
 import AssignEmployeeShiftModal from './components/AssignEmployeeShiftModal.vue'
+import EmployeeAppraisals from './components/EmployeeAppraisals.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -513,6 +517,7 @@ const tabs = [
   { id: 'shifts', name: 'الورديات والدوام' },
   { id: 'contracts', name: 'العقود والرواتب' },
   { id: 'custodies', name: 'العهد وإخلاء الطرف' },
+  ...(authStore.can('hr.appraisals.view') ? [{ id: 'appraisals', name: 'تقييم الأداء' }] : []),
 ]
 
 const loadEmployeeData = async () => {

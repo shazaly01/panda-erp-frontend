@@ -73,6 +73,11 @@ export default [
         permission: 'hr.disciplinary_actions.view',
       },
       {
+        name: 'نتائج التقييم',
+        routeName: 'hr.appraisals.results',
+        permission: 'hr.appraisals.view',
+      },
+      {
         name: 'تبديل الورديات (تجاوزات)',
         routeName: 'ShiftOverridesList',
         permission: 'hr.shift_overrides.view',
@@ -110,6 +115,7 @@ export default [
         routeName: 'TeamAttendance',
         permission: 'hr.team_attendance.manage',
       },
+      { name: 'تقييم فريقي', routeName: 'hr.appraisals.team', permission: 'hr.appraisals.rate' },
       { name: 'سجلات الحضور', routeName: 'AttendanceList', permission: 'hr.attendance.view' },
       {
         name: 'المخالفات والجزاءات',
@@ -183,6 +189,11 @@ export default [
         name: 'لوائح المخالفات والجزاءات',
         routeName: 'ViolationTypesList',
         permission: 'hr.settings.manage',
+      },
+      {
+        name: 'إعداد تقييم الأداء',
+        routeName: 'hr.appraisals.policy',
+        permission: 'hr.appraisals.manage',
       },
       {
         name: 'تعريف قواعد الرواتب',
