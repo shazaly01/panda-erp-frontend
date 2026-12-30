@@ -56,7 +56,7 @@
       <template #cell-actions="{ item }">
         <div class="flex items-center justify-end space-x-1 space-x-reverse" @click.stop>
           <button
-            v-if="authStore.can('position.update')"
+            v-if="authStore.can('hr.positions.update')"
             type="button"
             @click="$emit('edit', item)"
             class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
@@ -73,7 +73,7 @@
           </button>
 
           <button
-            v-if="authStore.can('position.delete')"
+            v-if="authStore.can('hr.positions.delete')"
             type="button"
             @click="$emit('delete', item)"
             :class="[

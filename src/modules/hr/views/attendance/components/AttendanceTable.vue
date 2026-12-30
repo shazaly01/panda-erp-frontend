@@ -112,7 +112,7 @@
       <template #cell-actions="{ item }">
         <div class="flex items-center justify-end space-x-1 space-x-reverse">
           <button
-            v-if="authStore.can('attendance.update')"
+            v-if="authStore.can('hr.attendance.manage')"
             @click.stop="$emit('edit', item)"
             class="p-1.5 text-sky-500 dark:text-sky-400 hover:text-sky-600 dark:hover:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/40 rounded-lg transition-all duration-150"
             title="تعديل السجل"
@@ -128,7 +128,7 @@
           </button>
 
           <button
-            v-if="authStore.can('attendance.delete')"
+            v-if="authStore.can('hr.attendance.manage')"
             @click.stop="$emit('delete', item)"
             class="p-1.5 text-rose-500 dark:text-rose-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all duration-150"
             title="حذف السجل"

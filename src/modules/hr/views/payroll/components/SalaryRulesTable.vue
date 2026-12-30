@@ -54,7 +54,8 @@
             {{ item.formula_expression }}
           </span>
           <span v-else-if="item.type === 'bracket'" class="text-text-muted">
-            {{ item.brackets?.length || 0 }} شرائح (الوعاء: {{ item.formula_expression || item.percentage_of_code || 'BASIC' }})
+            {{ item.brackets?.length || 0 }} شرائح (الوعاء:
+            {{ item.formula_expression || item.percentage_of_code || 'BASIC' }})
           </span>
           <span
             v-else-if="item.system_source"
@@ -157,7 +158,7 @@
       <template #cell-actions="{ item }">
         <div class="flex items-center justify-end space-x-1 space-x-reverse">
           <button
-            v-if="authStore.can('salary_rule.update')"
+            v-if="authStore.can('hr.settings.manage')"
             @click.stop="$emit('edit', item)"
             class="p-1.5 text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
             title="تعديل القاعدة"
@@ -173,7 +174,7 @@
           </button>
 
           <button
-            v-if="authStore.can('salary_rule.delete')"
+            v-if="authStore.can('hr.settings.manage')"
             @click.stop="$emit('delete', item)"
             class="p-1.5 text-rose-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
             title="حذف"

@@ -20,7 +20,7 @@
       </div>
 
       <AppButton
-        v-if="authStore.can('department.create')"
+        v-if="authStore.can('hr.departments.create')"
         size="sm"
         @click="openCreateModal(null)"
         icon="plus"

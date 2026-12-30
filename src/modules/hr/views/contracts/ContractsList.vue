@@ -18,7 +18,12 @@
         </span>
       </div>
 
-      <AppButton v-if="authStore.can('contract.create')" size="sm" @click="goToCreate" icon="plus">
+      <AppButton
+        v-if="authStore.can('hr.contracts.manage')"
+        size="sm"
+        @click="goToCreate"
+        icon="plus"
+      >
         إبرام عقد جديد
       </AppButton>
     </div>

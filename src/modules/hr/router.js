@@ -147,7 +147,14 @@ export const hrDashboardRoutes = [
         path: 'internship-applications',
         name: 'InternshipApplicationsList',
         component: InternshipApplicationsList,
-        meta: { permission: 'hr.internship_applications.view' },
+        meta: {
+          permission: [
+            'hr.internship_applications.view_pending',
+            'hr.internship_applications.view_active',
+            'hr.internship_applications.view_completed',
+            'hr.internship_applications.view_rejected',
+          ],
+        },
       },
 
       // --- العقود ---

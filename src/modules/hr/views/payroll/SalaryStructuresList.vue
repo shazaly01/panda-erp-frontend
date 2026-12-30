@@ -8,7 +8,7 @@
           تصميم القوالب التي تجمع قواعد الاستحقاق والاستقطاع ليتم تخصيصها للموظفين.
         </p>
       </div>
-      <AppButton v-if="authStore.can('salary_structure.create')" @click="goToCreate" icon="plus">
+      <AppButton v-if="authStore.can('hr.settings.manage')" @click="goToCreate" icon="plus">
         إنشاء هيكل جديد
       </AppButton>
     </div>

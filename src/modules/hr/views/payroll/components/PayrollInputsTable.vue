@@ -144,7 +144,7 @@
           <!-- الحالة 3: حركة يدوية غير مرحّلة (متاح التعديل والحذف حسب الصلاحية) -->
           <template v-else>
             <button
-              v-if="authStore.can('payroll_input.update')"
+              v-if="authStore.can('hr.payroll_inputs.manage')"
               type="button"
               @click="$emit('edit', item)"
               class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
@@ -161,7 +161,7 @@
             </button>
 
             <button
-              v-if="authStore.can('payroll_input.delete')"
+              v-if="authStore.can('hr.payroll_inputs.manage')"
               type="button"
               @click="$emit('delete', item)"
               class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"

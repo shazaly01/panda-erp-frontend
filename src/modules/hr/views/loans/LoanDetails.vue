@@ -48,7 +48,7 @@
         <!-- أزرار الإجراءات المالية -->
         <div class="flex items-center gap-2 flex-wrap">
           <AppButton
-            v-if="loan.status === 'pending' && authStore.can('loan.approve')"
+            v-if="loan.status === 'pending' && authStore.can('hr.loans.approve')"
             size="sm"
             @click="approveLoan"
             :disabled="isProcessing"
@@ -58,7 +58,9 @@
           </AppButton>
 
           <AppButton
-            v-if="loan.status === 'approved' && !loan.voucher_id && authStore.can('loan.approve')"
+            v-if="
+              loan.status === 'approved' && !loan.voucher_id && authStore.can('hr.loans.approve')
+            "
             size="sm"
             @click="openPaymentDialog"
             :disabled="isProcessing"

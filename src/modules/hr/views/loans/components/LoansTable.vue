@@ -48,7 +48,10 @@
               </span>
             </span>
             <span
-              v-if="['paid_to_employee', 'completed'].includes(item.status) && item.deducted_installments_count !== null"
+              v-if="
+                ['paid_to_employee', 'completed'].includes(item.status) &&
+                item.deducted_installments_count !== null
+              "
               class="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono font-bold text-[10px]"
             >
               مخصوم {{ item.deducted_installments_count }} / {{ item.installments_count }}
@@ -197,15 +200,10 @@ defineEmits(['page-change', 'edit', 'delete', 'approve', 'reject', 'disburse', '
 
 const authStore = useAuthStore()
 
-const canApproveLoans = computed(
-  () => authStore.can('hr.loans.approve') || authStore.can('hr.loans.manage'),
-)
+const canApproveLoans = computed(() => authStore.can('hr.loans.approve'))
 
 const canManageLoans = computed(
-  () =>
-    authStore.can('hr.loans.manage') ||
-    authStore.can('hr.loans.request') ||
-    authStore.can('loan.update'),
+  () => authStore.can('hr.loans.manage') || authStore.can('hr.loans.request'),
 )
 
 const tableHeaders = computed(() => [

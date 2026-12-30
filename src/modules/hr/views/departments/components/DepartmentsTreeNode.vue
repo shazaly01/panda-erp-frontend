@@ -102,7 +102,7 @@
       <!-- 5. الإجراءات -->
       <div class="col-span-2 flex items-center justify-end space-x-1 space-x-reverse">
         <button
-          v-if="authStore.can('department.create')"
+          v-if="authStore.can('hr.departments.create')"
           type="button"
           @click.stop="$emit('add-child', node)"
           class="p-1.5 text-info hover:bg-info/10 rounded-lg transition-colors cursor-pointer"
@@ -119,7 +119,7 @@
         </button>
 
         <button
-          v-if="authStore.can('department.update')"
+          v-if="authStore.can('hr.departments.update')"
           type="button"
           @click.stop="$emit('edit', node)"
           class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
@@ -136,7 +136,7 @@
         </button>
 
         <button
-          v-if="authStore.can('department.delete')"
+          v-if="authStore.can('hr.departments.delete')"
           type="button"
           @click.stop="$emit('delete', node)"
           class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"

@@ -57,7 +57,7 @@
       <template #cell-actions="{ item }">
         <div class="flex items-center justify-end space-x-1 space-x-reverse">
           <button
-            v-if="authStore.can('salary_structure.update')"
+            v-if="authStore.can('hr.settings.manage')"
             @click.stop="$emit('edit', item)"
             class="p-1.5 text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
             title="تعديل الهيكل"
@@ -73,7 +73,7 @@
           </button>
 
           <button
-            v-if="authStore.can('salary_structure.delete')"
+            v-if="authStore.can('hr.settings.manage')"
             @click.stop="$emit('delete', item)"
             :class="[
               'p-1.5 rounded-lg transition-colors',

@@ -7,7 +7,11 @@
           تسجيل الحوافز، الجزاءات، والبدلات الاستثنائية التي تؤثر على مسير رواتب الموظفين.
         </p>
       </div>
-      <AppButton v-if="authStore.can('payroll_input.create')" @click="openCreateModal" icon="plus">
+      <AppButton
+        v-if="authStore.can('hr.payroll_inputs.manage')"
+        @click="openCreateModal"
+        icon="plus"
+      >
         إضافة مدخل مالي
       </AppButton>
     </div>

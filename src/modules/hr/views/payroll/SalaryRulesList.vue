@@ -7,7 +7,7 @@
           إدارة عناصر الاستحقاق والاستقطاع (مثل الأساسي، البدلات، التأمينات) وكيفية حسابها برمجياً.
         </p>
       </div>
-      <AppButton v-if="authStore.can('salary_rule.create')" @click="openCreateModal" icon="plus">
+      <AppButton v-if="authStore.can('hr.settings.manage')" @click="openCreateModal" icon="plus">
         إضافة قاعدة راتب
       </AppButton>
     </div>

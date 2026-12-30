@@ -57,7 +57,12 @@ export default [
       {
         name: 'التوظيف والتدريب',
         routeName: 'InternshipApplicationsList',
-        permission: 'hr.internship_applications.view',
+        permission: [
+          'hr.internship_applications.view_pending',
+          'hr.internship_applications.view_active',
+          'hr.internship_applications.view_completed',
+          'hr.internship_applications.view_rejected',
+        ],
       },
     ],
   },

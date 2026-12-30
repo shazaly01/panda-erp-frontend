@@ -1,7 +1,7 @@
 export default {
   title: 'كيف أسجّل حافزاً أو خصماً لموظف؟',
   screen: 'PayrollInputsList',
-  permission: 'payroll_input.create',
+  permission: 'hr.payroll_inputs.manage',
   keywords: ['حافز', 'حوافز', 'مكافأة', 'بدل', 'خصم', 'جزاء', 'استقطاع', 'مدخل'],
   when: 'للمبالغ التي تخص هذا الشهر فقط. سجّلها قبل اعتماد المسير.',
   steps: [

@@ -1,7 +1,7 @@
 export default {
   title: 'كيف أضيف قاعدة راتب؟',
   screen: 'SalaryRulesList',
-  permission: 'salary_rule.create',
+  permission: 'hr.settings.manage',
   keywords: ['قاعدة', 'قواعد', 'بدل', 'بدلات', 'خصم', 'استقطاع', 'ضريبة', 'تأمينات', 'الأساسي'],
   when: 'القاعدة بند واحد في الراتب: الأساسي، أو بدل السكن، أو التأمينات. أضف قاعدة لكل بند تستخدمه.',
   steps: [

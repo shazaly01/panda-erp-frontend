@@ -122,10 +122,7 @@ const toast = useToast()
 const { loans, pagination, loading } = storeToRefs(loanStore)
 
 const canCreateLoan = computed(
-  () =>
-    authStore.can('hr.loans.request') ||
-    authStore.can('hr.loans.manage') ||
-    authStore.can('loan.create'),
+  () => authStore.can('hr.loans.request') || authStore.can('hr.loans.manage'),
 )
 
 // -- الفلاتر والبحث --

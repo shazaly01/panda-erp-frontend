@@ -72,6 +72,7 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    /** صلاحية واحدة، أو قائمة يكفي امتلاك أي منها */
     can(permissionName) {
       if (!permissionName) return true
 
@@ -83,7 +84,7 @@ export const useAuthStore = defineStore('auth', {
         return true
       }
 
-      return this.permissions.includes(permissionName)
+      return [permissionName].flat().some((name) => this.permissions.includes(name))
     },
   },
 })

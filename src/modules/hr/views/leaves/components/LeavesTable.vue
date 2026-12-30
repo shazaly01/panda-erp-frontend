@@ -62,7 +62,7 @@
         <div class="flex items-center justify-end space-x-1 space-x-reverse" @click.stop>
           <template v-if="item.status === 'pending'">
             <button
-              v-if="authStore.can('leave.approve')"
+              v-if="authStore.can('hr.leaves.approve')"
               type="button"
               @click="$emit('approve', item)"
               class="p-1.5 text-success hover:bg-success/10 rounded-lg transition-colors cursor-pointer"
@@ -79,7 +79,7 @@
             </button>
 
             <button
-              v-if="authStore.can('leave.approve')"
+              v-if="authStore.can('hr.leaves.approve')"
               type="button"
               @click="$emit('reject', item)"
               class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
@@ -96,12 +96,12 @@
             </button>
 
             <div
-              v-if="authStore.can('leave.approve')"
+              v-if="authStore.can('hr.leaves.approve')"
               class="w-px h-4 bg-surface-border mx-1"
             ></div>
 
             <button
-              v-if="authStore.can('leave.update')"
+              v-if="authStore.can('hr.leaves.manage')"
               type="button"
               @click="$emit('edit', item)"
               class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
@@ -118,7 +118,7 @@
             </button>
 
             <button
-              v-if="authStore.can('leave.delete')"
+              v-if="authStore.can('hr.leaves.manage')"
               type="button"
               @click="$emit('delete', item)"
               class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"

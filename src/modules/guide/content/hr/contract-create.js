@@ -1,7 +1,7 @@
 export default {
   title: 'كيف أكتب عقداً لموظف؟',
   screen: 'ContractsList',
-  permission: 'contract.create',
+  permission: 'hr.contracts.manage',
   keywords: ['عقد', 'عقود', 'إبرام', 'تعاقد', 'الراتب الأساسي'],
   when: 'بعد تسجيل الموظف. العقد يحدد راتبه وجدول عمله، ومن ليس له عقد نشط لا يدخل في المسير.',
   needs: [

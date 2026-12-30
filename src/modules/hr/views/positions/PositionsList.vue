@@ -19,7 +19,7 @@
       </div>
 
       <AppButton
-        v-if="authStore.can('position.create')"
+        v-if="authStore.can('hr.positions.create')"
         size="sm"
         @click="openCreateModal"
         icon="plus"

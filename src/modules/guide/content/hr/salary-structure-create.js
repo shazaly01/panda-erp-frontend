@@ -1,7 +1,7 @@
 export default {
   title: 'كيف أعمل هيكل راتب؟',
   screen: 'SalaryStructuresList',
-  permission: 'salary_structure.create',
+  permission: 'hr.settings.manage',
   keywords: ['هيكل', 'هياكل', 'قالب الراتب'],
   when: 'الهيكل يجمع قواعد الراتب في قالب واحد يُربط بعقد الموظف. مثال: هيكل للإدارة وهيكل للعمال.',
   needs: ['hr/salary-rule-create'],

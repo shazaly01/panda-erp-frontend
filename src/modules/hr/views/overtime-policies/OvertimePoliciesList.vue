@@ -19,7 +19,7 @@
       </div>
 
       <AppButton
-        v-if="authStore.can('overtime_policy.create')"
+        v-if="authStore.can('hr.overtime_policies.manage')"
         size="sm"
         @click="goToCreate"
         icon="plus"

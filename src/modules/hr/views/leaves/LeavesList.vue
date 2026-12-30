@@ -19,7 +19,7 @@
       </div>
 
       <AppButton
-        v-if="authStore.can('leave.create')"
+        v-if="authStore.can('hr.leaves.manage')"
         size="sm"
         @click="openCreateModal"
         icon="plus"
