@@ -30,8 +30,14 @@ export default {
   },
 
   // --- حركات العهدة ---
-  assign(id, payload) {
-    return apiClient.post(`${resource}/${id}/assign`, payload)
+  // تسليم الصنف لموظف أو أكثر دفعة واحدة
+  assignToMany(id, payload) {
+    return apiClient.post(`${resource}/${id}/assign-many`, payload)
+  },
+
+  // استلام الصنف ممن هو عندهم، ولكل سطر نتيجته
+  receive(id, payload) {
+    return apiClient.post(`${resource}/${id}/receive`, payload)
   },
 
   returnFromEmployee(id, payload) {
@@ -62,13 +68,27 @@ export default {
     return apiClient.post(`${resource}/${id}/retire`, payload)
   },
 
+  // زيادة الكمية (mode: add) أو تصحيحها (mode: correct)
+  adjustQuantity(id, payload) {
+    return apiClient.post(`${resource}/${id}/quantity`, payload)
+  },
+
+  // --- عهد الموظف دفعة واحدة ---
+  assignToEmployee(employeeId, payload) {
+    return apiClient.post(`/hr/employees/${employeeId}/custodies/assign`, payload)
+  },
+
+  receiveFromEmployee(employeeId, payload) {
+    return apiClient.post(`/hr/employees/${employeeId}/custodies/receive`, payload)
+  },
+
   // --- التكامل مع المخزون والموظفين ---
   createFromPurchaseIssue(payload) {
     return apiClient.post(`${resource}/from-purchase-issue`, payload)
   },
 
-  getEmployeeClearance(employeeId) {
-    return apiClient.get(`/hr/employees/${employeeId}/custody-clearance`)
+  getEmployeeClearance(employeeId, params = {}) {
+    return apiClient.get(`/hr/employees/${employeeId}/custody-clearance`, { params })
   },
 
   // --- تصنيفات العهد ---

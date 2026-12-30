@@ -310,12 +310,12 @@
                   <span
                     :class="[
                       'px-2.5 py-1 rounded-lg text-2xs font-bold uppercase',
-                      isInMovement(m.movement_type)
+                      m.direction === 'in'
                         ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                         : 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800',
                     ]"
                   >
-                    {{ m.movement_type }}
+                    {{ m.movement_type_label }}
                   </span>
                 </td>
                 <td class="p-3.5 whitespace-nowrap">
@@ -334,7 +334,7 @@
                     v-if="m.reference"
                     class="text-blue-700 dark:text-sky-400 bg-blue-50 dark:bg-sky-950/40 border border-blue-100 dark:border-sky-800/40 px-2 py-0.5 rounded-lg text-2xs font-mono"
                   >
-                    {{ m.reference.type }}: {{ m.reference.document_number }}
+                    {{ m.reference.type_label }}: {{ m.reference.document_number }}
                   </span>
                   <span v-else class="text-gray-400 dark:text-gray-500">-</span>
                 </td>
@@ -342,11 +342,23 @@
                   class="p-3.5 text-emerald-600 dark:text-emerald-400 font-semibold whitespace-nowrap font-mono"
                 >
                   {{ m.in_quantity > 0 ? '+' + formatNumber(m.in_quantity) : '-' }}
+                  <span
+                    v-if="m.in_quantity > 0 && isOtherUnit(m)"
+                    class="block text-2xs font-normal text-gray-500 dark:text-gray-400"
+                  >
+                    {{ formatNumber(m.movement_quantity) }} {{ m.unit }}
+                  </span>
                 </td>
                 <td
                   class="p-3.5 text-red-600 dark:text-red-400 font-semibold whitespace-nowrap font-mono"
                 >
                   {{ m.out_quantity > 0 ? '-' + formatNumber(m.out_quantity) : '-' }}
+                  <span
+                    v-if="m.out_quantity > 0 && isOtherUnit(m)"
+                    class="block text-2xs font-normal text-gray-500 dark:text-gray-400"
+                  >
+                    {{ formatNumber(m.movement_quantity) }} {{ m.unit }}
+                  </span>
                 </td>
                 <td class="p-3.5 whitespace-nowrap font-mono">{{ formatNumber(m.unit_cost) }}</td>
                 <td class="p-3.5 whitespace-nowrap font-mono">{{ formatNumber(m.total_cost) }}</td>
@@ -354,7 +366,9 @@
                   class="p-3.5 font-bold text-gray-900 dark:text-white bg-gray-50/60 dark:bg-gray-800/40 whitespace-nowrap font-mono"
                 >
                   {{ formatNumber(m.running_balance) }}
-                  <span class="text-xs font-normal text-gray-500">{{ m.unit || '' }}</span>
+                  <span class="text-xs font-normal text-gray-500">{{
+                    reportData.product?.base_unit || ''
+                  }}</span>
                 </td>
                 <td class="p-3.5 text-center whitespace-nowrap">
                   <span
@@ -434,10 +448,9 @@ const searchableProducts = computed(() => {
   })
 })
 
-const inTypes = ['in', 'transfer_in', 'adjustment_in', 'production_in']
-
-function isInMovement(type) {
-  return inTypes.includes(type)
+// الكميات بالوحدة الأساسية، وتظهر معها كمية المستند إذا كُتبت بوحدة أخرى
+function isOtherUnit(movement) {
+  return Boolean(movement.unit) && movement.unit !== reportData.value?.product?.base_unit
 }
 
 function onProductSelect(product) {

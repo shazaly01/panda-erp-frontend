@@ -196,10 +196,23 @@
 
       <!-- 5. المشروع الذي تُحمّل عليه البضاعة (اختياري، لمن فعّل المشاريع) -->
       <ProjectField
+        v-if="!formData.kitchen_section_id"
         id="issue-project"
         label="المشروع"
         v-model="formData.cost_center_id"
         :error="getFieldError('cost_center_id')"
+      />
+
+      <!-- 6. قسم الإنتاج المصروف له (اختياري، لمن فعّل الإنتاج). مركز تكلفته يُحدَّد من القسم نفسه -->
+      <KitchenSectionField
+        id="issue-kitchen-section"
+        v-model="formData.kitchen_section_id"
+        :current="formData.kitchen_section"
+        :can-repeat="canRepeatLast"
+        :repeating="isRepeating"
+        :error="getFieldError('kitchen_section_id')"
+        @update:model-value="formData.cost_center_id = null"
+        @repeat="$emit('repeat-last')"
       />
     </div>
   </div>
@@ -210,6 +223,7 @@ import { computed } from 'vue'
 import WarehouseDropdown from '@/modules/inventory/forms/WarehouseDropdown.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import ProjectField from '@/modules/projects/components/ProjectField.vue'
+import KitchenSectionField from '@/modules/kitchen/components/KitchenSectionField.vue'
 
 const formData = defineModel({ type: Object, required: true })
 
@@ -219,7 +233,11 @@ const props = defineProps({
   isRequisitionLinked: { type: Boolean, default: false },
   routeBadgeText: { type: String, default: '' },
   routeBadgeClass: { type: String, default: '' },
+  canRepeatLast: { type: Boolean, default: false },
+  isRepeating: { type: Boolean, default: false },
 })
+
+defineEmits(['repeat-last'])
 
 const departmentOptions = computed(() => {
   return props.departments.map((dept) => ({

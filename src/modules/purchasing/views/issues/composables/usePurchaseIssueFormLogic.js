@@ -6,6 +6,8 @@ import { useProductStore } from '@/modules/inventory/stores/productStore'
 import { useDepartmentStore } from '@/modules/hr/stores/departmentStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useToast } from 'vue-toastification'
+import kitchenService from '@/modules/kitchen/services/kitchen.service'
+import { errorMessage } from '@/composables/useFormErrors'
 
 export function usePurchaseIssueFormLogic() {
   const router = useRouter()
@@ -34,6 +36,8 @@ export function usePurchaseIssueFormLogic() {
     warehouse_id: '',
     department_id: null,
     cost_center_id: null,
+    kitchen_section_id: null,
+    kitchen_section: null,
     recipient_id: null,
     issue_date: new Date().toISOString().substring(0, 10),
     status: 'draft',
@@ -208,6 +212,20 @@ export function usePurchaseIssueFormLogic() {
     items.value.splice(index, 1)
   }
 
+  // المصروف لقسم إنتاج يصبح مصروفاً بتكلفة المادة المسجلة للوحدة المختارة، لا بسعر بيعها
+  const applyRegisteredCost = (row) => {
+    if (!form.value.kitchen_section_id || !row.product_id) return
+    const product = productStore.products?.find((p) => p.id === row.product_id)
+    if (!product) {
+      // الخادم يكمل التكلفة الفارغة من بطاقة الصنف
+      row.unit_cost = 0
+      return
+    }
+    const unit = product.units?.find((u) => u.id === row.product_unit_id)
+    const factor = parseFloat(unit?.conversion_factor) || 1
+    row.unit_cost = parseFloat(((parseFloat(product.cost_price) || 0) * factor).toFixed(4))
+  }
+
   // اختيار صنف مع استخراج الكمية الحالية المتوفرة بدقة
   const selectProductForRow = (row, selectedProduct, currentRowIndex = null) => {
     if (!selectedProduct) return false
@@ -262,6 +280,7 @@ export function usePurchaseIssueFormLogic() {
       row.quantity = 1
     }
 
+    applyRegisteredCost(row)
     recalculateLine(row)
     return true
   }
@@ -285,6 +304,7 @@ export function usePurchaseIssueFormLogic() {
         row.unit_cost = parseFloat(matchedUnit.cost_price) || 0
       }
     }
+    applyRegisteredCost(row)
     recalculateLine(row)
   }
 
@@ -358,6 +378,70 @@ export function usePurchaseIssueFormLogic() {
     { immediate: false },
   )
 
+  // اختيار القسم بعد إضافة الأصناف. البنود المحفوظة من قبل تبقى بتكلفتها
+  watch(
+    () => form.value.kitchen_section_id,
+    () => {
+      if (!isFormLoaded.value) return
+      items.value
+        .filter((row) => !row.id)
+        .forEach((row) => {
+          applyRegisteredCost(row)
+          recalculateLine(row)
+        })
+    },
+  )
+
+  // تعبئة البنود من آخر إذن صرف للقسم، مع إبقاء ما أدخله المستخدم
+  const isRepeatingLast = ref(false)
+  const repeatLastIssue = async () => {
+    isRepeatingLast.value = true
+    try {
+      const { data } = await kitchenService.lastIssue(form.value.kitchen_section_id)
+      const lastIssue = data.data
+      if (!lastIssue) {
+        toast.info('لم يُصرف لهذا القسم من قبل.')
+        return
+      }
+
+      if (Number(form.value.warehouse_id) !== lastIssue.warehouse_id) {
+        form.value.warehouse_id = lastIssue.warehouse_id
+        await productStore.fetchProducts({
+          is_active: 1,
+          store_id: lastIssue.warehouse_id,
+          all: true,
+        })
+      }
+
+      const entered = items.value.filter((row) => row.product_id)
+      const enteredIds = entered.map((row) => row.product_id)
+      const missing = []
+      const repeated = []
+      lastIssue.items
+        .filter((item) => !enteredIds.includes(item.product_id))
+        .forEach((item) => {
+          const product = productStore.products?.find((p) => p.id === item.product_id)
+          if (!product) {
+            missing.push(item.product?.name || `#${item.product_id}`)
+            return
+          }
+          const row = createEmptyRow()
+          selectProductForRow(row, product)
+          row.product_unit_id = item.product_unit_id
+          row.quantity = parseFloat(item.quantity)
+          syncUnitDetails(row)
+          repeated.push(row)
+        })
+
+      if (entered.length + repeated.length > 0) items.value = [...entered, ...repeated]
+      if (missing.length > 0) toast.warning(`أصناف موقوفة لم تُضف: ${missing.join('، ')}`)
+    } catch (error) {
+      toast.error(errorMessage(error, 'تعذر تحميل آخر صرف للقسم.'))
+    } finally {
+      isRepeatingLast.value = false
+    }
+  }
+
   const getValidationError = (path) => {
     return issueStore.validationErrors?.[path]?.[0] || null
   }
@@ -392,6 +476,8 @@ export function usePurchaseIssueFormLogic() {
           warehouse_id: cur.warehouse_id || '',
           department_id: cur.department_id || (cur.requisition?.department_id ?? null),
           cost_center_id: cur.cost_center_id || null,
+          kitchen_section_id: cur.kitchen_section_id || null,
+          kitchen_section: cur.kitchen_section || null,
           recipient_id: cur.recipient_id || null,
           issue_date: cur.issue_date
             ? cur.issue_date.substring(0, 10)
@@ -528,6 +614,7 @@ export function usePurchaseIssueFormLogic() {
       requisition_id: form.value.requisition_id ? Number(form.value.requisition_id) : null,
       department_id: form.value.department_id ? Number(form.value.department_id) : null,
       cost_center_id: form.value.cost_center_id ? Number(form.value.cost_center_id) : null,
+      kitchen_section_id: form.value.kitchen_section_id || null,
       recipient_id: form.value.recipient_id ? Number(form.value.recipient_id) : null,
       issue_date: form.value.issue_date,
       notes: form.value.notes || null,
@@ -625,6 +712,8 @@ export function usePurchaseIssueFormLogic() {
     triggerAddNewEmptyLine,
     selectProductForRow,
     handleGlobalItemSelect,
+    isRepeatingLast,
+    repeatLastIssue,
     issueStore,
     productStore,
     departmentStore,

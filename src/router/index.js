@@ -49,6 +49,7 @@ import salesRoutes, { salesPosStandaloneRoutes } from '@/modules/sales/router'
 import clinicRoutes from '@/modules/clinic/router'
 import shareholdingRoutes, { shareholdingStandaloneRoutes } from '@/modules/shareholding/router'
 import projectsRoutes from '@/modules/projects/router'
+import kitchenRoutes from '@/modules/kitchen/router'
 
 const routes = [
   // --- المسارات العامة (لا تتطلب مصادقة) ---
@@ -115,6 +116,7 @@ const routes = [
       ...clinicRoutes,
       ...shareholdingRoutes,
       ...projectsRoutes,
+      ...kitchenRoutes,
 
       // --- مسارات طلبات الدعم والمنح المؤسسية ---
       {

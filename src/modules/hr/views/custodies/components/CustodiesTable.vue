@@ -34,7 +34,24 @@
         </div>
       </template>
 
-      <!-- 2. المستلم الحالي / المصدر -->
+      <!-- 2. الكمية: كلها، وما في المخزن، وما عند الموظفين -->
+      <template #cell-quantities="{ item }">
+        <div class="flex flex-wrap items-center justify-center gap-1.5" dir="rtl">
+          <span class="text-base font-black font-mono text-text-primary ml-1">
+            {{ item.quantity }}
+          </span>
+          <AppBadge
+            v-for="part in quantityParts(item)"
+            :key="part.status"
+            :variant="getCustodyStatusVariant(part.status)"
+            size="xs"
+          >
+            {{ part.label }}: {{ part.quantity }}
+          </AppBadge>
+        </div>
+      </template>
+
+      <!-- 3. المستلم الحالي / المصدر -->
       <template #cell-holder="{ item }">
         <div class="flex flex-col items-start gap-1 py-0.5 text-right" dir="rtl">
           <template v-if="item.employee">
@@ -46,6 +63,18 @@
               <span v-if="item.received_date" class="font-mono mr-1">
                 • استلم في {{ item.received_date }}
               </span>
+            </span>
+          </template>
+          <template v-else-if="item.quantities.assigned > 0">
+            <span
+              v-for="holder in holdersOf(item).slice(0, 2)"
+              :key="holder.id"
+              class="font-bold text-xs text-text-primary"
+            >
+              {{ holder.name }} ({{ holder.quantity }})
+            </span>
+            <span v-if="holdersOf(item).length > 2" class="text-[11px] text-text-muted">
+              وموظفون آخرون: {{ holdersOf(item).length - 2 }}
             </span>
           </template>
           <template v-else-if="item.status === 'returned_to_warehouse'">
@@ -69,23 +98,21 @@
         </div>
       </template>
 
-      <!-- 3. القيمة والحالة الفيزيائية -->
+      <!-- 4. القيمة والحالة الفيزيائية -->
       <template #cell-value_and_condition="{ item }">
         <div class="flex flex-col items-start gap-1 py-0.5 text-right" dir="rtl">
           <span class="font-mono font-black text-xs text-text-primary">
-            {{ formatCurrency(item.estimated_value || 0) }}
+            {{ formatCurrency((item.estimated_value || 0) * item.quantity) }}
           </span>
-          <AppBadge :variant="getCustodyConditionVariant(item.condition)" size="xs">
+          <span v-if="item.quantity > 1" class="text-[10px] font-mono text-text-muted">
+            القطعة: {{ formatCurrency(item.estimated_value || 0) }}
+          </span>
+          <AppBadge
+            v-if="item.condition"
+            :variant="getCustodyConditionVariant(item.condition)"
+            size="xs"
+          >
             الحالة: {{ item.condition_label || item.condition }}
-          </AppBadge>
-        </div>
-      </template>
-
-      <!-- 4. الحالة التشغيلية -->
-      <template #cell-status="{ item }">
-        <div class="flex flex-col items-center justify-center gap-1" dir="rtl">
-          <AppBadge :variant="getCustodyStatusVariant(item.status)" size="xs" pill dot>
-            {{ getCustodyStatusLabel(item.status, item.status_label) }}
           </AppBadge>
           <div class="flex items-center gap-2 text-[10px] text-text-muted font-mono">
             <span v-if="item.logs_count !== undefined">{{ item.logs_count }} حركة</span>
@@ -97,16 +124,28 @@
       <!-- 5. الإجراءات السياقية السريعة -->
       <template #cell-actions="{ item }">
         <div class="flex flex-wrap items-center justify-end gap-1.5" @click.stop>
-          <!-- متاحة: تسليم لموظف أو صيانة -->
+          <!-- ما دام في المخزن شيء فهو جاهز للتسليم، وما عند الموظفين يُستلم منهم -->
+          <button
+            v-if="canManage && item.quantities.available > 0"
+            type="button"
+            @click="$emit('action', { type: 'assign', custody: item })"
+            class="px-2 py-1 text-[11px] font-bold rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors cursor-pointer"
+            title="تسليم العهدة لموظف"
+          >
+            تسليم
+          </button>
+          <button
+            v-if="canManage && item.quantities.assigned > 0"
+            type="button"
+            @click="$emit('action', { type: 'receive', custody: item })"
+            class="px-2 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer"
+            title="استلام العهدة من الموظف"
+          >
+            استلام
+          </button>
+
+          <!-- كلها في المخزن: صيانة -->
           <template v-if="item.status === 'available' && canManage">
-            <button
-              type="button"
-              @click="$emit('action', { type: 'assign', custody: item })"
-              class="px-2 py-1 text-[11px] font-bold rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors cursor-pointer"
-              title="تسليم العهدة لموظف"
-            >
-              تسليم
-            </button>
             <button
               type="button"
               @click="$emit('action', { type: 'maintenance_in', custody: item })"
@@ -117,16 +156,8 @@
             </button>
           </template>
 
-          <!-- بعهدة موظف: إرجاع أو نقل أو صيانة/تلف/فقدان -->
+          <!-- كلها عند موظفين: نقل مباشر -->
           <template v-else-if="item.status === 'assigned' && canManage">
-            <button
-              type="button"
-              @click="$emit('action', { type: 'return', custody: item })"
-              class="px-2 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors cursor-pointer"
-              title="إرجاع العهدة (للإدارة أو للمخزن)"
-            >
-              إرجاع
-            </button>
             <button
               type="button"
               @click="$emit('action', { type: 'transfer', custody: item })"
@@ -163,7 +194,7 @@
               @click="$emit('action', { type: 'retire', custody: item })"
               class="px-2 py-1 text-[11px] font-bold rounded-lg bg-surface-ground text-text-secondary border border-surface-border hover:text-danger transition-colors cursor-pointer"
             >
-              تكهين
+              استبعاد
             </button>
           </template>
 
@@ -210,7 +241,9 @@
 
           <!-- حذف (لغير المسلّمة وغير المرجعة للمخزن) -->
           <button
-            v-if="canDelete && item.status !== 'assigned' && item.status !== 'returned_to_warehouse'"
+            v-if="
+              canDelete && !item.quantities.assigned && !item.quantities.returned_to_warehouse
+            "
             type="button"
             @click="$emit('delete', item)"
             class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
@@ -261,11 +294,39 @@ const canManage = computed(() => authStore.can('hr.custodies.manage'))
 const canUpdate = computed(() => authStore.can('hr.custodies.update') || canManage.value)
 const canDelete = computed(() => authStore.can('hr.custodies.delete') || canManage.value)
 
+// المخزن والموظفون يظهران دائماً ولو بصفر، وبقية الأماكن عند وجود شيء فيها فقط
+const quantityParts = (item) =>
+  Object.entries(item.quantities)
+    .filter(([status, quantity]) => quantity > 0 || ['available', 'assigned'].includes(status))
+    .map(([status, quantity]) => ({
+      status,
+      quantity,
+      label: status === 'assigned' ? 'مسلّم' : getCustodyStatusLabel(status),
+    }))
+
+// الموظف قد يكون استلم على دفعات، فيظهر مرة واحدة بمجموع ما عنده
+const holdersOf = (item) => {
+  const holders = new Map()
+  for (const holding of item.holdings) {
+    if (holding.status !== 'assigned') continue
+    const known = holders.get(holding.employee_id)
+    if (known) known.quantity += holding.quantity
+    else {
+      holders.set(holding.employee_id, {
+        id: holding.employee_id,
+        name: holding.employee?.full_name || `موظف #${holding.employee_id}`,
+        quantity: holding.quantity,
+      })
+    }
+  }
+  return [...holders.values()]
+}
+
 const tableHeaders = computed(() => [
   { key: 'item_info', label: 'العهدة / المعدة' },
+  { key: 'quantities', label: 'الكمية وأين هي', class: 'text-center' },
   { key: 'holder', label: 'المستلم والمصدر' },
   { key: 'value_and_condition', label: 'القيمة والحالة' },
-  { key: 'status', label: 'الحالة التشغيلية', class: 'text-center' },
   { key: 'actions', label: 'الإجراءات', class: 'text-left min-w-[200px]' },
 ])
 </script>

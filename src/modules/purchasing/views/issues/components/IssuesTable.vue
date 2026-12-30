@@ -27,7 +27,7 @@
       <template #cell-destination="{ item }">
         <div class="flex flex-col justify-center text-right" dir="rtl">
           <span class="font-bold text-xs text-text-primary">
-            {{ item.department?.name || 'صرف عام / بدون قسم' }}
+            {{ item.kitchen_section?.name || item.department?.name || 'صرف عام / بدون قسم' }}
           </span>
           <span v-if="item.recipient?.name" class="text-[10px] text-text-muted mt-0.5">
             المستلم: {{ item.recipient.name }}

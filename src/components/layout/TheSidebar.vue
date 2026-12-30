@@ -227,6 +227,7 @@ import {
   HeartIcon,
   ChartPieIcon,
   BriefcaseIcon,
+  FireIcon,
 } from '@heroicons/vue/24/outline'
 import { appMenus } from '@/core/menus'
 
@@ -324,6 +325,15 @@ const moduleMetaMap = {
     titleColor: 'text-sky-700 dark:text-sky-300',
     dotColor: 'bg-sky-500',
   },
+  kitchen: {
+    label: 'الإنتاج',
+    subtitle: 'أقسام المطبخ وعهدة الطباخين',
+    icon: FireIcon,
+    bannerBg: 'bg-primary/10 border-primary/30 dark:bg-primary/15 dark:border-primary/30',
+    iconBox: 'bg-primary text-white shadow-sm shadow-primary/30',
+    titleColor: 'text-primary dark:text-primary-light',
+    dotColor: 'bg-primary',
+  },
 }
 
 const activeModuleMeta = computed(() => {
@@ -411,6 +421,7 @@ const defaultModuleThemeMap = {
   clinic: 'teal',
   shareholding: 'teal',
   projects: 'sky',
+  kitchen: 'primary',
 }
 
 const getTheme = (themeName) => {

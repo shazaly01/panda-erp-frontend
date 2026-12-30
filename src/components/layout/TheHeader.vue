@@ -91,6 +91,7 @@ import {
   HeartIcon,
   ChartPieIcon,
   BriefcaseIcon,
+  FireIcon,
 } from '@heroicons/vue/24/outline'
 
 const emit = defineEmits(['open-sidebar', 'module-selected'])
@@ -108,6 +109,7 @@ const allModulesConfig = [
   { key: 'clinic', label: 'العيادات', icon: HeartIcon },
   { key: 'shareholding', label: 'المساهمون', icon: ChartPieIcon },
   { key: 'projects', label: 'المشاريع', icon: BriefcaseIcon },
+  { key: 'kitchen', label: 'الإنتاج', icon: FireIcon },
 ]
 
 // عرض الموديولات التي يملك المستخدم صلاحيات تشغيلية داخلها فقط

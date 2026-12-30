@@ -97,8 +97,8 @@ export const useCustodyStore = defineStore('hrCustody', () => {
   // --- حركات دورة حياة العهدة ---
   async function runCustodyAction(actionName, id, payload = {}) {
     const methodMap = {
-      assign: custodyService.assign,
-      return: custodyService.returnFromEmployee,
+      assign: custodyService.assignToMany,
+      return_to_stock: custodyService.returnFromEmployee,
       transfer: custodyService.transfer,
       maintenance_in: custodyService.sendToMaintenance,
       maintenance_out: custodyService.returnFromMaintenance,
@@ -118,14 +118,46 @@ export const useCustodyStore = defineStore('hrCustody', () => {
     return updated
   }
 
+  async function adjustQuantity(id, payload) {
+    const response = await custodyService.adjustQuantity(id, payload)
+    const updated = response.data?.data
+    syncCustodyInList(updated)
+    return updated
+  }
+
+  async function receiveCustody(id, payload) {
+    const response = await custodyService.receive(id, payload)
+    const updated = response.data?.data
+    syncCustodyInList(updated)
+    return updated
+  }
+
+  // أصناف سبق تسجيلها بنفس الاسم، لتُزاد كميتها بدل تكرار الصنف
+  async function fetchSimilarCustodies(name) {
+    const response = await custodyService.get({ similar_name: name, per_page: 3 })
+    return response.data?.data || []
+  }
+
+  async function assignToEmployee(employeeId, payload) {
+    const response = await custodyService.assignToEmployee(employeeId, payload)
+    employeeClearance.value = response.data?.data || null
+    return employeeClearance.value
+  }
+
+  async function receiveFromEmployee(employeeId, payload) {
+    const response = await custodyService.receiveFromEmployee(employeeId, payload)
+    employeeClearance.value = response.data?.data || null
+    return employeeClearance.value
+  }
+
   async function createFromPurchaseIssue(payload) {
     const response = await custodyService.createFromPurchaseIssue(payload)
     return response.data?.data || []
   }
 
-  async function fetchEmployeeClearance(employeeId) {
+  async function fetchEmployeeClearance(employeeId, params = {}) {
     try {
-      const response = await custodyService.getEmployeeClearance(employeeId)
+      const response = await custodyService.getEmployeeClearance(employeeId, params)
       employeeClearance.value = response.data?.data || null
       return employeeClearance.value
     } catch (err) {
@@ -215,6 +247,11 @@ export const useCustodyStore = defineStore('hrCustody', () => {
     updateCustody,
     deleteCustody,
     runCustodyAction,
+    adjustQuantity,
+    receiveCustody,
+    fetchSimilarCustodies,
+    assignToEmployee,
+    receiveFromEmployee,
     createFromPurchaseIssue,
     fetchEmployeeClearance,
     fetchActiveCategories,

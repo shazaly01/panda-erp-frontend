@@ -15,6 +15,7 @@ import salesMenu from '@/modules/sales/menu'
 import clinicMenu from '@/modules/clinic/menu'
 import shareholdingMenu from '@/modules/shareholding/menu'
 import projectsMenu from '@/modules/projects/menu'
+import kitchenMenu from '@/modules/kitchen/menu'
 
 // قائمة إدارة النظام المشتركة بين الموديولات
 export const systemSettingsMenu = {
@@ -58,4 +59,5 @@ export const appMenus = {
   clinic: [...clinicMenu, systemSettingsMenu],
   shareholding: [...shareholdingMenu, systemSettingsMenu],
   projects: [...projectsMenu, systemSettingsMenu],
+  kitchen: [...kitchenMenu, systemSettingsMenu],
 }

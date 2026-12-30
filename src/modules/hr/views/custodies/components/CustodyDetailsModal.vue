@@ -35,24 +35,40 @@
 
         <div class="text-left space-y-1">
           <div class="text-sm font-mono font-black text-primary">
-            {{ formatCurrency(custody.estimated_value || 0) }}
+            {{ formatCurrency((custody.estimated_value || 0) * custody.quantity) }}
           </div>
-          <AppBadge :variant="getCustodyConditionVariant(custody.condition)" size="xs">
-            الحالة: {{ custody.condition_label || custody.condition }}
-          </AppBadge>
+          <span v-if="custody.quantity > 1" class="block text-[11px] font-mono text-text-muted">
+            القطعة: {{ formatCurrency(custody.estimated_value || 0) }}
+          </span>
         </div>
       </div>
 
       <!-- شبكة معلومات الحيازة والمخزون -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div class="p-3 rounded-xl bg-surface-ground/50 border border-surface-border">
-          <span class="text-[11px] font-bold text-text-muted block mb-1">الموظف المستلم حالياً</span>
+          <span class="text-[11px] font-bold text-text-muted block mb-1">الكمية</span>
           <span class="font-black text-text-primary">
-            {{ custody.employee?.full_name || 'غير مسلّمة حالياً' }}
+            {{ custody.quantity }}
+            <span class="font-bold text-text-secondary">
+              (في المخزن {{ custody.quantities.available }}، مسلّم {{ custody.quantities.assigned }})
+            </span>
           </span>
-          <span v-if="custody.received_date" class="block text-[11px] font-mono text-text-muted mt-0.5">
-            تاريخ الاستلام: {{ custody.received_date }}
-          </span>
+          <div v-if="canEditQuantity" class="flex gap-3 mt-1">
+            <button
+              type="button"
+              class="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+              @click="openQuantityModal('add')"
+            >
+              زيادة الكمية
+            </button>
+            <button
+              type="button"
+              class="text-[11px] font-bold text-text-muted hover:text-primary hover:underline cursor-pointer"
+              @click="openQuantityModal('correct')"
+            >
+              تصحيح الكمية
+            </button>
+          </div>
         </div>
 
         <div class="p-3 rounded-xl bg-surface-ground/50 border border-surface-border">
@@ -76,71 +92,55 @@
         </div>
       </div>
 
-      <!-- أزرار الحركات السريعة -->
-      <div v-if="canManage" class="flex flex-wrap items-center gap-2 pt-1">
-        <AppButton
-          v-if="custody.status === 'available'"
-          size="sm"
-          @click="$emit('action', { type: 'assign', custody })"
+      <!-- أين الكمية الآن، ولكل جزء حركاته -->
+      <div class="space-y-2.5">
+        <h5 class="text-xs font-black text-text-primary border-b border-surface-border pb-2">
+          أين هي الآن؟
+        </h5>
+
+        <div
+          v-for="holding in custody.holdings"
+          :key="holding.id"
+          class="p-3 rounded-xl bg-surface-card border border-surface-border flex flex-wrap justify-between items-center gap-3 text-xs"
         >
-          تسليم لموظف
-        </AppButton>
-        <AppButton
-          v-if="custody.status === 'assigned'"
-          variant="success"
-          size="sm"
-          @click="$emit('action', { type: 'return', custody })"
-        >
-          استلام / إرجاع
-        </AppButton>
-        <AppButton
-          v-if="custody.status === 'assigned'"
-          variant="secondary"
-          size="sm"
-          @click="$emit('action', { type: 'transfer', custody })"
-        >
-          نقل لموظف آخر
-        </AppButton>
-        <AppButton
-          v-if="['available', 'assigned', 'damaged'].includes(custody.status)"
-          variant="warning"
-          size="sm"
-          @click="$emit('action', { type: 'maintenance_in', custody })"
-        >
-          إرسال للصيانة
-        </AppButton>
-        <AppButton
-          v-if="custody.status === 'in_maintenance'"
-          variant="success"
-          size="sm"
-          @click="$emit('action', { type: 'maintenance_out', custody })"
-        >
-          استلام من الصيانة
-        </AppButton>
-        <AppButton
-          v-if="['available', 'assigned', 'in_maintenance'].includes(custody.status)"
-          variant="danger"
-          size="sm"
-          @click="$emit('action', { type: 'mark_damaged', custody })"
-        >
-          تسجيل تلف
-        </AppButton>
-        <AppButton
-          v-if="['available', 'assigned', 'in_maintenance'].includes(custody.status)"
-          variant="danger"
-          size="sm"
-          @click="$emit('action', { type: 'mark_lost', custody })"
-        >
-          تسجيل فقدان
-        </AppButton>
-        <AppButton
-          v-if="['available', 'damaged', 'in_maintenance'].includes(custody.status)"
-          variant="outline"
-          size="sm"
-          @click="$emit('action', { type: 'retire', custody })"
-        >
-          تكهين
-        </AppButton>
+          <div class="flex items-center gap-3">
+            <span class="text-lg font-black font-mono text-text-primary min-w-[2rem] text-center">
+              {{ holding.quantity }}
+            </span>
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span v-if="holding.employee" class="font-black text-text-primary">
+                  {{ holding.employee.full_name }}
+                </span>
+                <AppBadge :variant="getCustodyStatusVariant(holding.status)" size="xs">
+                  {{ getCustodyStatusLabel(holding.status, holding.status_label) }}
+                </AppBadge>
+              </div>
+              <p class="text-[11px] text-text-muted">
+                الحالة: {{ holding.condition_label }}
+                <span v-if="holding.received_date" class="font-mono">
+                  • استلم في {{ holding.received_date }}
+                </span>
+                <span v-else-if="holding.return_date" class="font-mono">
+                  • رجعت في {{ holding.return_date }}
+                </span>
+                <span v-if="holding.warehouse">• {{ holding.warehouse.name }}</span>
+              </p>
+            </div>
+          </div>
+
+          <div v-if="canManage" class="flex flex-wrap items-center gap-1.5">
+            <AppButton
+              v-for="action in actionsFor(holding)"
+              :key="action.type"
+              :variant="action.variant"
+              size="sm"
+              @click="$emit('action', { type: action.type, custody, holding })"
+            >
+              {{ action.label }}
+            </AppButton>
+          </div>
+        </div>
       </div>
 
       <!-- الخط الزمني لسجل الحركات -->
@@ -164,6 +164,7 @@
                 <AppBadge :variant="getCustodyLogVariant(log.action)" size="xs">
                   {{ log.action_label || log.action }}
                 </AppBadge>
+                <span class="font-black text-text-primary">الكمية: {{ log.quantity }}</span>
                 <span class="font-mono text-[11px] text-text-muted">{{ log.action_date }}</span>
                 <span v-if="log.condition_label" class="text-[11px] text-text-secondary">
                   • الحالة: {{ log.condition_label }}
@@ -203,6 +204,14 @@
       :owner="{ id: custody.id, name: `${custody.code} - ${custody.item_name}` }"
       target-type="custody"
     />
+
+    <CustodyQuantityModal
+      v-if="isQuantityModalOpen && custody"
+      v-model="isQuantityModalOpen"
+      :custody="custody"
+      :mode="quantityMode"
+      @saved="$emit('updated')"
+    />
   </AppDialog>
 </template>
 
@@ -216,10 +225,11 @@ import AppDialog from '@/components/ui/AppDialog.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import DocumentsManagerModal from '@/modules/core/views/documents/DocumentsManagerModal.vue'
+import CustodyQuantityModal from './CustodyQuantityModal.vue'
 import {
+  CUSTODY_ACTION_SOURCES,
   getCustodyStatusVariant,
   getCustodyStatusLabel,
-  getCustodyConditionVariant,
   getCustodyLogVariant,
 } from '../custodyConstants'
 
@@ -236,6 +246,36 @@ const { singleCustody: custody, loading } = storeToRefs(custodyStore)
 
 const isDocumentsOpen = ref(false)
 const canManage = computed(() => authStore.can('hr.custodies.manage'))
+const canUpdate = computed(() => authStore.can('hr.custodies.update') || canManage.value)
+
+// كمية القطعة ذات الرقم التسلسلي ثابتة، وكمية ما جاء بإذن صرف تتبع الإذن
+const canEditQuantity = computed(
+  () =>
+    canUpdate.value && custody.value.source_type === 'manual' && !custody.value.is_single_piece,
+)
+const isQuantityModalOpen = ref(false)
+const quantityMode = ref('add')
+const openQuantityModal = (mode) => {
+  quantityMode.value = mode
+  isQuantityModalOpen.value = true
+}
+
+const actionsFor = (holding) => {
+  const actions = [
+    { type: 'assign', label: 'تسليم لموظف', variant: 'primary' },
+    { type: 'receive', label: 'استلام', variant: 'success' },
+    { type: 'transfer', label: 'نقل لموظف آخر', variant: 'secondary' },
+    { type: 'maintenance_out', label: 'استلام من الصيانة', variant: 'success' },
+    { type: 'maintenance_in', label: 'صيانة', variant: 'warning' },
+    { type: 'mark_damaged', label: 'تلف', variant: 'outline' },
+    { type: 'mark_lost', label: 'فقدان', variant: 'outline' },
+    { type: 'retire', label: 'استبعاد', variant: 'outline' },
+  ]
+  if (custody.value.can_return_to_warehouse) {
+    actions.push({ type: 'return_to_stock', label: 'لمخزن البضاعة', variant: 'outline' })
+  }
+  return actions.filter((action) => CUSTODY_ACTION_SOURCES[action.type].includes(holding.status))
+}
 
 watch(
   () => [props.modelValue, props.custodyId],

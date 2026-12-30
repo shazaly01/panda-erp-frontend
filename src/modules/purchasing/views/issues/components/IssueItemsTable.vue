@@ -695,6 +695,10 @@ const executeFastSearch = async (queryText, rowIndex, immediate = false) => {
       if (props.form?.warehouse_id) {
         params.store_id = props.form.warehouse_id
       }
+      // المصروف لقسم إنتاج مواد خام تُشترى، والبحث الافتراضي يعرض ما يُباع فقط
+      if (props.form?.kitchen_section_id) {
+        params.can_be_purchased = 1
+      }
 
       const response = await productService.fastSearch(params)
       let results = response.data?.data || response.data || []

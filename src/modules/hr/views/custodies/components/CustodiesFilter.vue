@@ -29,7 +29,7 @@
             type="text"
             :value="searchQuery"
             @input="$emit('update:searchQuery', $event.target.value)"
-            placeholder="كود العهدة، الاسم، الماركة، السيريال أو اللوحة..."
+            placeholder="اسم العهدة أو اسم الموظف أو الكود أو السيريال..."
             class="block w-full h-full pr-9 pl-8 bg-transparent text-text-primary placeholder:text-text-muted/70 focus:outline-none text-xs font-semibold"
           />
 

@@ -10,7 +10,7 @@
   >
     <div class="space-y-4 text-right font-sans" dir="rtl">
       <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/25 border border-sky-200 dark:border-sky-500/30 text-xs text-sky-900 dark:text-sky-200">
-        اختر إذن الصرف المخزني المؤكد لتسجيل بنوده كعهد شخصية على الموظف المستلم دون خصم مزدوج، مع إمكانية إرجاعها للمخزن مستقبلاً.
+        اختر إذن الصرف المخزني المؤكد لتسجيل بنوده بكمياتها في العهد دون خصم مزدوج، مع إمكانية إرجاعها لمخزن البضاعة مستقبلاً. اترك الموظف فارغاً لتبقى في مخزن العهد وتوزّعها لاحقاً.
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -30,11 +30,11 @@
         <AppDropdown
           id="issue-employee-id"
           v-model="form.employee_id"
-          label="الموظف المستلم للعهدة *"
+          label="الموظف المستلم للعهدة (اختياري)"
           :options="employees"
           option-label="full_name"
           option-value="id"
-          placeholder="اختر الموظف"
+          placeholder="في مخزن العهد، توزَّع لاحقاً"
           :filter="true"
           filter-placeholder="ابحث بالاسم..."
         />
@@ -102,7 +102,7 @@
               </div>
             </div>
             <div class="text-left font-mono">
-              <span class="font-bold text-text-primary">الكمية: {{ item.quantity }}</span>
+              <span class="font-bold text-text-primary">الكمية: {{ Number(item.quantity) }}</span>
               <span class="block text-[11px] text-text-muted">التكلفة: {{ formatCurrency(item.unit_cost || 0) }}</span>
             </div>
           </label>
@@ -124,7 +124,7 @@
       </AppButton>
       <AppButton size="sm" @click="submit" :disabled="isSubmitting || !selectedIssueId">
         <span v-if="isSubmitting">جاري التسجيل...</span>
-        <span v-else>تسجيل كعهدة موظف</span>
+        <span v-else>{{ form.employee_id ? 'تسجيل كعهدة موظف' : 'إدخال إلى مخزن العهد' }}</span>
       </AppButton>
     </template>
   </AppDialog>
@@ -245,14 +245,13 @@ const close = () => {
 
 const submit = async () => {
   if (!selectedIssueId.value) return toast.error('يرجى اختيار إذن الصرف.')
-  if (!form.value.employee_id) return toast.error('يرجى اختيار الموظف المستلم.')
   if (!form.value.item_ids.length) return toast.error('يرجى تحديد بند واحد على الأقل.')
 
   isSubmitting.value = true
   try {
     const created = await custodyStore.createFromPurchaseIssue({
       purchase_issue_id: selectedIssueId.value,
-      employee_id: form.value.employee_id,
+      employee_id: form.value.employee_id || null,
       category_id: form.value.category_id || null,
       received_date: form.value.received_date || todayStr(),
       condition: form.value.condition,
@@ -260,7 +259,8 @@ const submit = async () => {
       notes: form.value.notes?.trim() || null,
     })
 
-    toast.success(`تم تسجيل عدد (${created.length}) عهدة بنجاح.`)
+    const pieces = created.reduce((sum, custody) => sum + custody.quantity, 0)
+    toast.success(`تم تسجيل عدد (${pieces}) قطعة عهدة بنجاح.`)
     emit('update:modelValue', false)
     emit('created', created)
   } catch (err) {

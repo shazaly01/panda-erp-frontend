@@ -41,6 +41,7 @@ const TeamAttendancePage = () => import('./views/attendance/TeamAttendancePage.v
 const LeavesList = () => import('./views/leaves/LeavesList.vue')
 const LoansList = () => import('./views/loans/LoansList.vue')
 const CustodiesList = () => import('./views/custodies/CustodiesList.vue')
+const EmployeeCustodiesPrint = () => import('./views/custodies/EmployeeCustodiesPrint.vue')
 
 // 🌟 منظومة اللوائح والمخالفات والجزاءات التأديبية
 const ViolationTypesList = () => import('./views/disciplinary/ViolationTypesList.vue')
@@ -209,7 +210,17 @@ export const hrDashboardRoutes = [
         component: CustodiesList,
         meta: {
           permission: 'hr.custodies.view',
-          pageTitle: 'إدارة العهد العينية (الآلات والمعدات)',
+          pageTitle: 'العهد العينية',
+        },
+      },
+      {
+        path: 'custodies/employee/:id/print',
+        name: 'hr.custodies.employee.print',
+        component: EmployeeCustodiesPrint,
+        meta: {
+          permission: 'hr.custodies.view',
+          title: 'طباعة عهد الموظف',
+          layout: 'blank',
         },
       },
       {

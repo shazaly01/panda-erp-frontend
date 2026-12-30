@@ -48,6 +48,9 @@
       :is-requisition-linked="isRequisitionLinked"
       :route-badge-text="routeBadgeText"
       :route-badge-class="routeBadgeClass"
+      :can-repeat-last="!isEdit"
+      :is-repeating="isRepeatingLast"
+      @repeat-last="repeatLastIssue"
     />
 
     <!-- 2. منصة جدول بنود وفحص أصناف الصرف المجسّمة (بدون تغليف مزدوج) -->
@@ -188,6 +191,8 @@ const {
   triggerAddNewEmptyLine,
   selectProductForRow,
   handleGlobalItemSelect,
+  isRepeatingLast,
+  repeatLastIssue,
   issueStore,
 } = usePurchaseIssueFormLogic()
 

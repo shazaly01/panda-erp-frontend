@@ -6,7 +6,7 @@
       <div class="flex items-center gap-2.5">
         <h1 class="text-sm sm:text-base font-black text-text-primary flex items-center gap-2">
           <span class="inline-block w-1.5 h-3.5 bg-primary rounded-full"></span>
-          <span>إدارة العهد العينية (الآلات والمعدات)</span>
+          <span>العهد العينية</span>
         </h1>
         <span
           v-if="pagination?.total !== undefined"
@@ -36,13 +36,23 @@
         </AppButton>
 
         <AppButton v-if="canCreate" size="sm" @click="openCreateModal">
-          + إضافة / تسليم عهدة
+          + إضافة عهدة
         </AppButton>
       </div>
     </div>
 
+    <AppSegmented v-model="activeTab" :options="tabs" />
+
+    <!-- كل ما عند موظف واحد -->
+    <EmployeeCustodies
+      v-if="activeTab === 'employee'"
+      v-model:employee-id="selectedEmployeeId"
+      :employees="allEmployees"
+      @changed="refreshAll"
+    />
+
     <!-- بطاقات KPI سريعة قابلة للضغط للفلترة الفورية -->
-    <div v-if="summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+    <div v-if="activeTab === 'items' && summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
       <button
         v-for="card in kpiCards"
         :key="card.status"
@@ -70,6 +80,7 @@
 
     <!-- شريط البحث والفلترة -->
     <CustodiesFilter
+      v-if="activeTab === 'items'"
       v-model:searchQuery="searchQuery"
       v-model:statusFilter="statusFilter"
       v-model:categoryFilter="categoryFilter"
@@ -81,6 +92,7 @@
 
     <!-- جدول العهد -->
     <CustodiesTable
+      v-if="activeTab === 'items'"
       :custodies="custodies"
       :pagination="pagination"
       :loading="loading"
@@ -99,13 +111,32 @@
       :categories="activeCategories"
       :employees="allEmployees"
       @saved="refreshAll"
+      @add-quantity="openAddQuantity"
     />
 
-    <!-- نافذة تنفيذ حركات العهدة (تسليم / إرجاع للمخزن أو للإدارة / نقل / صيانة / تلف / فقدان / تكهين) -->
+    <CustodyQuantityModal
+      v-if="isQuantityModalOpen"
+      v-model="isQuantityModalOpen"
+      :custody="quantityPayload.custody"
+      :initial-quantity="quantityPayload.quantity"
+      @saved="refreshAll"
+    />
+
+    <!-- نافذة الاستلام من الموظفين -->
+    <CustodyReceiveModal
+      v-if="isReceiveModalOpen"
+      v-model="isReceiveModalOpen"
+      :custody="actionPayload.custody"
+      :holding-id="actionPayload.holding?.id"
+      @saved="refreshAll"
+    />
+
+    <!-- نافذة بقية الحركات (تسليم / نقل / صيانة / تلف / فقدان / استبعاد / إرجاع لمخزن البضاعة) -->
     <CustodyActionModal
       v-if="isActionModalOpen"
       v-model="isActionModalOpen"
       :custody="actionPayload.custody"
+      :holding-id="actionPayload.holding?.id"
       :action-type="actionPayload.type"
       :employees="allEmployees"
       @completed="refreshAll"
@@ -150,6 +181,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
 import { useAuthStore } from '@/stores/authStore'
@@ -159,10 +191,14 @@ import { formatCurrency } from '@/utils/formatters'
 
 import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
+import AppSegmented from '@/components/ui/AppSegmented.vue'
+import EmployeeCustodies from './components/EmployeeCustodies.vue'
 import CustodiesFilter from './components/CustodiesFilter.vue'
 import CustodiesTable from './components/CustodiesTable.vue'
 import CustodyModal from './components/CustodyModal.vue'
 import CustodyActionModal from './components/CustodyActionModal.vue'
+import CustodyQuantityModal from './components/CustodyQuantityModal.vue'
+import CustodyReceiveModal from './components/CustodyReceiveModal.vue'
 import CustodyFromIssueModal from './components/CustodyFromIssueModal.vue'
 import CustodyDetailsModal from './components/CustodyDetailsModal.vue'
 import CustodyCategoriesModal from './components/CustodyCategoriesModal.vue'
@@ -179,6 +215,20 @@ const canCreate = computed(() => authStore.can('hr.custodies.create') || authSto
 const canManageCategories = computed(
   () => authStore.can('hr.custody_categories.manage') || authStore.can('hr.custodies.manage'),
 )
+
+// --- التبويبات: الأصناف، وعهد موظف واحد (يُفتح مباشرة من ملف الموظف عبر الرابط) ---
+const route = useRoute()
+const router = useRouter()
+const tabs = [
+  { value: 'items', label: 'الأصناف' },
+  { value: 'employee', label: 'عهد موظف' },
+]
+const selectedEmployeeId = ref(Number(route.query.employee) || null)
+const activeTab = ref(selectedEmployeeId.value ? 'employee' : 'items')
+watch([activeTab, selectedEmployeeId], () => {
+  const isEmployeeOpen = activeTab.value === 'employee' && selectedEmployeeId.value
+  router.replace({ query: isEmployeeOpen ? { employee: selectedEmployeeId.value } : {} })
+})
 
 // --- فلاتر البحث ---
 const searchQuery = ref('')
@@ -207,7 +257,7 @@ const kpiCards = computed(() => {
     },
     {
       status: 'available',
-      label: 'متاحة للتسليم',
+      label: 'في المخزن',
       count: s.available_count ?? 0,
       dotClass: 'bg-emerald-500',
     },
@@ -218,14 +268,14 @@ const kpiCards = computed(() => {
       dotClass: 'bg-amber-500',
     },
     {
-      status: 'damaged',
+      status: 'damaged_or_lost',
       label: 'تالفة / مفقودة',
       count: s.damaged_or_lost_count ?? 0,
       dotClass: 'bg-rose-500',
     },
     {
       status: 'returned_to_warehouse',
-      label: 'مُرجعة للمخزن',
+      label: 'أُعيدت لمخزن البضاعة',
       count: s.returned_to_warehouse_count ?? 0,
       dotClass: 'bg-sky-500',
     },
@@ -257,7 +307,12 @@ watch([searchQuery, statusFilter, categoryFilter, employeeFilter, sourceFilter],
 const handlePageChange = (page) => loadCustodies(page)
 
 const refreshAll = async () => {
-  await Promise.all([loadCustodies(currentPage.value), custodyStore.fetchSummary()])
+  const requests = [loadCustodies(currentPage.value), custodyStore.fetchSummary()]
+  if (activeTab.value === 'employee' && selectedEmployeeId.value) {
+    requests.push(custodyStore.fetchEmployeeClearance(selectedEmployeeId.value))
+  }
+  // الحركة نفسها حُفظت، ففشل التحديث لا يُعرض كفشل لها، وكل طلب يسجل خطأه في الـ store
+  await Promise.allSettled(requests)
 }
 
 onMounted(async () => {
@@ -283,12 +338,22 @@ const openEditModal = (custody) => {
   isCustodyModalOpen.value = true
 }
 
-const isActionModalOpen = ref(false)
-const actionPayload = ref({ type: '', custody: null })
+const isQuantityModalOpen = ref(false)
+const quantityPayload = ref({ custody: null, quantity: null })
 
-const openActionModal = ({ type, custody }) => {
-  actionPayload.value = { type, custody }
-  isActionModalOpen.value = true
+const openAddQuantity = (payload) => {
+  quantityPayload.value = payload
+  isQuantityModalOpen.value = true
+}
+
+const isActionModalOpen = ref(false)
+const isReceiveModalOpen = ref(false)
+const actionPayload = ref({ type: '', custody: null, holding: null })
+
+const openActionModal = ({ type, custody, holding = null }) => {
+  actionPayload.value = { type, custody, holding }
+  if (type === 'receive') isReceiveModalOpen.value = true
+  else isActionModalOpen.value = true
 }
 
 const isFromIssueModalOpen = ref(false)

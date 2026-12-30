@@ -21,6 +21,8 @@ export const useDisciplinaryActionStore = defineStore('hrDisciplinaryAction', ()
   const loading = ref(false)
   const previewLoading = ref(false)
   const error = ref(null)
+  // تنبيه مع نجاح الاعتماد: الموظف المفصول ما زالت عنده عهد لم تُستلم
+  const approvalWarning = ref(null)
 
   // ==========================
   // 2. Actions
@@ -98,8 +100,12 @@ export const useDisciplinaryActionStore = defineStore('hrDisciplinaryAction', ()
   async function approveAction(id) {
     loading.value = true
     error.value = null
+    approvalWarning.value = null
     try {
       const response = await disciplinaryActionService.approve(id)
+      if (response.data?.held_custodies_count > 0) {
+        approvalWarning.value = response.data.message
+      }
       const updatedAction = response.data?.data || response.data
       const index = actions.value.findIndex((item) => item.id === id)
       if (index !== -1 && updatedAction) {
@@ -168,6 +174,7 @@ export const useDisciplinaryActionStore = defineStore('hrDisciplinaryAction', ()
     loading,
     previewLoading,
     error,
+    approvalWarning,
 
     fetchActions,
     previewEscalation,

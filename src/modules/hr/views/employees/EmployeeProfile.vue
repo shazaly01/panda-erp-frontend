@@ -394,18 +394,28 @@
                 <span>العهد العينية وإخلاء الطرف</span>
               </h3>
 
-              <AppBadge
-                v-if="employeeClearance"
-                :variant="employeeClearance.is_clear ? 'success' : 'warning'"
-                size="sm"
-                pill
-              >
-                {{
-                  employeeClearance.is_clear
-                    ? 'الطرف مُخلى بالكامل'
-                    : `عهد مفتوحة: ${employeeClearance.active_custodies_count}`
-                }}
-              </AppBadge>
+              <div class="flex items-center gap-2">
+                <AppBadge
+                  v-if="employeeClearance"
+                  :variant="employeeClearance.is_clear ? 'success' : 'warning'"
+                  size="sm"
+                  pill
+                >
+                  {{
+                    employeeClearance.is_clear
+                      ? 'الطرف مُخلى بالكامل'
+                      : `قطع في عهدته: ${employeeClearance.active_custodies_count}`
+                  }}
+                </AppBadge>
+                <AppButton
+                  v-if="authStore.can('hr.custodies.view')"
+                  variant="outline"
+                  size="sm"
+                  @click="goToCustodies"
+                >
+                  تسليم / استلام / طباعة
+                </AppButton>
+              </div>
             </div>
 
             <div v-if="isLoadingCustodies" class="py-10 text-center text-xs text-text-muted">
@@ -413,7 +423,7 @@
             </div>
 
             <div
-              v-else-if="!employeeClearance?.custodies?.length"
+              v-else-if="!employeeClearance?.holdings?.length"
               class="text-center py-12 text-text-muted text-xs font-medium bg-surface-card border border-dashed border-surface-border rounded-xl"
             >
               لا توجد أي عهد عينية مفتوحة بذمة هذا الموظف حالياً.
@@ -421,27 +431,28 @@
 
             <div v-else class="space-y-2.5">
               <div
-                v-for="item in employeeClearance.custodies"
+                v-for="item in employeeClearance.holdings"
                 :key="item.id"
                 class="p-3.5 rounded-xl bg-surface-card border border-surface-border flex flex-wrap justify-between items-center gap-3 text-xs"
               >
                 <div class="space-y-1">
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-primary/10 text-primary">
-                      {{ item.code }}
+                      {{ item.custody.code }}
                     </span>
-                    <span class="font-black text-text-primary">{{ item.item_name }}</span>
+                    <span class="font-black text-text-primary">{{ item.custody.item_name }}</span>
+                    <span class="font-bold text-text-secondary">الكمية: {{ item.quantity }}</span>
                   </div>
                   <div class="text-[11px] text-text-muted flex flex-wrap gap-2">
-                    <span v-if="item.category?.name">{{ item.category.name }}</span>
-                    <span v-if="item.reference_number" class="font-mono">SN: {{ item.reference_number }}</span>
+                    <span v-if="item.custody.category?.name">{{ item.custody.category.name }}</span>
+                    <span v-if="item.custody.reference_number" class="font-mono">SN: {{ item.custody.reference_number }}</span>
                     <span v-if="item.received_date" class="font-mono">استلم: {{ item.received_date }}</span>
                   </div>
                 </div>
 
                 <div class="text-left space-y-1">
                   <div class="font-mono font-black text-primary">
-                    {{ formatCurrency(item.estimated_value || 0) }}
+                    {{ formatCurrency(item.custody.estimated_value * item.quantity) }}
                   </div>
                   <span class="text-[10px] text-text-muted block">
                     الحالة: {{ item.condition_label || item.condition }}
@@ -550,6 +561,8 @@ const onShiftAssigned = async () => {
 }
 
 const goBack = () => router.push({ name: 'EmployeesList' })
+const goToCustodies = () =>
+  router.push({ name: 'CustodiesList', query: { employee: employeeId.value } })
 const goToEdit = () => router.push({ name: 'employees.edit', params: { id: employeeId.value } })
 
 const getInitials = (name) => {

@@ -223,7 +223,8 @@
                   {{ disc.warehouse_name || disc.warehouse_id }}
                 </td>
                 <td class="p-3.5 whitespace-nowrap font-mono text-gray-500 dark:text-gray-400">
-                  رف: {{ disc.location_id || '-' }} | باتش: {{ disc.batch_id || '-' }}
+                  رف: {{ disc.location_name || disc.location_id || '-' }} | باتش:
+                  {{ disc.batch_number || disc.batch_id || '-' }}
                 </td>
                 <td class="p-3.5 whitespace-nowrap font-semibold font-mono">
                   {{ formatNumber(disc.stock_table_quantity) }}

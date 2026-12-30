@@ -89,7 +89,7 @@ export default [
         permission: 'internet_vouchers.view',
       },
       {
-        name: 'العهد العينية (المعدات)',
+        name: 'العهد العينية',
         routeName: 'CustodiesList',
         icon: WrenchScrewdriverIcon,
         permission: 'hr.custodies.view',

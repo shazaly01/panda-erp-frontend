@@ -573,6 +573,9 @@ const handleApproveConfirm = async () => {
   try {
     await disciplinaryStore.approveAction(action.value.id)
     toast.success(`تم اعتماد الجزاء (${action.value.number}) وتنفيذ أثره بنجاح.`)
+    if (disciplinaryStore.approvalWarning) {
+      toast.warning(disciplinaryStore.approvalWarning, { timeout: 15000 })
+    }
     emit('updated')
   } catch {
     toast.error(disciplinaryStore.error || 'تعذر اعتماد الجزاء التأديبي.')
