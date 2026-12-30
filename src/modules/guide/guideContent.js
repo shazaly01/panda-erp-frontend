@@ -5,10 +5,12 @@ import { appMenus, systemSettingsMenu } from '@/core/menus'
 import { erpModules } from '@/core/menus/modules'
 import { canAccessRoute } from '@/core/navigation/accessResolver'
 import { useAuthStore } from '@/stores/authStore'
+import { useBrandingStore } from '@/stores/brandingStore'
 
 // الإضافة ملف جديد فقط، ويظهر تلقائياً دون تسجيله في مكان آخر:
 // content/<الموديول>/<الاسم>.js  شرح عملية واحدة في شاشة واحدة، ومعرّفه «<الموديول>/<الاسم>»
 // cycles/<الاسم>.js              دورة ترتّب شروحات موجودة بمعرّفاتها ولا تكرر نصها
+//                                 و module فيها يخفيها عمّن لم يفعّل هذا القسم
 // content/system لشاشات «إدارة النظام» المشتركة بين الموديولات
 const articleFiles = import.meta.glob('./content/*/*.js', { eager: true, import: 'default' })
 const cycleFiles = import.meta.glob('./cycles/*.js', { eager: true, import: 'default' })
@@ -35,6 +37,7 @@ function menuScreens(moduleKey) {
 export function useGuide() {
   const router = useRouter()
   const authStore = useAuthStore()
+  const branding = useBrandingStore()
 
   const buildArticle = ([path, article]) => {
     const [, , module, file] = path.split('/')
@@ -100,6 +103,7 @@ export function useGuide() {
   // الدورة تظهر لمن له خطوة فيها، والخطوات التي ليست له تبقى بأسمائها ليفهم الدورة كاملة
   const cycles = Object.entries(cycleFiles)
     .map(buildCycle)
+    .filter((cycle) => !branding.isModuleHidden(cycle.module))
     .filter((cycle) => cycle.steps.some((step) => step.article.canOpen))
 
   // من يبحث عن «مرتبات» يجد أجزاء الدورة أيضاً، وإن لم تُكتب الكلمة في كل جزء
