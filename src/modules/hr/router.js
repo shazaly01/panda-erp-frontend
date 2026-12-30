@@ -43,6 +43,8 @@ const DepartmentMonthlyAttendancePrint = () =>
   import('./views/attendance/DepartmentMonthlyAttendancePrint.vue')
 const TeamAttendancePage = () => import('./views/attendance/TeamAttendancePage.vue')
 const LeavesList = () => import('./views/leaves/LeavesList.vue')
+const LeaveSettings = () => import('./views/leaves/LeaveSettings.vue')
+const MyRequests = () => import('./views/my-requests/MyRequests.vue')
 const LoansList = () => import('./views/loans/LoansList.vue')
 const CustodiesList = () => import('./views/custodies/CustodiesList.vue')
 const EmployeeCustodiesPrint = () => import('./views/custodies/EmployeeCustodiesPrint.vue')
@@ -229,13 +231,25 @@ export const hrDashboardRoutes = [
         path: 'leaves',
         name: 'LeavesList',
         component: LeavesList,
-        meta: { permission: 'hr.leaves.view' },
+        meta: { permission: ['hr.leaves.view', 'hr.leaves.manage'] },
+      },
+      {
+        path: 'leave-settings',
+        name: 'LeaveSettings',
+        component: LeaveSettings,
+        meta: { permission: ['hr.leaves.view', 'hr.leaves.manage'] },
+      },
+      {
+        path: 'my-requests',
+        name: 'MyRequests',
+        component: MyRequests,
+        meta: { permission: ['hr.leaves.request', 'hr.loans.request'] },
       },
       {
         path: 'loans',
         name: 'LoansList',
         component: LoansList,
-        meta: { permission: 'hr.loans.view' },
+        meta: { permission: ['hr.loans.view', 'hr.loans.manage'] },
       },
       {
         path: 'custodies',

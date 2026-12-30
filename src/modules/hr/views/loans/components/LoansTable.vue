@@ -202,9 +202,7 @@ const authStore = useAuthStore()
 
 const canApproveLoans = computed(() => authStore.can('hr.loans.approve'))
 
-const canManageLoans = computed(
-  () => authStore.can('hr.loans.manage') || authStore.can('hr.loans.request'),
-)
+const canManageLoans = computed(() => authStore.can('hr.loans.manage'))
 
 const tableHeaders = computed(() => [
   { key: 'employee', label: 'الموظف والتاريخ', class: 'min-w-[180px]' },

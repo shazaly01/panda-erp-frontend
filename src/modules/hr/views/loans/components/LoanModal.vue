@@ -8,7 +8,7 @@
     border-color="border-primary"
     :loading="isSaving"
   >
-    <LoanForm v-model="form" :is-edit-mode="isEditMode" />
+    <LoanForm v-model="form" :is-edit-mode="isEditMode" :is-self="isSelf" />
 
     <template #footer>
       <AppButton variant="secondary" size="sm" @click="close" :disabled="isSaving">
@@ -33,6 +33,7 @@ import LoanForm from './LoanForm.vue'
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   loanToEdit: { type: Object, default: null },
+  isSelf: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'saved'])
@@ -88,7 +89,7 @@ const close = () => {
 }
 
 const submit = async () => {
-  if (!form.value.employee_id) return toast.error('يرجى اختيار الموظف.')
+  if (!props.isSelf && !form.value.employee_id) return toast.error('يرجى اختيار الموظف.')
   if (!form.value.amount || form.value.amount <= 0)
     return toast.error('مبلغ السلفة يجب أن يكون أكبر من صفر.')
   if (!form.value.installments_count || form.value.installments_count < 1)

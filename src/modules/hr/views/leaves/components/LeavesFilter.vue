@@ -83,7 +83,7 @@
             class="block w-full h-full pr-10 pl-8 bg-transparent text-text-primary focus:outline-none text-xs font-bold appearance-none cursor-pointer"
           >
             <option
-              v-for="opt in leaveTypesOptions"
+              v-for="opt in [{ id: '', name: 'كل أنواع الإجازات' }, ...types]"
               :key="String(opt.id)"
               :value="opt.id"
               class="bg-surface-section text-text-primary"
@@ -143,6 +143,7 @@ defineProps({
   searchQuery: { type: String, default: '' },
   typeFilter: { type: [String, Number], default: '' },
   statusFilter: { type: String, default: '' },
+  types: { type: Array, default: () => [] },
 })
 
 defineEmits(['update:searchQuery', 'update:typeFilter', 'update:statusFilter'])
@@ -152,12 +153,6 @@ const statusOptions = [
   { id: 'pending', name: 'قيد الانتظار' },
   { id: 'approved', name: 'معتمدة' },
   { id: 'rejected', name: 'مرفوضة' },
-]
-
-const leaveTypesOptions = [
-  { id: '', name: 'كل أنواع الإجازات' },
-  { id: 1, name: 'إجازة سنوية' },
-  { id: 2, name: 'إجازة مرضية' },
-  { id: 3, name: 'إجازة طارئة' },
+  { id: 'cancelled', name: 'ملغاة' },
 ]
 </script>

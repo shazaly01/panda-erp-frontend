@@ -5,8 +5,8 @@
     dir="rtl"
   >
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <!-- 1. اختيار الموظف -->
-      <div class="md:col-span-2">
+      <!-- 1. اختيار الموظف (في «طلباتي» الطلب لصاحب الحساب) -->
+      <div v-if="!isSelf" class="md:col-span-2">
         <AppDropdown
           id="loan-employee"
           label="الموظف *"
@@ -107,6 +107,7 @@ import AppTextarea from '@/components/ui/AppTextarea.vue'
 const props = defineProps({
   modelValue: { type: Object, required: true },
   isEditMode: { type: Boolean, default: false },
+  isSelf: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -114,7 +115,7 @@ const emit = defineEmits(['update:modelValue'])
 const employeeStore = useEmployeeStore()
 
 onMounted(() => {
-  if (employeeStore.employees.length === 0) {
+  if (!props.isSelf && employeeStore.employees.length === 0) {
     employeeStore.fetchEmployees({ per_page: 500, is_active: 1 })
   }
 })

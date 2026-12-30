@@ -25,8 +25,7 @@
           </AppBadge>
           <span class="text-xs font-medium text-text-secondary">
             المدة:
-            <strong class="font-mono font-black text-text-primary">{{ item.total_days }}</strong>
-            يوم/أيام
+            <strong class="font-black text-text-primary">{{ daysLabel(item.total_days) }}</strong>
           </span>
         </div>
       </template>
@@ -48,11 +47,17 @@
       <!-- 4. الحالة والمعتمد -->
       <template #cell-status="{ item }">
         <div class="flex flex-col items-center justify-center gap-1" dir="rtl">
-          <AppBadge :variant="getStatusVariant(item.status)" size="xs" pill>
-            {{ getStatusLabel(item.status) }}
+          <AppBadge :variant="LEAVE_STATUSES[item.status].variant" size="xs" pill>
+            {{ LEAVE_STATUSES[item.status].label }}
           </AppBadge>
           <span v-if="item.approved_by_name" class="text-[10px] text-text-muted text-center">
             بواسطة: {{ item.approved_by_name }}
+          </span>
+          <span
+            v-if="item.decision_note"
+            class="max-w-[180px] text-[11px] text-text-secondary text-center"
+          >
+            {{ decisionText(item) }}
           </span>
         </div>
       </template>
@@ -64,41 +69,11 @@
             <button
               v-if="authStore.can('hr.leaves.approve')"
               type="button"
-              @click="$emit('approve', item)"
-              class="p-1.5 text-success hover:bg-success/10 rounded-lg transition-colors cursor-pointer"
-              title="اعتماد الإجازة"
+              class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors cursor-pointer"
+              @click="$emit('review', item)"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.2"
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
+              مراجعة
             </button>
-
-            <button
-              v-if="authStore.can('hr.leaves.approve')"
-              type="button"
-              @click="$emit('reject', item)"
-              class="p-1.5 text-danger hover:bg-danger/10 rounded-lg transition-colors cursor-pointer"
-              title="رفض الإجازة"
-            >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-
-            <div
-              v-if="authStore.can('hr.leaves.approve')"
-              class="w-px h-4 bg-surface-border mx-1"
-            ></div>
 
             <button
               v-if="authStore.can('hr.leaves.manage')"
@@ -135,7 +110,16 @@
             </button>
           </template>
 
-          <span v-else class="text-[11px] text-text-muted italic px-2">تمت المعالجة</span>
+          <template v-else-if="item.status === 'approved'">
+            <button
+              v-if="authStore.can('hr.leaves.approve')"
+              type="button"
+              class="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-surface-border text-text-secondary hover:border-primary/70 transition-colors cursor-pointer"
+              @click="$emit('end', item)"
+            >
+              عودة أو إلغاء
+            </button>
+          </template>
         </div>
       </template>
     </AppTable>
@@ -151,6 +135,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
+import { LEAVE_STATUSES, daysLabel, decisionText } from '../leaveDisplay'
 
 defineProps({
   leaves: { type: Array, required: true },
@@ -158,7 +143,7 @@ defineProps({
   loading: { type: Boolean, default: false },
 })
 
-defineEmits(['page-change', 'edit', 'delete', 'approve', 'reject'])
+defineEmits(['page-change', 'edit', 'delete', 'review', 'end'])
 
 const authStore = useAuthStore()
 
@@ -169,22 +154,4 @@ const tableHeaders = computed(() => [
   { key: 'status', label: 'الحالة', class: 'min-w-[130px] text-center' },
   { key: 'actions', label: 'إجراءات', class: 'text-left min-w-[150px]' },
 ])
-
-const getStatusLabel = (status) => {
-  const labels = {
-    pending: 'قيد الانتظار',
-    approved: 'معتمدة',
-    rejected: 'مرفوضة',
-  }
-  return labels[status] || status
-}
-
-const getStatusVariant = (status) => {
-  const map = {
-    pending: 'warning',
-    approved: 'success',
-    rejected: 'danger',
-  }
-  return map[status] || 'secondary'
-}
 </script>

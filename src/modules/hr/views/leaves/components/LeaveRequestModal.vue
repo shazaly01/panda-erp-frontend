@@ -1,111 +1,123 @@
 <!-- src/modules/hr/views/leaves/components/LeaveRequestModal.vue -->
+<!-- طلب إجازة: من الإدارة لأي موظف، أو من «طلباتي» لصاحب الحساب -->
 <template>
   <AppDialog
-    :model-value="modelValue"
-    @update:model-value="close"
-    :title="title"
+    :model-value="true"
+    :title="requestToEdit ? 'تعديل طلب الإجازة' : 'طلب إجازة'"
     size="lg"
-    border-color="border-primary"
     :loading="isSaving"
+    @update:model-value="$emit('close')"
   >
-    <LeaveRequestForm v-model="form" :is-edit-mode="isEditMode" />
+    <form id="leave-request-form" @submit.prevent="submit">
+      <LeaveRequestForm
+        v-model="form"
+        :types="types"
+        :balances="balances"
+        :own-pending="requestToEdit"
+        :errors="errors"
+        :is-edit-mode="!!requestToEdit"
+        :is-self="isSelf"
+      />
+      <AppFieldError :message="generalError" />
+    </form>
 
     <template #footer>
-      <AppButton variant="secondary" size="sm" @click="close" :disabled="isSaving">
-        إلغاء وتراجع
+      <AppButton variant="secondary" size="sm" :disabled="isSaving" @click="$emit('close')">
+        رجوع
       </AppButton>
-      <AppButton size="sm" @click="submit" :disabled="isSaving">
-        <span v-if="isSaving">جاري الحفظ...</span>
-        <span v-else>{{ isEditMode ? 'حفظ التعديلات' : 'تقديم الطلب' }}</span>
+      <AppButton type="submit" form="leave-request-form" size="sm" :disabled="isSaving">
+        {{ isSaving ? 'جارٍ الحفظ...' : requestToEdit ? 'حفظ التعديل' : 'إرسال الطلب' }}
       </AppButton>
     </template>
   </AppDialog>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
-import { useLeaveStore } from '@/modules/hr/stores/leaveStore'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppFieldError from '@/components/ui/AppFieldError.vue'
 import LeaveRequestForm from './LeaveRequestForm.vue'
+import leaveService from '@/modules/hr/services/leave.service'
+import { useFormErrors } from '@/composables/useFormErrors'
+import { todayDate } from '../leaveDisplay'
 
 const props = defineProps({
-  modelValue: { type: Boolean, default: false },
   requestToEdit: { type: Object, default: null },
+  types: { type: Array, required: true },
+  // من «طلباتي»: رصيد صاحب الحساب معروف. وفي الإدارة يُجلب رصيد الموظف عند اختياره
+  isSelf: { type: Boolean, default: false },
+  ownBalances: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['update:modelValue', 'saved'])
+const emit = defineEmits(['close', 'saved'])
 
 const toast = useToast()
-const leaveStore = useLeaveStore()
-
 const isSaving = ref(false)
-const isEditMode = computed(() => !!props.requestToEdit)
+const { errors, generalError, clearErrors, showErrors } = useFormErrors([
+  'employee_id',
+  'leave_type_id',
+  'start_date',
+  'end_date',
+  'reason',
+])
 
-const title = computed(() => (isEditMode.value ? 'تعديل طلب الإجازة' : 'تقديم طلب إجازة جديد'))
-
-const getTodayDate = () => new Date().toISOString().split('T')[0]
-
-const defaultForm = () => ({
-  employee_id: null,
-  leave_type_id: null,
-  start_date: getTodayDate(),
-  end_date: getTodayDate(),
-  reason: '',
+const edited = props.requestToEdit
+const form = ref({
+  employee_id: edited?.employee_id ?? null,
+  leave_type_id: edited?.leave_type_id ?? (props.types.length === 1 ? props.types[0].id : null),
+  start_date: edited?.start_date ?? todayDate(),
+  end_date: edited?.end_date ?? todayDate(),
+  reason: edited?.reason ?? '',
 })
 
-const form = ref(defaultForm())
+const balances = ref(props.ownBalances)
+let latestBalance = 0
 
 watch(
-  () => props.modelValue,
-  (isOpen) => {
-    if (isOpen) {
-      if (isEditMode.value) {
-        form.value = {
-          employee_id: props.requestToEdit.employee_id,
-          leave_type_id: props.requestToEdit.leave_type_id || props.requestToEdit.leave_type?.id,
-          start_date: props.requestToEdit.start_date,
-          end_date: props.requestToEdit.end_date,
-          reason: props.requestToEdit.reason || '',
-        }
-      } else {
-        form.value = defaultForm()
-      }
+  () => [form.value.employee_id, form.value.start_date?.slice(0, 4)],
+  async ([employeeId, year]) => {
+    if (props.isSelf) return
+    const current = ++latestBalance
+    balances.value = []
+    if (!employeeId || !/^20\d\d$/.test(year || '')) return
+    try {
+      const { data } = await leaveService.balances({ employee_id: employeeId, year })
+      if (current === latestBalance) balances.value = data.data[0]?.balances ?? []
+    } catch {
+      // الرصيد هنا للاطلاع فقط، والخادم يتحقق منه عند الحفظ
     }
   },
   { immediate: true },
 )
 
-const close = () => {
-  if (isSaving.value) return
-  emit('update:modelValue', false)
-}
-
 const submit = async () => {
-  if (!form.value.employee_id) return toast.error('يرجى اختيار الموظف.')
-  if (!form.value.leave_type_id) return toast.error('يرجى تحديد نوع الإجازة.')
-  if (!form.value.start_date) return toast.error('تاريخ بداية الإجازة مطلوب.')
-  if (!form.value.end_date) return toast.error('تاريخ نهاية الإجازة مطلوب.')
-
-  if (new Date(form.value.end_date) < new Date(form.value.start_date)) {
-    return toast.error('تاريخ النهاية يجب أن يكون مساوياً أو بعد تاريخ البداية.')
+  if (isSaving.value) return
+  clearErrors()
+  if (!props.isSelf && !form.value.employee_id) {
+    errors.value = { employee_id: 'اختر الموظف.' }
+    return
+  }
+  if (!form.value.leave_type_id) {
+    errors.value = { leave_type_id: 'اختر نوع الإجازة.' }
+    return
+  }
+  if (form.value.end_date < form.value.start_date) {
+    errors.value = { end_date: 'تاريخ النهاية قبل البداية.' }
+    return
   }
 
+  const { employee_id, ...payload } = form.value
   isSaving.value = true
   try {
-    if (isEditMode.value) {
-      await leaveStore.updateLeaveRequest(props.requestToEdit.id, form.value)
-      toast.success('تم تحديث طلب الإجازة بنجاح.')
-    } else {
-      await leaveStore.createLeaveRequest(form.value)
-      toast.success('تم تقديم طلب الإجازة بنجاح.')
-    }
-
-    emit('update:modelValue', false)
+    if (edited) await leaveService.update(edited.id, payload)
+    else await leaveService.create(props.isSelf ? payload : { employee_id, ...payload })
+    toast.success(edited ? 'تم تعديل الطلب.' : 'تم إرسال طلب الإجازة.')
     emit('saved')
+    emit('close')
   } catch (error) {
-    toast.error(error.response?.data?.message || 'حدث خطأ أثناء حفظ الطلب.')
+    showErrors(error)
   } finally {
     isSaving.value = false
   }

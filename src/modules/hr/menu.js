@@ -9,6 +9,7 @@ import {
   WrenchScrewdriverIcon,
   ClipboardDocumentCheckIcon,
   PresentationChartLineIcon,
+  DocumentTextIcon,
 } from '@heroicons/vue/24/outline'
 
 export default [
@@ -20,6 +21,14 @@ export default [
     routeName: 'hr.dashboard',
     icon: PresentationChartLineIcon,
     permission: 'hr.dashboard.view',
+  },
+
+  // الخدمة الذاتية: رصيد الموظف صاحب الحساب وطلباته
+  {
+    name: 'طلباتي',
+    routeName: 'MyRequests',
+    icon: DocumentTextIcon,
+    permission: ['hr.leaves.request', 'hr.loans.request'],
   },
 
   {
@@ -76,7 +85,16 @@ export default [
     permission: 'hr.attendance.view',
     children: [
       { name: 'سجلات الحضور', routeName: 'AttendanceList', permission: 'hr.attendance.view' },
-      { name: 'طلبات الإجازات', routeName: 'LeavesList', permission: 'hr.leaves.view' },
+      {
+        name: 'طلبات الإجازات',
+        routeName: 'LeavesList',
+        permission: ['hr.leaves.view', 'hr.leaves.manage'],
+      },
+      {
+        name: 'أرصدة الإجازات وأنواعها',
+        routeName: 'LeaveSettings',
+        permission: ['hr.leaves.view', 'hr.leaves.manage'],
+      },
       {
         name: 'المخالفون والجزاءات',
         routeName: 'DisciplinaryActionsList',
@@ -158,7 +176,11 @@ export default [
         routeName: 'PayrollInputsList',
         permission: 'hr.payroll_inputs.view',
       },
-      { name: 'السلف والعهد', routeName: 'LoansList', permission: 'hr.loans.view' },
+      {
+        name: 'السلف والعهد',
+        routeName: 'LoansList',
+        permission: ['hr.loans.view', 'hr.loans.manage'],
+      },
       { name: 'مسيرات الرواتب', routeName: 'PayrollBatchesList', permission: 'hr.payroll.view' },
     ],
   },

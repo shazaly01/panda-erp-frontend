@@ -1,159 +1,161 @@
 <!-- src/modules/hr/views/leaves/components/LeaveRequestForm.vue -->
 <template>
-  <div
-    class="-m-3 p-3.5 bg-surface-header rounded-xl border border-surface-border shadow-xs space-y-3 text-right font-sans transition-colors duration-200"
-    dir="rtl"
-  >
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <!-- 1. اختيار الموظف -->
-      <div class="md:col-span-2">
-        <AppDropdown
-          id="leave-employee"
-          label="الموظف *"
-          :model-value="modelValue.employee_id"
-          @update:model-value="updateField('employee_id', $event)"
-          :options="employeeStore.employees"
-          option-label="full_name"
-          option-value="id"
-          placeholder="-- اختر الموظف --"
-          :disabled="isEditMode"
-          required
-        />
-      </div>
+  <div class="space-y-4 text-right" dir="rtl">
+    <div v-if="!isSelf">
+      <AppDropdown
+        id="leave-employee"
+        label="الموظف"
+        :model-value="modelValue.employee_id"
+        :options="employeeStore.employees"
+        option-label="full_name"
+        option-value="id"
+        placeholder="-- اختر الموظف --"
+        :disabled="isEditMode"
+        required
+        @update:model-value="updateField('employee_id', $event)"
+      />
+      <AppFieldError :message="errors.employee_id" />
+    </div>
 
-      <!-- 2. نوع الإجازة -->
-      <div class="md:col-span-2">
-        <AppDropdown
-          id="leave-type"
-          label="نوع الإجازة *"
-          :model-value="modelValue.leave_type_id"
-          @update:model-value="updateField('leave_type_id', $event)"
-          :options="leaveTypes"
-          option-label="name"
-          option-value="id"
-          placeholder="-- اختر نوع الإجازة --"
-          required
-        />
-      </div>
+    <div>
+      <AppDropdown
+        id="leave-type"
+        label="نوع الإجازة"
+        :model-value="modelValue.leave_type_id"
+        :options="types"
+        option-label="name"
+        option-value="id"
+        placeholder="-- اختر نوع الإجازة --"
+        required
+        @update:model-value="updateField('leave_type_id', $event)"
+      />
+      <AppFieldError :message="errors.leave_type_id" />
+    </div>
 
-      <!-- 3. تاريخ البداية -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
         <AppInput
           id="leave-start-date"
           type="date"
-          label="تاريخ بداية الإجازة *"
+          label="من تاريخ"
           :model-value="modelValue.start_date"
-          @update:model-value="updateField('start_date', $event)"
           required
+          @update:model-value="updateStart"
         />
+        <AppFieldError :message="errors.start_date" />
       </div>
-
-      <!-- 4. تاريخ النهاية -->
       <div>
         <AppInput
           id="leave-end-date"
           type="date"
-          label="تاريخ نهاية الإجازة *"
+          label="إلى تاريخ"
           :model-value="modelValue.end_date"
-          @update:model-value="updateField('end_date', $event)"
-          :min="modelValue.start_date"
           required
+          @update:model-value="updateField('end_date', $event)"
         />
-      </div>
-
-      <!-- 5. بطاقة إجمالي أيام الإجازة المحسوبة -->
-      <div v-if="calculatedDays > 0" class="md:col-span-2">
-        <div
-          class="w-full bg-surface-card border border-primary/40 rounded-xl px-3.5 py-2.5 flex justify-between items-center shadow-2xs"
-        >
-          <span class="text-xs font-black text-text-primary flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-primary"></span>
-            <span>إجمالي أيام الإجازة المطلوبة:</span>
-          </span>
-          <span
-            class="px-2.5 py-0.5 rounded-lg bg-primary/10 border border-primary/25 text-primary font-mono font-black text-sm"
-          >
-            {{ calculatedDays }} يوم/أيام
-          </span>
-        </div>
+        <AppFieldError :message="errors.end_date" />
       </div>
     </div>
 
-    <!-- 6. سبب الإجازة -->
+    <!-- المدة وأثرها على الرصيد قبل الإرسال -->
+    <div
+      v-if="days > 0"
+      class="rounded-xl border border-surface-border bg-surface-card p-3.5 text-sm"
+      aria-live="polite"
+    >
+      <p class="font-bold text-text-primary">المدة: {{ daysLabel(days) }}</p>
+      <p v-if="selectedType && !selectedType.is_paid" class="mt-1 text-text-secondary">
+        إجازة بدون راتب: تُخصم أيامها من الراتب.
+      </p>
+      <template v-else-if="balance">
+        <p v-if="left >= 0" class="mt-1 text-text-secondary">
+          يتبقى من الرصيد بعدها: <strong class="text-text-primary">{{ daysLabel(left) }}</strong>
+        </p>
+        <p v-else class="mt-1 font-bold text-danger">
+          الرصيد لا يكفي. المتاح: {{ daysLabel(available) }}
+        </p>
+        <p v-if="reserved > 0" class="mt-1 text-xs text-text-muted">
+          بعد حجز {{ daysLabel(reserved) }} لطلبات أخرى معلقة.
+        </p>
+      </template>
+    </div>
+
     <div>
       <AppTextarea
         id="leave-reason"
-        label="سبب الإجازة (اختياري)"
+        label="السبب (اختياري)"
         :model-value="modelValue.reason"
-        @update:model-value="updateField('reason', $event)"
-        placeholder="اكتب تفاصيل أو مبرر الإجازة إن وجد..."
-        rows="3"
+        rows="2"
         maxlength="500"
+        @update:model-value="updateField('reason', $event)"
       />
-      <div class="flex justify-between items-center mt-1 px-1 text-[10px] text-text-muted">
-        <span>الحد الأقصى 500 حرف</span>
-        <span class="font-mono">{{ (modelValue.reason || '').length }} / 500</span>
-      </div>
+      <AppFieldError :message="errors.reason" />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useEmployeeStore } from '@/modules/hr/stores/employeeStore'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
+import AppFieldError from '@/components/ui/AppFieldError.vue'
+import { countDays, daysLabel } from '../leaveDisplay'
 
 const props = defineProps({
   modelValue: { type: Object, required: true },
+  types: { type: Array, required: true },
+  // أرصدة الموظف: [{ leave_type_id, year, remaining, pending }]
+  balances: { type: Array, default: () => [] },
+  // أيام الطلب نفسه وهو يُعدَّل، فلا تُحسب محجوزة عليه
+  ownPending: { type: Object, default: null },
+  errors: { type: Object, default: () => ({}) },
   isEditMode: { type: Boolean, default: false },
+  isSelf: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
 
 const employeeStore = useEmployeeStore()
-const leaveTypes = ref([
-  { id: 1, name: 'إجازة سنوية' },
-  { id: 2, name: 'إجازة مرضية' },
-  { id: 3, name: 'إجازة طارئة' },
-])
 
 onMounted(() => {
-  if (employeeStore.employees.length === 0) {
+  if (!props.isSelf && employeeStore.employees.length === 0) {
     employeeStore.fetchEmployees({ per_page: 500, is_active: 1 })
   }
 })
 
-const updateField = (field, value) => {
+const updateField = (field, value) =>
+  emit('update:modelValue', { ...props.modelValue, [field]: value })
+
+// تغيير البداية إلى ما بعد النهاية ينقل النهاية معها
+const updateStart = (start) => {
+  const end = props.modelValue.end_date
   emit('update:modelValue', {
     ...props.modelValue,
-    [field]: value,
+    start_date: start,
+    end_date: !end || end < start ? start : end,
   })
 }
 
-const calculatedDays = computed(() => {
-  if (!props.modelValue.start_date || !props.modelValue.end_date) return 0
+const days = computed(() => countDays(props.modelValue.start_date, props.modelValue.end_date))
+const selectedType = computed(() =>
+  props.types.find((type) => type.id === props.modelValue.leave_type_id),
+)
 
-  const start = new Date(props.modelValue.start_date)
-  const end = new Date(props.modelValue.end_date)
-
-  if (end < start) return 0
-
-  const diffTime = Math.abs(end - start)
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-
-  return diffDays + 1
+// إجازة بين سنتين تُخصم من رصيدين، فيحسبها الخادم وحده
+const balance = computed(() => {
+  const year = props.modelValue.start_date?.slice(0, 4)
+  if (year !== props.modelValue.end_date?.slice(0, 4)) return null
+  return props.balances.find(
+    (item) => item.leave_type_id === props.modelValue.leave_type_id && String(item.year) === year,
+  )
 })
+const reserved = computed(() => {
+  if (!balance.value) return 0
+  const own = props.ownPending?.leave_type_id === balance.value.leave_type_id
+  return balance.value.pending - (own ? props.ownPending.total_days : 0)
+})
+const available = computed(() => Math.max(0, (balance.value?.remaining ?? 0) - reserved.value))
+const left = computed(() => available.value - days.value)
 </script>
-
-<style scoped>
-:global(.dark input[type='date']::-webkit-calendar-picker-indicator) {
-  filter: invert(1);
-}
-
-input[type='date']::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.65;
-}
-</style>

@@ -18,24 +18,37 @@
         </span>
       </div>
 
-      <AppButton
-        v-if="authStore.can('hr.leaves.manage')"
-        size="sm"
-        @click="openCreateModal"
-        icon="plus"
-      >
+      <AppButton v-if="canManage && types.length" size="sm" icon="plus" @click="openForm(null)">
         تقديم طلب إجازة
+      </AppButton>
+    </div>
+
+    <!-- لا طلب بلا نوع: أول خطوة للشركة الجديدة -->
+    <div
+      v-if="typesLoaded && !types.length"
+      class="rounded-xl border border-surface-border bg-surface-section p-5 text-sm"
+    >
+      <p class="font-bold text-text-primary">أضف أنواع الإجازات أولاً</p>
+      <p class="mt-1 text-text-secondary">مثل: سنوية، ومرضية، وبدون راتب.</p>
+      <AppButton
+        v-if="canManage"
+        size="sm"
+        class="mt-3"
+        @click="$router.push({ name: 'LeaveSettings', query: { tab: 'types' } })"
+      >
+        إضافة الأنواع
       </AppButton>
     </div>
 
     <!-- شريط البحث والفلترة -->
     <LeavesFilter
-      v-model:searchQuery="searchQuery"
-      v-model:typeFilter="typeFilter"
-      v-model:statusFilter="statusFilter"
-      @update:searchQuery="onSearch"
-      @update:typeFilter="handlePageChange(1)"
-      @update:statusFilter="handlePageChange(1)"
+      v-model:search-query="searchQuery"
+      v-model:type-filter="typeFilter"
+      v-model:status-filter="statusFilter"
+      :types="types"
+      @update:search-query="onSearch"
+      @update:type-filter="loadPage(1)"
+      @update:status-filter="loadPage(1)"
     />
 
     <!-- جدول طلبات الإجازات -->
@@ -43,29 +56,33 @@
       :leaves="leaves"
       :pagination="pagination"
       :loading="loading"
-      @page-change="handlePageChange"
-      @edit="openEditModal"
+      @page-change="loadPage"
+      @review="leaveToReview = $event"
+      @end="leaveToEnd = $event"
+      @edit="openForm"
       @delete="openDeleteDialog"
-      @approve="openApproveDialog"
-      @reject="handleReject"
     />
 
-    <!-- نافذة تقديم / تعديل طلب إجازة -->
     <LeaveRequestModal
-      v-if="isModalOpen"
-      v-model="isModalOpen"
+      v-if="isFormOpen"
       :request-to-edit="requestToEdit"
-      @saved="onLeaveSaved"
+      :types="types"
+      @close="isFormOpen = false"
+      @saved="reload"
     />
 
-    <!-- نافذة تأكيد اعتماد الإجازة -->
-    <AppConfirmDialog
-      v-model="isApproveDialogOpen"
-      title="تأكيد اعتماد الإجازة"
-      :message="`هل أنت متأكد من رغبتك في اعتماد إجازة الموظف (${requestToApprove?.employee_name}) لمدة ${requestToApprove?.total_days} يوم؟ سيتم خصم الأيام من رصيده تلقائياً.`"
-      confirm-text="تأكيد الاعتماد"
-      confirm-variant="primary"
-      @confirmed="confirmApprove"
+    <LeaveReviewDialog
+      v-if="leaveToReview"
+      :leave="leaveToReview"
+      @close="leaveToReview = null"
+      @saved="reload"
+    />
+
+    <LeaveEndDialog
+      v-if="leaveToEnd"
+      :leave="leaveToEnd"
+      @close="leaveToEnd = null"
+      @saved="reload"
     />
 
     <!-- نافذة تأكيد إلغاء الطلب -->
@@ -73,31 +90,34 @@
       v-model="isDeleteDialogOpen"
       title="تأكيد إلغاء طلب الإجازة"
       :message="`هل أنت متأكد من رغبتك في إلغاء طلب الإجازة الخاص بالموظف (${requestToDelete?.employee_name})؟`"
-      confirm-text="إلغاء الطلب"
-      confirm-variant="danger"
       @confirmed="confirmDelete"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
 import { useAuthStore } from '@/stores/authStore'
 import { useLeaveStore } from '@/modules/hr/stores/leaveStore'
+import leaveService from '@/modules/hr/services/leave.service'
+import { errorMessage } from '@/composables/useFormErrors'
 
 import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import LeavesFilter from './components/LeavesFilter.vue'
 import LeavesTable from './components/LeavesTable.vue'
 import LeaveRequestModal from './components/LeaveRequestModal.vue'
+import LeaveReviewDialog from './components/LeaveReviewDialog.vue'
+import LeaveEndDialog from './components/LeaveEndDialog.vue'
 
 const authStore = useAuthStore()
 const leaveStore = useLeaveStore()
 const toast = useToast()
 
-const { leaves, pagination, loading } = storeToRefs(leaveStore)
+const { leaves, types, pagination, loading } = storeToRefs(leaveStore)
+const canManage = computed(() => authStore.can('hr.leaves.manage'))
 
 // -- الفلاتر والبحث --
 const searchQuery = ref('')
@@ -107,110 +127,64 @@ let searchTimeout = null
 
 const onSearch = () => {
   clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    handlePageChange(1)
-  }, 500)
+  searchTimeout = setTimeout(() => loadPage(1), 500)
 }
 
-// -- جلب البيانات وإدارة التصفح --
-const handlePageChange = async (page = 1) => {
-  const filters = {
-    page,
-    search: searchQuery.value,
-    leave_type_id: typeFilter.value,
-    status: statusFilter.value,
-  }
-
+const loadPage = async (page = 1) => {
   try {
-    await leaveStore.fetchLeaves(filters)
-  } catch {
-    toast.error('حدث خطأ أثناء جلب قائمة الإجازات.')
+    await leaveStore.fetchLeaves({
+      page,
+      search: searchQuery.value,
+      leave_type_id: typeFilter.value,
+      status: statusFilter.value,
+    })
+  } catch (error) {
+    toast.error(errorMessage(error, 'تعذر تحميل قائمة الإجازات.'))
   }
 }
 
-onMounted(() => {
-  handlePageChange(1)
+const reload = () => loadPage(pagination.value?.current_page || 1)
+
+const typesLoaded = ref(false)
+
+onMounted(async () => {
+  loadPage(1)
+  try {
+    await leaveStore.fetchTypes()
+    typesLoaded.value = true
+  } catch (error) {
+    toast.error(errorMessage(error, 'تعذر تحميل أنواع الإجازات.'))
+  }
 })
 
-// -- إدارة النافذة المنبثقة (إضافة / تعديل) --
-const isModalOpen = ref(false)
+// -- الطلب والقرار --
+const isFormOpen = ref(false)
 const requestToEdit = ref(null)
+const leaveToReview = ref(null)
+const leaveToEnd = ref(null)
 
-const openCreateModal = () => {
-  requestToEdit.value = null
-  isModalOpen.value = true
-}
-
-const openEditModal = (request) => {
-  if (request.status !== 'pending') {
-    return toast.warning('لا يمكن تعديل طلب تمت معالجته مسبقاً.')
-  }
+const openForm = (request) => {
   requestToEdit.value = request
-  isModalOpen.value = true
+  isFormOpen.value = true
 }
 
-const onLeaveSaved = () => {
-  handlePageChange(pagination.value?.current_page || 1)
-}
-
-// -- إدارة الاعتماد (Approve) --
-const isApproveDialogOpen = ref(false)
-const requestToApprove = ref(null)
-
-const openApproveDialog = (request) => {
-  requestToApprove.value = request
-  isApproveDialogOpen.value = true
-}
-
-const confirmApprove = async () => {
-  if (!requestToApprove.value) return
-
-  try {
-    await leaveStore.approveLeave(requestToApprove.value.id)
-    toast.success('تم اعتماد الإجازة وخصم الرصيد بنجاح.')
-  } catch {
-    toast.error(leaveStore.error || 'فشل الاعتماد. قد يكون الرصيد غير كافٍ.')
-  } finally {
-    isApproveDialogOpen.value = false
-    requestToApprove.value = null
-  }
-}
-
-// -- إدارة الرفض (Reject) --
-const handleReject = () => {
-  toast.info('دالة رفض الإجازة غير مرتبطة بالمتجر حالياً. يمكنك إضافتها لاحقاً.')
-}
-
-// -- إدارة الحذف (إلغاء الطلب) --
+// -- إلغاء طلب معلق --
 const isDeleteDialogOpen = ref(false)
 const requestToDelete = ref(null)
 
 const openDeleteDialog = (request) => {
-  if (request.status !== 'pending') {
-    return toast.warning('لا يمكن إلغاء طلب تمت معالجته.')
-  }
   requestToDelete.value = request
   isDeleteDialogOpen.value = true
 }
 
 const confirmDelete = async () => {
-  if (!requestToDelete.value) return
-
   try {
-    await leaveStore.deleteLeave(requestToDelete.value.id)
-    toast.success('تم إلغاء طلب الإجازة بنجاح.')
-
-    const targetPage =
-      leaves.value.length === 1 && pagination.value?.current_page > 1
-        ? pagination.value.current_page - 1
-        : pagination.value.current_page
-
-    await handlePageChange(targetPage)
-  } catch {
-    toast.error(leaveStore.error || 'فشل عملية الإلغاء.')
-  } finally {
-    isDeleteDialogOpen.value = false
-    requestToDelete.value = null
+    const { data } = await leaveService.delete(requestToDelete.value.id)
+    toast.success(data.message)
+    const isLastOnPage = leaves.value.length === 1 && pagination.value.current_page > 1
+    await loadPage(pagination.value.current_page - (isLastOnPage ? 1 : 0))
+  } catch (error) {
+    toast.error(errorMessage(error))
   }
 }
 </script>
