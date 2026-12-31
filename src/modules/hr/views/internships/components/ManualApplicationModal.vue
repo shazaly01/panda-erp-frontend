@@ -6,13 +6,13 @@
     @click.self="closeModal"
   >
     <div
-      class="relative max-w-2xl w-full max-h-[92vh] overflow-y-auto bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-2xl text-right"
+      class="relative max-w-2xl w-full max-h-[92vh] overflow-y-auto bg-surface-section border border-surface-border p-6 rounded-3xl shadow-2xl text-right"
       dir="rtl"
     >
-      <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+      <div class="flex items-center justify-between border-b border-surface-border pb-4 mb-5">
         <div>
-          <h2 class="text-lg font-black text-slate-100">إدخال طلب جديد يدوياً (محلي)</h2>
-          <p class="text-xs text-slate-400 mt-0.5">
+          <h2 class="text-lg font-black text-text-primary">إدخال طلب جديد يدوياً (محلي)</h2>
+          <p class="text-xs text-text-muted mt-0.5">
             تسجيل طلب توظيف أو تدريب مباشرة من المكتب وإصدار كود متابعة فوري للمتقدم.
           </p>
         </div>
@@ -20,7 +20,7 @@
         <button
           @click="closeModal"
           type="button"
-          class="text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 p-2 rounded-xl transition-colors"
+          class="text-text-muted hover:text-text-primary bg-surface-ground hover:bg-surface-border/40 p-2 rounded-xl transition-colors"
         >
           ✕
         </button>
@@ -29,7 +29,7 @@
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <!-- اختيار نوع الطلب -->
         <div>
-          <label class="block text-xs font-bold text-slate-300 mb-2">نوع الطلب *</label>
+          <label class="block text-xs font-bold text-text-secondary mb-2">نوع الطلب *</label>
           <div class="grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -37,8 +37,8 @@
               :class="[
                 'py-2.5 px-4 rounded-xl text-xs font-extrabold border transition-all flex items-center justify-center gap-2',
                 form.application_type === 'employment'
-                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/40 shadow-sm'
-                  : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:border-slate-700',
+                  ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40 shadow-sm'
+                  : 'bg-surface-ground text-text-muted border-surface-border hover:border-text-muted',
               ]"
             >
               <span>💼 طلب توظيف مباشر</span>
@@ -50,8 +50,8 @@
               :class="[
                 'py-2.5 px-4 rounded-xl text-xs font-extrabold border transition-all flex items-center justify-center gap-2',
                 form.application_type === 'internship'
-                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 shadow-sm'
-                  : 'bg-slate-950/60 text-slate-400 border-slate-800 hover:border-slate-700',
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 shadow-sm'
+                  : 'bg-surface-ground text-text-muted border-surface-border hover:border-text-muted',
               ]"
             >
               <span>🎓 تدريب أكاديمي</span>
@@ -62,48 +62,50 @@
         <!-- البيانات الأساسية -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">الاسم الكامل *</label>
+            <label class="block text-xs font-bold text-text-secondary mb-1.5">الاسم الكامل *</label>
             <input
               v-model="form.full_name"
               type="text"
               required
               placeholder="الاسم الرباعي للمتقدم"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-indigo-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">رقم الهاتف *</label>
+            <label class="block text-xs font-bold text-text-secondary mb-1.5">رقم الهاتف *</label>
             <input
               v-model="form.phone"
               type="text"
               required
               dir="ltr"
               placeholder="09xxxxxxxx"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 text-right focus:outline-none focus:border-indigo-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary text-right focus:outline-none focus:border-indigo-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5"
+            <label class="block text-xs font-bold text-text-secondary mb-1.5"
               >الرقم الوطني / الإقامة</label
             >
             <input
               v-model="form.national_id"
               type="text"
               placeholder="اختياري"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-indigo-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">البريد الإلكتروني</label>
+            <label class="block text-xs font-bold text-text-secondary mb-1.5"
+              >البريد الإلكتروني</label
+            >
             <input
               v-model="form.email"
               type="email"
               dir="ltr"
               placeholder="example@domain.com"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 text-right focus:outline-none focus:border-indigo-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary text-right focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -111,13 +113,15 @@
         <!-- حقول طلب التوظيف -->
         <div
           v-if="form.application_type === 'employment'"
-          class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-sky-950/10 border border-sky-900/30"
+          class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-sky-500/5 border border-sky-500/30"
         >
           <div>
-            <label class="block text-xs font-bold text-sky-300 mb-1.5">الوظيفة المستهدفة</label>
+            <label class="block text-xs font-bold text-sky-700 dark:text-sky-300 mb-1.5"
+              >الوظيفة المستهدفة</label
+            >
             <select
               v-model="form.position_id"
-              class="w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-sky-500"
+              class="w-full px-3 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-sky-500"
             >
               <option :value="null">-- اختر الوظيفة (اختياري) --</option>
               <option v-for="pos in positions" :key="pos.id" :value="pos.id">
@@ -127,24 +131,28 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-sky-300 mb-1.5">المؤهل العلمي</label>
+            <label class="block text-xs font-bold text-sky-700 dark:text-sky-300 mb-1.5"
+              >المؤهل العلمي</label
+            >
             <input
               v-model="form.qualification"
               type="text"
               placeholder="مثال: بكالوريوس محاسبة"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-sky-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-sky-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-sky-300 mb-1.5">سنوات الخبرة</label>
+            <label class="block text-xs font-bold text-sky-700 dark:text-sky-300 mb-1.5"
+              >سنوات الخبرة</label
+            >
             <input
               v-model.number="form.experience_years"
               type="number"
               min="0"
               max="60"
               placeholder="0"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-sky-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>
@@ -152,37 +160,43 @@
         <!-- حقول التدريب الأكاديمي -->
         <div
           v-else
-          class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-emerald-950/10 border border-emerald-900/30"
+          class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/30"
         >
           <div>
-            <label class="block text-xs font-bold text-emerald-300 mb-1.5">الجامعة / المعهد</label>
+            <label class="block text-xs font-bold text-emerald-700 dark:text-emerald-300 mb-1.5"
+              >الجامعة / المعهد</label
+            >
             <input
               v-model="form.academic_institution"
               type="text"
               placeholder="اسم المؤسسة التعليمية"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-emerald-300 mb-1.5">التخصص الدراسي</label>
+            <label class="block text-xs font-bold text-emerald-700 dark:text-emerald-300 mb-1.5"
+              >التخصص الدراسي</label
+            >
             <input
               v-model="form.academic_major"
               type="text"
               placeholder="مثال: تقنية معلومات"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-emerald-300 mb-1.5">الساعات المطلوبة</label>
+            <label class="block text-xs font-bold text-emerald-700 dark:text-emerald-300 mb-1.5"
+              >الساعات المطلوبة</label
+            >
             <input
               v-model.number="form.required_training_hours"
               type="number"
               min="1"
               max="999"
               placeholder="اختياري"
-              class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
+              class="w-full px-3.5 py-2.5 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
@@ -190,46 +204,46 @@
         <!-- المرفقات الاختيارية -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">
+            <label class="block text-xs font-bold text-text-secondary mb-1.5">
               صورة شخصية (اختياري)
             </label>
             <input
               type="file"
               accept="image/jpeg,image/png,image/jpg"
               @change="onPhotoSelected"
-              class="w-full text-xs text-slate-400 file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700"
+              class="w-full text-xs text-text-muted file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-surface-ground file:text-text-primary hover:file:bg-surface-border/40"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-300 mb-1.5">
+            <label class="block text-xs font-bold text-text-secondary mb-1.5">
               السيرة الذاتية CV (PDF / صورة - اختياري)
             </label>
             <input
               type="file"
               accept=".pdf,.doc,.docx,image/jpeg,image/png,image/jpg"
               @change="onCvSelected"
-              class="w-full text-xs text-slate-400 file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700"
+              class="w-full text-xs text-text-muted file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-surface-ground file:text-text-primary hover:file:bg-surface-border/40"
             />
           </div>
         </div>
 
         <!-- ملاحظات -->
         <div>
-          <label class="block text-xs font-bold text-slate-300 mb-1.5">ملاحظات إضافية</label>
+          <label class="block text-xs font-bold text-text-secondary mb-1.5">ملاحظات إضافية</label>
           <textarea
             v-model="form.notes"
             rows="2"
             placeholder="أي ملاحظات حول المتقدم أو جهة التزكية..."
-            class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+            class="w-full px-3.5 py-2 bg-surface-card border border-surface-border rounded-xl text-sm text-text-primary focus:outline-none focus:border-indigo-500"
           ></textarea>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-surface-border">
           <button
             @click="closeModal"
             type="button"
-            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold bg-surface-ground text-text-secondary hover:bg-surface-border/40 transition-colors"
           >
             إلغاء
           </button>

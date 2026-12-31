@@ -3,7 +3,7 @@
     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
       <!-- البحث -->
       <div class="md:col-span-4">
-        <label class="block text-xs font-bold text-slate-400 mb-2">البحث</label>
+        <label class="block text-xs font-bold text-text-muted mb-2">البحث</label>
         <AppInput
           id="attendance-search"
           :model-value="searchQuery"
@@ -15,7 +15,7 @@
 
       <!-- فئة العمل -->
       <div class="md:col-span-4">
-        <label class="block text-xs font-bold text-slate-400 mb-2">فئة العمل (الحصر الفعلي)</label>
+        <label class="block text-xs font-bold text-text-muted mb-2">فئة العمل (الحصر الفعلي)</label>
         <AppDropdown
           id="attendance-employment-type-filter"
           :model-value="employmentType"
@@ -33,7 +33,7 @@
 
       <!-- القسم الإداري -->
       <div class="md:col-span-4">
-        <label class="block text-xs font-bold text-slate-400 mb-2">القسم الإداري</label>
+        <label class="block text-xs font-bold text-text-muted mb-2">القسم الإداري</label>
         <AppDropdown
           id="attendance-department-filter"
           :model-value="departmentId"
@@ -47,7 +47,7 @@
 
       <!-- طريقة / مجموعة الدفع -->
       <div class="md:col-span-4">
-        <label class="block text-xs font-bold text-slate-400 mb-2">طريقة الدفع</label>
+        <label class="block text-xs font-bold text-text-muted mb-2">طريقة الدفع</label>
         <AppDropdown
           id="attendance-pay-group-filter"
           :model-value="payGroupId"
@@ -61,7 +61,7 @@
 
       <!-- من تاريخ -->
       <div class="md:col-span-4">
-        <label class="block text-xs font-bold text-slate-400 mb-2">من تاريخ</label>
+        <label class="block text-xs font-bold text-text-muted mb-2">من تاريخ</label>
         <AppInput
           id="attendance-start-date"
           type="date"
@@ -72,7 +72,7 @@
 
       <!-- إلى تاريخ -->
       <div class="md:col-span-4">
-        <label class="block text-xs font-bold text-slate-400 mb-2">إلى تاريخ</label>
+        <label class="block text-xs font-bold text-text-muted mb-2">إلى تاريخ</label>
         <AppInput
           id="attendance-end-date"
           type="date"
@@ -82,23 +82,23 @@
       </div>
 
       <div
-        class="md:col-span-12 pt-3 border-t border-slate-800/40 mt-1 flex items-center justify-between"
+        class="md:col-span-12 pt-3 border-t border-surface-border mt-1 flex items-center justify-between"
       >
         <label class="flex items-center gap-2.5 cursor-pointer select-none group">
           <input
             type="checkbox"
             :checked="presentOnly"
             @change="$emit('update:presentOnly', $event.target.checked)"
-            class="w-4 h-4 rounded border-slate-750 bg-slate-950 text-blue-500 focus:ring-0 focus:ring-offset-0 transition-colors"
+            class="w-4 h-4 rounded border-surface-border bg-surface-card text-blue-500 focus:ring-0 focus:ring-offset-0 transition-colors"
           />
           <span
-            class="text-xs font-bold text-slate-400 group-hover:text-slate-200 transition-colors"
+            class="text-xs font-bold text-text-muted group-hover:text-text-primary transition-colors"
           >
             من حضر فقط (استبعاد الموظفين الغائبين تماماً طوال الفترة المحددة)
           </span>
         </label>
 
-        <span class="text-[11px] font-medium text-slate-500 font-mono hidden md:inline">
+        <span class="text-[11px] font-medium text-text-muted font-mono hidden md:inline">
           Panda ERP v2
         </span>
       </div>

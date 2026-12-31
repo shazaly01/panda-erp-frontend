@@ -3,10 +3,10 @@
     <!-- تنبيه في حال عدم اختيار قسم -->
     <div
       v-if="!departmentId"
-      class="bg-slate-900/50 border border-slate-800 rounded-2xl p-12 text-center"
+      class="bg-surface-section border border-surface-border rounded-2xl p-12 text-center"
     >
       <div
-        class="w-14 h-14 bg-slate-800 text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-slate-750"
+        class="w-14 h-14 bg-surface-ground text-amber-700 dark:text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-surface-border"
       >
         <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -17,8 +17,8 @@
           />
         </svg>
       </div>
-      <h3 class="text-base font-bold text-slate-200 mb-1">يرجى تحديد القسم الإداري</h3>
-      <p class="text-xs text-slate-400 max-w-sm mx-auto">
+      <h3 class="text-base font-bold text-text-primary mb-1">يرجى تحديد القسم الإداري</h3>
+      <p class="text-xs text-text-muted max-w-sm mx-auto">
         لعرض كشف الحضور الأسبوعي لموظفي القسم، يرجى اختيار القسم من قائمة الفلاتر أعلاه.
       </p>
     </div>
@@ -26,7 +26,7 @@
     <!-- مؤشر التحميل -->
     <div
       v-else-if="loading"
-      class="bg-slate-900/50 border border-slate-800 rounded-2xl p-16 flex flex-col items-center justify-center space-y-4"
+      class="bg-surface-section border border-surface-border rounded-2xl p-16 flex flex-col items-center justify-center space-y-4"
     >
       <div class="relative w-12 h-12">
         <div class="absolute inset-0 border-4 border-blue-500/20 rounded-full"></div>
@@ -34,7 +34,7 @@
           class="absolute inset-0 border-4 border-t-blue-500 rounded-full animate-spin shadow-[0_0_15px_rgba(59,130,246,0.5)]"
         ></div>
       </div>
-      <p class="text-xs font-medium text-slate-400 animate-pulse">
+      <p class="text-xs font-medium text-text-muted animate-pulse">
         جاري تجميع الخريطة الزمنية لحضور موظفي القسم...
       </p>
     </div>
@@ -42,10 +42,10 @@
     <!-- لا توجد نتائج -->
     <div
       v-else-if="filteredEmployees.length === 0"
-      class="bg-slate-900/50 border border-slate-800 rounded-2xl p-12 text-center"
+      class="bg-surface-section border border-surface-border rounded-2xl p-12 text-center"
     >
       <div
-        class="w-14 h-14 bg-slate-800 text-slate-500 rounded-2xl flex items-center justify-center mx-auto mb-3"
+        class="w-14 h-14 bg-surface-ground text-text-muted rounded-2xl flex items-center justify-center mx-auto mb-3"
       >
         <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path
@@ -56,8 +56,8 @@
           />
         </svg>
       </div>
-      <h3 class="text-base font-bold text-slate-200 mb-1">لا يوجد موظفون</h3>
-      <p class="text-xs text-slate-400">
+      <h3 class="text-base font-bold text-text-primary mb-1">لا يوجد موظفون</h3>
+      <p class="text-xs text-text-muted">
         لم يتم العثور على أي موظفين نشطين مطابقين لمعايير البحث في هذا القسم.
       </p>
     </div>
@@ -66,47 +66,47 @@
     <div v-else class="space-y-5">
       <!-- شريط إجمالي القسم السريع مع محول الفترة وأدوات التحكم -->
       <div
-        class="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-md"
+        class="bg-surface-section border border-surface-border p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-md"
       >
         <div class="flex flex-wrap items-center gap-2.5">
           <span
             class="w-2.5 h-2.5 rounded-full animate-pulse"
             :class="isWeekly ? 'bg-indigo-500' : 'bg-emerald-500'"
           ></span>
-          <span class="text-xs font-bold text-slate-300">
-            القسم: <strong class="text-white">{{ reportData?.department?.name }}</strong>
+          <span class="text-xs font-bold text-text-secondary">
+            القسم: <strong class="text-text-primary">{{ reportData?.department?.name }}</strong>
           </span>
-          <span class="text-slate-600">|</span>
-          <span class="text-xs text-slate-400 font-mono">
+          <span class="text-text-muted">|</span>
+          <span class="text-xs text-text-muted font-mono">
             إجمالي الموظفين: {{ filteredEmployees.length }}
           </span>
-          <span class="text-slate-600">|</span>
+          <span class="text-text-muted">|</span>
           <span
             class="text-[11px] font-bold px-2.5 py-0.5 rounded-md font-sans"
             :class="
               isWeekly
-                ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/30'
-                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/30'
+                : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
             "
           >
             {{ isWeekly ? 'كشف أسبوعي (افتراضي)' : 'كشف شهري' }}
           </span>
-          <span class="text-slate-600">|</span>
-          <span class="text-xs text-slate-300 font-medium">
+          <span class="text-text-muted">|</span>
+          <span class="text-xs text-text-secondary font-medium">
             {{ displayPeriodTitle }}
           </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
           <!-- محوّل الفترة السريع المباشر (أسبوعي افتراضي / شهري اختياري) -->
-          <div class="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <div class="inline-flex bg-surface-ground p-1 rounded-xl border border-surface-border">
             <button
               type="button"
               @click="setWeeklyRange"
               :class="
                 isWeekly
                   ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  : 'text-text-muted hover:text-text-primary'
               "
               class="px-3 py-1 rounded-lg text-xs font-bold transition-all duration-150"
             >
@@ -118,7 +118,7 @@
               :class="
                 !isWeekly
                   ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  : 'text-text-muted hover:text-text-primary'
               "
               class="px-3 py-1 rounded-lg text-xs font-bold transition-all duration-150"
             >
@@ -144,11 +144,11 @@
           </button>
 
           <!-- تحديد عدد الموظفين في الصفحة -->
-          <div class="flex items-center gap-1 text-xs text-slate-400">
+          <div class="flex items-center gap-1 text-xs text-text-muted">
             <span>عرض:</span>
             <select
               v-model.number="perPage"
-              class="bg-slate-950 border border-slate-750 text-slate-200 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-blue-500 font-mono"
+              class="bg-surface-card border border-surface-border text-text-primary text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-blue-500 font-mono"
             >
               <option :value="5">5</option>
               <option :value="10">10</option>
@@ -160,7 +160,7 @@
           <button
             type="button"
             @click="toggleAllEmployees"
-            class="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white rounded-lg text-xs font-bold border border-slate-700 transition-colors"
+            class="px-3 py-1.5 bg-surface-ground hover:bg-surface-border/40 text-text-secondary hover:text-text-primary rounded-lg text-xs font-bold border border-surface-border transition-colors"
           >
             {{ allExpanded ? 'طي الجداول' : 'توسيع الكل' }}
           </button>
@@ -171,30 +171,30 @@
       <div
         v-for="item in paginatedEmployees"
         :key="item.employee.id"
-        class="bg-slate-900/60 border border-slate-800/90 rounded-2xl overflow-hidden shadow-lg transition-all duration-200"
+        class="bg-surface-section border border-surface-border rounded-2xl overflow-hidden shadow-lg transition-all duration-200"
       >
         <!-- رأس البطاقة: بيانات الموظف + الملخص الزمني السريع -->
         <div
-          class="p-4 bg-slate-950/40 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          class="p-4 bg-surface-ground border-b border-surface-border flex flex-col lg:flex-row lg:items-center justify-between gap-4"
         >
           <div class="flex items-center gap-3">
             <div
-              class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center font-bold text-sm font-mono shrink-0"
+              class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold text-sm font-mono shrink-0"
             >
               {{ item.employee.full_name.charAt(0) }}
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <h4 class="font-bold text-white text-sm">
+                <h4 class="font-bold text-text-primary text-sm">
                   {{ item.employee.full_name }}
                 </h4>
                 <span
-                  class="px-2 py-0.5 bg-slate-800 text-slate-300 text-[11px] font-mono rounded border border-slate-700"
+                  class="px-2 py-0.5 bg-surface-ground text-text-secondary text-[11px] font-mono rounded border border-surface-border"
                 >
                   {{ item.employee.employee_number }}
                 </span>
               </div>
-              <p class="text-xs text-slate-400 mt-0.5">
+              <p class="text-xs text-text-muted mt-0.5">
                 {{ item.employee.position || 'غير محدد' }}
               </p>
             </div>
@@ -203,27 +203,27 @@
           <!-- شارات الملخص الزمني بالأرقام -->
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span
-              class="px-2.5 py-1 rounded-lg font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+              class="px-2.5 py-1 rounded-lg font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
             >
               حضور: {{ item.summary.present_days }}
             </span>
             <span
-              class="px-2.5 py-1 rounded-lg font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20"
+              class="px-2.5 py-1 rounded-lg font-bold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
             >
               تأخير: {{ item.summary.late_days }} ({{ item.summary.total_delay_minutes }} د)
             </span>
             <span
-              class="px-2.5 py-1 rounded-lg font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20"
+              class="px-2.5 py-1 rounded-lg font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20"
             >
               غياب: {{ item.summary.absent_days }}
             </span>
             <span
-              class="px-2.5 py-1 rounded-lg font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20"
+              class="px-2.5 py-1 rounded-lg font-bold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20"
             >
               إجازة: {{ item.summary.leave_days }}
             </span>
             <span
-              class="px-2.5 py-1 rounded-lg font-black bg-sky-500/10 text-sky-400 border border-sky-500/20 font-mono"
+              class="px-2.5 py-1 rounded-lg font-black bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-500/20 font-mono"
             >
               {{ item.summary.total_work_hours }} س
             </span>
@@ -231,7 +231,7 @@
             <button
               type="button"
               @click="toggleEmployeeDetails(item.employee.id)"
-              class="mr-2 p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+              class="mr-2 p-1.5 rounded-lg bg-surface-ground hover:bg-surface-border/40 text-text-muted hover:text-text-primary transition-colors"
               title="عرض/إخفاء جدول البصمات اليومي"
             >
               <svg
@@ -253,12 +253,12 @@
         </div>
 
         <!-- الشريط الأفقي لأيام الفترة (أسبوعي افتراضياً أو شهري) -->
-        <div class="p-3.5 bg-slate-900/30 overflow-x-auto scrollbar-thin">
+        <div class="p-3.5 bg-surface-section overflow-x-auto scrollbar-thin">
           <table class="w-full text-center border-collapse">
             <thead>
-              <tr class="text-[10px] text-slate-400 font-bold border-b border-slate-800">
+              <tr class="text-[10px] text-text-muted font-bold border-b border-surface-border">
                 <th
-                  class="p-1.5 border border-slate-800 min-w-[65px] bg-slate-950 text-slate-300 sticky right-0 z-10"
+                  class="p-1.5 border border-surface-border min-w-[65px] bg-surface-ground text-text-secondary sticky right-0 z-10"
                 >
                   اليوم
                 </th>
@@ -266,9 +266,11 @@
                   v-for="day in getPeriodDays(item.records)"
                   :key="day.date"
                   :class="[
-                    'p-1.5 border border-slate-800',
+                    'p-1.5 border border-surface-border',
                     isWeekly ? 'min-w-[65px] sm:min-w-[80px]' : 'min-w-[36px]',
-                    isWeekend(day.date) ? 'bg-rose-950/20 text-rose-400' : 'bg-slate-950/40',
+                    isWeekend(day.date)
+                      ? 'bg-rose-500/5 text-rose-700 dark:text-rose-400'
+                      : 'bg-surface-ground',
                   ]"
                 >
                   <span :class="isWeekly ? 'text-[10px] font-bold' : 'text-[8px]'" class="block">
@@ -284,14 +286,14 @@
               <!-- صف الحالات -->
               <tr>
                 <td
-                  class="p-1.5 border border-slate-800 font-sans font-bold text-slate-300 bg-slate-950 sticky right-0 z-10 text-[10px]"
+                  class="p-1.5 border border-surface-border font-sans font-bold text-text-secondary bg-surface-ground sticky right-0 z-10 text-[10px]"
                 >
                   الحالة
                 </td>
                 <td
                   v-for="day in getPeriodDays(item.records)"
                   :key="'status-' + day.date"
-                  class="p-1 border border-slate-800/80"
+                  class="p-1 border border-surface-border"
                 >
                   <span
                     v-if="day.record"
@@ -299,40 +301,40 @@
                       'mx-auto rounded-md flex items-center justify-center font-bold',
                       isWeekly ? 'w-7 h-7 text-[10px]' : 'w-6 h-6 text-[9px]',
                       day.record.status === 'present'
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
                         : day.record.status === 'late'
-                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                          ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30'
                           : day.record.status === 'absent'
-                            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                            : 'bg-blue-500/20 text-blue-400 border border-blue-500/30',
+                            ? 'bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500/30'
+                            : 'bg-blue-500/20 text-blue-700 dark:text-blue-400 border border-blue-500/30',
                     ]"
                     :title="formatStatusTooltip(day.record)"
                   >
                     {{ getStatusAbbr(day.record.status) }}
                   </span>
-                  <span v-else class="text-slate-600 text-[10px]">-</span>
+                  <span v-else class="text-text-muted text-[10px]">-</span>
                 </td>
               </tr>
 
               <!-- صف ساعات العمل -->
               <tr>
                 <td
-                  class="p-1.5 border border-slate-800 font-sans font-bold text-slate-300 bg-slate-950 sticky right-0 z-10 text-[10px]"
+                  class="p-1.5 border border-surface-border font-sans font-bold text-text-secondary bg-surface-ground sticky right-0 z-10 text-[10px]"
                 >
                   الساعات
                 </td>
                 <td
                   v-for="day in getPeriodDays(item.records)"
                   :key="'hours-' + day.date"
-                  class="p-1 border border-slate-800/80 text-[10px]"
+                  class="p-1 border border-surface-border text-[10px]"
                 >
                   <span
                     v-if="day.record && day.record.work_hours > 0"
-                    class="text-sky-400 font-bold"
+                    class="text-sky-700 dark:text-sky-400 font-bold"
                   >
                     {{ day.record.work_hours }}
                   </span>
-                  <span v-else class="text-slate-600">-</span>
+                  <span v-else class="text-text-muted">-</span>
                 </td>
               </tr>
             </tbody>
@@ -342,12 +344,14 @@
         <!-- جدول الحركات اليومية التفصيلي للموظف (ينسدل عند الطلب) -->
         <div
           v-show="expandedEmployees[item.employee.id]"
-          class="border-t border-slate-800 bg-slate-950/60 p-4"
+          class="border-t border-surface-border bg-surface-ground p-4"
         >
           <div class="overflow-x-auto">
             <table class="w-full text-right border-collapse text-xs">
               <thead>
-                <tr class="border-b border-slate-800 text-slate-400 font-bold bg-slate-900/60">
+                <tr
+                  class="border-b border-surface-border text-text-muted font-bold bg-surface-section"
+                >
                   <th class="py-2.5 px-3">التاريخ</th>
                   <th class="py-2.5 px-3">اليوم</th>
                   <th class="py-2.5 px-3">الوردية</th>
@@ -359,19 +363,19 @@
                   <th class="py-2.5 px-3 text-center">ساعات العمل</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-800/50">
+              <tbody class="divide-y divide-surface-border">
                 <tr
                   v-for="record in item.records"
                   :key="record.id"
-                  class="hover:bg-slate-800/20 transition-colors"
+                  class="hover:bg-surface-border/40 transition-colors"
                 >
-                  <td class="py-2 px-3 font-mono text-slate-300">{{ record.date }}</td>
-                  <td class="py-2 px-3 text-slate-400">{{ record.day_name }}</td>
-                  <td class="py-2 px-3 text-slate-400">{{ record.shift_name || 'الأساسية' }}</td>
-                  <td class="py-2 px-3 text-center font-mono text-slate-200">
+                  <td class="py-2 px-3 font-mono text-text-secondary">{{ record.date }}</td>
+                  <td class="py-2 px-3 text-text-muted">{{ record.day_name }}</td>
+                  <td class="py-2 px-3 text-text-muted">{{ record.shift_name || 'الأساسية' }}</td>
+                  <td class="py-2 px-3 text-center font-mono text-text-primary">
                     {{ record.check_in || '--:--' }}
                   </td>
-                  <td class="py-2 px-3 text-center font-mono text-slate-200">
+                  <td class="py-2 px-3 text-center font-mono text-text-primary">
                     {{ record.check_out_formatted || '--:--' }}
                   </td>
                   <td class="py-2 px-3 text-center">
@@ -385,7 +389,9 @@
                   <td
                     class="py-2 px-3 text-center font-mono"
                     :class="
-                      record.delay_minutes > 0 ? 'text-amber-400 font-bold' : 'text-slate-500'
+                      record.delay_minutes > 0
+                        ? 'text-amber-700 dark:text-amber-400 font-bold'
+                        : 'text-text-muted'
                     "
                   >
                     {{ record.delay_minutes > 0 ? record.delay_minutes : '-' }}
@@ -393,18 +399,22 @@
                   <td
                     class="py-2 px-3 text-center font-mono"
                     :class="
-                      record.early_leave_minutes > 0 ? 'text-amber-400 font-bold' : 'text-slate-500'
+                      record.early_leave_minutes > 0
+                        ? 'text-amber-700 dark:text-amber-400 font-bold'
+                        : 'text-text-muted'
                     "
                   >
                     {{ record.early_leave_minutes > 0 ? record.early_leave_minutes : '-' }}
                   </td>
-                  <td class="py-2 px-3 text-center font-mono font-bold text-sky-400">
+                  <td
+                    class="py-2 px-3 text-center font-mono font-bold text-sky-700 dark:text-sky-400"
+                  >
                     {{ record.work_hours }} س
                   </td>
                 </tr>
 
                 <tr v-if="!item.records || item.records.length === 0">
-                  <td colspan="9" class="py-4 text-center text-slate-500">
+                  <td colspan="9" class="py-4 text-center text-text-muted">
                     لا توجد حركات مسجلة لهذا الموظف خلال هذه الفترة.
                   </td>
                 </tr>
@@ -417,15 +427,15 @@
       <!-- شريط ترقيم الصفحات (Pagination Controls) -->
       <div
         v-if="totalPages > 1"
-        class="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm"
+        class="bg-surface-section border border-surface-border p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm"
       >
-        <div class="text-xs text-slate-400">
+        <div class="text-xs text-text-muted">
           عرض الموظفين من
-          <span class="font-bold text-white font-mono">{{ startIndex + 1 }}</span>
+          <span class="font-bold text-text-primary font-mono">{{ startIndex + 1 }}</span>
           إلى
-          <span class="font-bold text-white font-mono">{{ endIndex }}</span>
+          <span class="font-bold text-text-primary font-mono">{{ endIndex }}</span>
           من أصل
-          <span class="font-bold text-white font-mono">{{ filteredEmployees.length }}</span>
+          <span class="font-bold text-text-primary font-mono">{{ filteredEmployees.length }}</span>
           موظف
         </div>
 
@@ -434,7 +444,7 @@
             type="button"
             :disabled="currentPage === 1"
             @click="currentPage--"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 transition-colors"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-ground hover:bg-surface-border/40 disabled:opacity-40 disabled:cursor-not-allowed text-text-secondary transition-colors"
           >
             السابق
           </button>
@@ -448,14 +458,14 @@
                 'w-8 h-8 rounded-lg text-xs font-bold font-mono transition-colors',
                 currentPage === p
                   ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300',
+                  : 'bg-surface-ground hover:bg-surface-border/40 text-text-secondary',
               ]"
             >
               {{ p }}
             </button>
             <span
               v-else-if="p === currentPage - 2 || p === currentPage + 2"
-              class="text-slate-500 px-1 text-xs"
+              class="text-text-muted px-1 text-xs"
             >
               ...
             </span>
@@ -465,7 +475,7 @@
             type="button"
             :disabled="currentPage === totalPages"
             @click="currentPage++"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 transition-colors"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-ground hover:bg-surface-border/40 disabled:opacity-40 disabled:cursor-not-allowed text-text-secondary transition-colors"
           >
             التالي
           </button>
@@ -748,15 +758,15 @@ const formatStatusTooltip = (record) => {
 const getStatusBadgeClass = (status) => {
   switch (status) {
     case 'present':
-      return 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+      return 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
     case 'late':
-      return 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+      return 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30'
     case 'absent':
-      return 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+      return 'bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500/30'
     case 'on_leave':
-      return 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+      return 'bg-blue-500/20 text-blue-700 dark:text-blue-400 border border-blue-500/30'
     default:
-      return 'bg-slate-800 text-slate-400'
+      return 'bg-surface-ground text-text-muted'
   }
 }
 </script>
@@ -766,14 +776,14 @@ const getStatusBadgeClass = (status) => {
   height: 6px;
 }
 .scrollbar-thin::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+  background: rgb(var(--color-surface-ground));
   border-radius: 9999px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: rgb(var(--color-surface-border));
   border-radius: 9999px;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: rgb(var(--color-text-muted));
 }
 </style>

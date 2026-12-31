@@ -10,13 +10,13 @@
       <div class="space-y-6 text-right -mt-2 pb-2" dir="rtl">
         <!-- بطاقة الترويسة والصورة الشخصية -->
         <div
-          class="flex flex-col sm:flex-row justify-between items-center gap-5 bg-slate-950/40 border border-slate-800/60 p-5 rounded-2xl relative overflow-hidden"
+          class="flex flex-col sm:flex-row justify-between items-center gap-5 bg-surface-ground border border-surface-border p-5 rounded-2xl relative overflow-hidden"
         >
           <div class="flex flex-col sm:flex-row items-center gap-5 w-full sm:w-auto">
             <div
               @click="application?.photo_url ? (isPhotoZoomed = true) : null"
               :class="[
-                'w-20 h-20 rounded-full overflow-hidden border-2 border-slate-700 shadow-md bg-slate-800 shrink-0 transition-all duration-300 group relative',
+                'w-20 h-20 rounded-full overflow-hidden border-2 border-surface-border shadow-md bg-surface-ground shrink-0 transition-all duration-300 group relative',
                 application?.photo_url
                   ? 'cursor-pointer hover:ring-4 hover:ring-indigo-500/30 hover:border-indigo-400'
                   : '',
@@ -31,7 +31,7 @@
               />
               <div
                 v-else
-                class="w-full h-full flex items-center justify-center text-slate-400 text-lg font-bold"
+                class="w-full h-full flex items-center justify-center text-text-muted text-lg font-bold"
               >
                 {{ application?.application_type === 'employment' ? '💼' : 'HR' }}
               </div>
@@ -45,7 +45,7 @@
 
             <div class="text-center sm:text-right space-y-1.5">
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <h4 class="text-base font-black text-slate-100 tracking-wide">
+                <h4 class="text-base font-black text-text-primary tracking-wide">
                   {{ application?.full_name }}
                 </h4>
 
@@ -53,8 +53,8 @@
                   :class="[
                     'text-[10px] font-extrabold px-2 py-0.5 rounded border',
                     application?.application_type === 'employment'
-                      ? 'bg-sky-500/10 text-sky-300 border-sky-500/25'
-                      : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+                      ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
+                      : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
                   ]"
                 >
                   {{
@@ -69,8 +69,8 @@
                   :class="[
                     'text-[10px] font-bold px-2 py-0.5 rounded border',
                     application?.source === 'manual'
-                      ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/25'
-                      : 'bg-slate-900 text-slate-400 border-slate-800',
+                      ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'
+                      : 'bg-surface-section text-text-muted border-surface-border',
                   ]"
                 >
                   {{ application?.source === 'manual' ? 'إدخال يدوي' : 'تقديم إلكتروني' }}
@@ -80,24 +80,24 @@
               <div
                 class="flex flex-wrap justify-center sm:justify-start items-center gap-x-3 gap-y-1 text-xs"
               >
-                <span class="text-slate-400 font-bold font-mono"
+                <span class="text-text-muted font-bold font-mono"
                   >هاتف: {{ application?.phone }}</span
                 >
-                <span v-if="application?.email" class="text-slate-600 font-bold">|</span>
-                <span v-if="application?.email" class="text-slate-400 font-medium font-mono">{{
+                <span v-if="application?.email" class="text-text-muted font-bold">|</span>
+                <span v-if="application?.email" class="text-text-muted font-medium font-mono">{{
                   application?.email
                 }}</span>
               </div>
               <div class="pt-0.5 flex flex-wrap justify-center sm:justify-start gap-2">
                 <span
                   v-if="application?.national_id"
-                  class="inline-block text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-md"
+                  class="inline-block text-[10px] font-mono font-bold bg-surface-ground text-text-secondary border border-surface-border px-2 py-0.5 rounded-md"
                 >
                   هوية/إقامة: {{ application.national_id }}
                 </span>
                 <span
                   v-if="application?.tracking_code"
-                  class="inline-block text-[10px] font-mono font-bold bg-indigo-950/60 text-indigo-300 border border-indigo-800/50 px-2 py-0.5 rounded-md"
+                  class="inline-block text-[10px] font-mono font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-md"
                 >
                   كود المتابعة: {{ application.tracking_code }}
                 </span>
@@ -107,14 +107,14 @@
 
           <div class="flex items-center gap-2 self-start sm:self-center">
             <span
-              class="px-2.5 py-1 bg-indigo-500/10 text-indigo-400 rounded-xl text-xs font-black border border-indigo-500/10 shadow-sm"
+              class="px-2.5 py-1 bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 rounded-xl text-xs font-black border border-indigo-500/10 shadow-sm"
             >
               ID: #{{ application?.id }}
             </span>
             <button
               @click="handleClose"
               type="button"
-              class="text-slate-400 hover:text-slate-200 text-xs font-bold bg-slate-800 border border-slate-700/60 px-2.5 py-1 rounded-xl transition-colors"
+              class="text-text-muted hover:text-text-primary text-xs font-bold bg-surface-ground border border-surface-border px-2.5 py-1 rounded-xl transition-colors"
               :disabled="store.loading"
             >
               إغلاق ✕
@@ -127,21 +127,21 @@
           v-if="application?.application_type === 'employment'"
           class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4"
         >
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1">الوظيفة المستهدفة</span>
-            <span class="text-xs font-extrabold text-sky-300">
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1">الوظيفة المستهدفة</span>
+            <span class="text-xs font-extrabold text-sky-700 dark:text-sky-300">
               {{ application?.position?.title || application?.position?.name || 'غير محددة' }}
             </span>
           </div>
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1">المؤهل العلمي</span>
-            <span class="text-xs font-extrabold text-slate-200">
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1">المؤهل العلمي</span>
+            <span class="text-xs font-extrabold text-text-primary">
               {{ application?.qualification || 'غير محدد' }}
             </span>
           </div>
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1">سنوات الخبرة</span>
-            <span class="text-xs font-bold font-mono text-amber-400">
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1">سنوات الخبرة</span>
+            <span class="text-xs font-bold font-mono text-amber-700 dark:text-amber-400">
               {{
                 application?.experience_years !== null &&
                 application?.experience_years !== undefined
@@ -150,51 +150,53 @@
               }}
             </span>
           </div>
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1">السيرة الذاتية (CV)</span>
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1"
+              >السيرة الذاتية (CV)</span
+            >
             <a
               v-if="application?.cv_url"
               :href="application.cv_url"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 text-xs font-black text-indigo-400 hover:text-indigo-300 underline"
+              class="inline-flex items-center gap-1 text-xs font-black text-indigo-700 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 underline"
             >
               <span>معاينة / تحميل 📄</span>
             </a>
-            <span v-else class="text-xs text-slate-500 font-medium">لا يوجد ملف</span>
+            <span v-else class="text-xs text-text-muted font-medium">لا يوجد ملف</span>
           </div>
         </div>
 
         <div v-else class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1"
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1"
               >المنشأة التعليمية / الجامعة</span
             >
-            <span class="text-xs font-extrabold text-slate-200">{{
+            <span class="text-xs font-extrabold text-text-primary">{{
               application?.academic_institution || 'غير محدد'
             }}</span>
           </div>
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1"
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1"
               >التخصص الدراسي الرئيسي</span
             >
-            <span class="text-xs font-extrabold text-slate-200">{{
+            <span class="text-xs font-extrabold text-text-primary">{{
               application?.academic_major || 'غير محدد'
             }}</span>
           </div>
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1"
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1"
               >تاريخ بدء التدريب المعتمد</span
             >
-            <span class="text-xs font-bold font-mono text-emerald-400">{{
+            <span class="text-xs font-bold font-mono text-emerald-700 dark:text-emerald-400">{{
               application?.internship_start_date || 'لم يحدد بعد'
             }}</span>
           </div>
-          <div class="border border-slate-800/60 p-3 rounded-xl bg-slate-950/20 shadow-sm">
-            <span class="block text-[10px] font-bold text-slate-500 mb-1"
+          <div class="border border-surface-border p-3 rounded-xl bg-surface-ground shadow-sm">
+            <span class="block text-[10px] font-bold text-text-muted mb-1"
               >تاريخ انتهاء فترة التدريب</span
             >
-            <span class="text-xs font-bold font-mono text-rose-400">{{
+            <span class="text-xs font-bold font-mono text-rose-700 dark:text-rose-400">{{
               application?.internship_end_date || 'لم يحدد بعد'
             }}</span>
           </div>
@@ -203,28 +205,33 @@
         <!-- بيانات المعاينة المجدولة مسبقاً إن وجدت -->
         <div
           v-if="application?.interview_date || application?.interview_notes"
-          class="border border-sky-500/30 p-4 rounded-xl bg-sky-950/15 shadow-sm space-y-1.5"
+          class="border border-sky-500/30 p-4 rounded-xl bg-sky-500/5 shadow-sm space-y-1.5"
         >
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-black text-sky-300">🗓️ بيانات المعاينة المحددة</span>
+            <span class="text-[11px] font-black text-sky-700 dark:text-sky-300"
+              >🗓️ بيانات المعاينة المحددة</span
+            >
             <span
               v-if="application?.interview_date"
-              class="text-xs font-mono font-bold text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded border border-sky-500/20"
+              class="text-xs font-mono font-bold text-sky-700 dark:text-sky-400 bg-sky-500/10 px-2.5 py-0.5 rounded border border-sky-500/20"
               dir="ltr"
             >
               {{ application.interview_date }}
             </span>
           </div>
-          <p v-if="application?.interview_notes" class="text-xs text-slate-300 leading-relaxed">
+          <p
+            v-if="application?.interview_notes"
+            class="text-xs text-text-secondary leading-relaxed"
+          >
             {{ application.interview_notes }}
           </p>
         </div>
 
-        <div class="border border-slate-800/60 p-4 rounded-xl bg-slate-950/20 shadow-sm">
-          <span class="block text-[10px] font-bold text-slate-500 mb-1"
+        <div class="border border-surface-border p-4 rounded-xl bg-surface-ground shadow-sm">
+          <span class="block text-[10px] font-bold text-text-muted mb-1"
             >ملاحظات خاصة ملحقة بالطلب</span
           >
-          <p class="text-xs font-medium text-slate-400 leading-relaxed">
+          <p class="text-xs font-medium text-text-muted leading-relaxed">
             {{ application?.notes || 'لا توجد أي ملاحظات إضافية ملحقة مع هذا الطلب.' }}
           </p>
         </div>
@@ -237,18 +244,20 @@
             (statusType === 'pending' || statusType === 'interview') &&
             authStore.can('hr.internship_applications.interview')
           "
-          class="border border-sky-800/40 rounded-2xl bg-sky-950/10 p-4 space-y-3"
+          class="border border-sky-500/30 rounded-2xl bg-sky-500/5 p-4 space-y-3"
         >
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span class="w-1.5 h-3.5 bg-sky-500 rounded-full"></span>
-              <h5 class="text-xs font-black text-sky-300">مرحلة المعاينة والتقييم الأولي</h5>
+              <h5 class="text-xs font-black text-sky-700 dark:text-sky-300">
+                مرحلة المعاينة والتقييم الأولي
+              </h5>
             </div>
 
             <button
               type="button"
               @click="showInterviewForm = !showInterviewForm"
-              class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition-all"
+              class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition-all"
             >
               {{
                 showInterviewForm
@@ -262,25 +271,25 @@
 
           <div v-if="showInterviewForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-400 mb-1"
+              <label class="block text-xs font-bold text-text-muted mb-1"
                 >تاريخ ووقت المعاينة *</label
               >
               <input
                 v-model="interviewForm.interview_date"
                 type="datetime-local"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-100 text-right focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 transition-all shadow-sm"
+                class="w-full bg-surface-card border border-surface-border rounded-xl px-3 py-2.5 text-xs font-bold text-text-primary text-right focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 transition-all shadow-sm"
               />
             </div>
 
             <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-400 mb-1"
+              <label class="block text-xs font-bold text-text-muted mb-1"
                 >ملاحظات / موقع المعاينة للمتقدم</label
               >
               <input
                 v-model="interviewForm.interview_notes"
                 type="text"
                 placeholder="مثال: الحضور لمقر الإدارة مع إحضار أصل الشهادات..."
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 transition-all shadow-sm"
+                class="w-full bg-surface-card border border-surface-border rounded-xl px-3 py-2.5 text-xs font-medium text-text-primary focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500/20 transition-all shadow-sm"
               />
             </div>
 
@@ -306,13 +315,13 @@
         <!-- ======================================================= -->
         <div
           v-if="statusType === 'pending' || statusType === 'interview'"
-          class="border-t border-dashed border-slate-800 pt-4 space-y-4"
+          class="border-t border-dashed border-surface-border pt-4 space-y-4"
         >
           <div class="flex items-center gap-2">
             <span
               class="w-1.5 h-3.5 bg-indigo-500 rounded-full shadow-sm shadow-indigo-500/50"
             ></span>
-            <h5 class="text-xs font-black text-slate-200">
+            <h5 class="text-xs font-black text-text-primary">
               إجراءات الاعتماد والتعميد الإداري والمالي (بدء فترة التدريب)
             </h5>
           </div>
@@ -330,7 +339,7 @@
             />
 
             <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-400 mb-1"
+              <label class="block text-xs font-bold text-text-muted mb-1"
                 >المكافأة / الراتب المبدئي شهرياً *</label
               >
               <input
@@ -338,29 +347,29 @@
                 type="number"
                 min="0"
                 placeholder="أدخل 0 إذا كان التدريب غير مدفوع..."
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-slate-100 text-right focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all shadow-sm"
+                class="w-full bg-surface-card border border-surface-border rounded-xl px-3 py-2.5 text-xs font-mono font-bold text-text-primary text-right focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all shadow-sm"
               />
             </div>
 
             <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-400 mb-1"
+              <label class="block text-xs font-bold text-text-muted mb-1"
                 >تاريخ بدء التدريب المعتمد *</label
               >
               <input
                 v-model="approvalForm.internship_start_date"
                 type="date"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-100 text-right focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all shadow-sm"
+                class="w-full bg-surface-card border border-surface-border rounded-xl px-3 py-2.5 text-xs font-bold text-text-primary text-right focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all shadow-sm"
               />
             </div>
 
             <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-400 mb-1"
+              <label class="block text-xs font-bold text-text-muted mb-1"
                 >تاريخ انتهاء التدريب المعتمد *</label
               >
               <input
                 v-model="approvalForm.internship_end_date"
                 type="date"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-100 text-right focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all shadow-sm"
+                class="w-full bg-surface-card border border-surface-border rounded-xl px-3 py-2.5 text-xs font-bold text-text-primary text-right focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 transition-all shadow-sm"
               />
             </div>
 
@@ -388,45 +397,49 @@
 
         <div
           v-if="statusType === 'approved' || statusType === 'completed'"
-          class="border-t border-dashed border-slate-800 pt-4 space-y-4"
+          class="border-t border-dashed border-surface-border pt-4 space-y-4"
         >
           <div class="flex items-center gap-2">
             <span
               class="w-1.5 h-3.5 bg-emerald-500 rounded-full shadow-sm shadow-emerald-500/50"
             ></span>
-            <h5 class="text-xs font-black text-slate-200">تحديث وتمديد فترات التدريب المفتوح</h5>
+            <h5 class="text-xs font-black text-text-primary">تحديث وتمديد فترات التدريب المفتوح</h5>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-400 mb-1">تاريخ بدء التدريب *</label>
+              <label class="block text-xs font-bold text-text-muted mb-1"
+                >تاريخ بدء التدريب *</label
+              >
               <input
                 v-model="approvalForm.internship_start_date"
                 type="date"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-100 text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all shadow-sm"
+                class="w-full bg-surface-card border border-surface-border rounded-xl px-3 py-2.5 text-xs font-bold text-text-primary text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all shadow-sm"
               />
             </div>
 
             <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-slate-400 mb-1"
+              <label class="block text-xs font-bold text-text-muted mb-1"
                 >تاريخ انتهاء التدريب / التمديد المعتمد *</label
               >
               <input
                 v-model="approvalForm.internship_end_date"
                 type="date"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-100 text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all shadow-sm"
+                class="w-full bg-surface-card border border-surface-border rounded-xl px-3 py-2.5 text-xs font-bold text-text-primary text-right focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all shadow-sm"
               />
             </div>
           </div>
         </div>
 
         <!-- أزرار الإجراءات السفلية -->
-        <div class="border-t border-slate-800 pt-4 mt-2 flex flex-wrap justify-end gap-3 shrink-0">
+        <div
+          class="border-t border-surface-border pt-4 mt-2 flex flex-wrap justify-end gap-3 shrink-0"
+        >
           <template v-if="statusType === 'approved' || statusType === 'completed'">
             <button
               @click="handleClose"
               type="button"
-              class="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition-all"
+              class="px-5 py-2.5 rounded-xl text-xs font-bold bg-surface-ground text-text-secondary border border-surface-border hover:bg-surface-border/40 transition-all"
               :disabled="store.loading"
             >
               إغلاق النافذة
@@ -466,7 +479,7 @@
             v-else-if="statusType === 'rejected'"
             @click="handleClose"
             type="button"
-            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition-all"
+            class="px-5 py-2.5 rounded-xl text-xs font-bold bg-surface-ground text-text-secondary border border-surface-border hover:bg-surface-border/40 transition-all"
           >
             إغلاق النافذة
           </button>
@@ -476,7 +489,7 @@
               @click="handleReject"
               :disabled="store.loading"
               type="button"
-              class="px-4 py-2.5 text-xs font-extrabold text-rose-400 hover:text-white bg-rose-500/10 hover:bg-rose-600 border border-rose-500/20 rounded-xl transition-all duration-200 disabled:opacity-50"
+              class="px-4 py-2.5 text-xs font-extrabold text-rose-700 dark:text-rose-400 hover:text-white bg-rose-500/10 hover:bg-rose-600 border border-rose-500/20 rounded-xl transition-all duration-200 disabled:opacity-50"
             >
               {{ store.loading ? 'جاري المعالجة...' : 'رفض الطلب فوراً ❌' }}
             </button>
@@ -766,7 +779,6 @@ const handleReject = async () => {
 }
 input[type='date']::-webkit-calendar-picker-indicator,
 input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  filter: invert(0.7) sepia(1) saturate(5) hue-rotate(175deg);
   cursor: pointer;
 }
 </style>

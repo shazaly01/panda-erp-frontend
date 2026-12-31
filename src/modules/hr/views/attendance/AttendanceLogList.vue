@@ -2,7 +2,7 @@
   <div class="space-y-6 max-w-7xl mx-auto pb-12">
     <!-- الهيدر العلوي وشريط الإجراءات -->
     <div
-      class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-2 border-b border-slate-800/60"
+      class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-2 border-b border-surface-border"
     >
       <div>
         <h1 class="text-2xl font-bold text-text-primary tracking-tight">سجلات الحضور والانصراف</h1>
@@ -14,7 +14,7 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <!-- محوّل العرض الرئيسي (تفصيلي / تجميعي) بنمط Segmented Control مدمج -->
         <div
-          class="inline-flex items-center p-1 bg-slate-900/90 rounded-xl border border-slate-800 shadow-inner"
+          class="inline-flex items-center p-1 bg-surface-section rounded-xl border border-surface-border shadow-inner"
         >
           <button
             type="button"
@@ -22,7 +22,7 @@
             :class="
               viewMode === 'detailed'
                 ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                : 'text-text-muted hover:text-text-primary hover:bg-surface-border/40'
             "
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200"
           >
@@ -42,7 +42,7 @@
             :class="
               viewMode === 'summary'
                 ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                : 'text-text-muted hover:text-text-primary hover:bg-surface-border/40'
             "
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200"
           >
@@ -58,17 +58,17 @@
           </button>
         </div>
 
-        <div class="h-6 w-px bg-slate-800 hidden sm:block"></div>
+        <div class="h-6 w-px bg-surface-ground hidden sm:block"></div>
 
         <!-- رابط استعلام حضور (مظهر Badge مدمج بنافذة خارجية) -->
         <button
           type="button"
           @click="goToPublicReport"
-          class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-400 bg-sky-950/40 hover:bg-sky-900/60 border border-sky-800/50 hover:border-sky-700 transition-all duration-200 shadow-sm"
+          class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-700 dark:text-sky-400 bg-sky-500/15 hover:bg-sky-500/20 border border-sky-500/30 hover:border-sky-500/50 transition-all duration-200 shadow-sm"
           title="فتح تقرير استعلام الحضور في نافذة مستقلة"
         >
           <div
-            class="p-1 rounded-lg bg-sky-900/60 text-sky-300 group-hover:scale-110 transition-transform"
+            class="p-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 group-hover:scale-110 transition-transform"
           >
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -87,11 +87,11 @@
           v-if="authStore.can('hr.attendance.manage')"
           type="button"
           @click="goToKiosk"
-          class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-300 bg-amber-950/40 hover:bg-amber-900/60 border border-amber-800/50 hover:border-amber-600/70 transition-all duration-200 shadow-sm"
+          class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/15 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-500/50 transition-all duration-200 shadow-sm"
           title="فتح شاشة الكيوسك لتسجيل الحضور عبر الباركود"
         >
           <div
-            class="p-1 rounded-lg bg-amber-900/60 text-amber-300 group-hover:scale-110 transition-transform"
+            class="p-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 group-hover:scale-110 transition-transform"
           >
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -149,18 +149,18 @@
     <!-- محول العرض الداخلي للسجلات التفصيلية (حركات مسطحة أو كشف مجمع للأقسام) -->
     <div
       v-if="viewMode === 'detailed'"
-      class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 border border-slate-800/90 px-4 py-2.5 rounded-2xl shadow-sm"
+      class="flex flex-wrap items-center justify-between gap-3 bg-surface-section border border-surface-border px-4 py-2.5 rounded-2xl shadow-sm"
     >
       <div class="flex items-center gap-2.5">
-        <span class="text-xs font-bold text-slate-400">نمط عرض السجلات التفصيلية:</span>
-        <div class="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <span class="text-xs font-bold text-text-muted">نمط عرض السجلات التفصيلية:</span>
+        <div class="inline-flex bg-surface-ground p-1 rounded-xl border border-surface-border">
           <button
             type="button"
             @click="setDetailedSubMode('flat')"
             :class="
               detailedSubMode === 'flat'
                 ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                : 'text-text-muted hover:text-text-primary'
             "
             class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-150"
           >
@@ -172,7 +172,7 @@
             :class="
               detailedSubMode === 'grouped'
                 ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                : 'text-text-muted hover:text-text-primary'
             "
             class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 flex items-center gap-1.5"
           >
@@ -186,15 +186,15 @@
         <button
           type="button"
           @click="setCurrentWeekRange"
-          class="text-xs text-indigo-400 hover:text-indigo-300 font-bold underline flex items-center gap-1.5 transition-colors"
+          class="text-xs text-indigo-700 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-bold underline flex items-center gap-1.5 transition-colors"
         >
           <span>📅 الأسبوع الحالي (افتراضي)</span>
         </button>
-        <span class="text-slate-700 hidden sm:inline">|</span>
+        <span class="text-text-muted hidden sm:inline">|</span>
         <button
           type="button"
           @click="setCurrentMonthRange"
-          class="text-xs text-slate-400 hover:text-slate-200 font-medium underline flex items-center gap-1.5 transition-colors"
+          class="text-xs text-text-muted hover:text-text-primary font-medium underline flex items-center gap-1.5 transition-colors"
         >
           <span>🗓️️ التبديل للشهر الحالي</span>
         </button>

@@ -1,7 +1,7 @@
 <!--src\modules\hr\views\internships\components\InternshipApplicationsFilter.vue-->
 <template>
   <div
-    class="bg-slate-900/40 p-4 rounded-2xl border border-slate-800/80 shadow-sm transition-all duration-300 text-right"
+    class="bg-surface-section p-4 rounded-2xl border border-surface-border shadow-sm transition-all duration-300 text-right"
   >
     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
       <div class="md:col-span-4">
@@ -34,7 +34,7 @@
           placeholder="من تاريخ"
           @update:model-value="$emit('update:dateFrom', $event)"
           clearable
-          class="!rounded-xl text-xs text-slate-300 relative uppercase"
+          class="!rounded-xl text-xs text-text-secondary relative uppercase"
         />
       </div>
 
@@ -46,7 +46,7 @@
           placeholder="إلى تاريخ"
           @update:model-value="$emit('update:dateTo', $event)"
           clearable
-          class="!rounded-xl text-xs text-slate-300 relative uppercase"
+          class="!rounded-xl text-xs text-text-secondary relative uppercase"
         />
       </div>
     </div>

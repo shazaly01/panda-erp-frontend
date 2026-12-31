@@ -225,7 +225,7 @@
                         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer select-none transition-all"
                         :class="
                           selectedPermissions.includes(perm.id)
-                            ? 'bg-primary/20 border-primary text-white font-bold shadow-xs'
+                            ? 'bg-primary/20 border-primary text-text-primary font-bold shadow-xs'
                             : 'bg-surface-ground border-surface-border text-text-secondary hover:border-text-muted'
                         "
                       >
@@ -282,7 +282,7 @@
                 class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer select-none transition-all"
                 :class="
                   selectedPermissions.includes(perm.id)
-                    ? 'bg-primary/10 border-primary text-white shadow-xs'
+                    ? 'bg-primary/10 border-primary text-text-primary shadow-xs'
                     : 'bg-surface-ground border-surface-border hover:border-surface-border/80'
                 "
               >
@@ -293,21 +293,10 @@
                   class="mt-1 h-4 w-4 rounded border-surface-border text-primary focus:ring-primary/50 cursor-pointer"
                 />
                 <div class="flex flex-col flex-1 min-w-0">
-                  <span
-                    class="text-sm font-bold truncate"
-                    :class="
-                      selectedPermissions.includes(perm.id) ? 'text-white' : 'text-text-primary'
-                    "
-                  >
+                  <span class="text-sm font-bold truncate text-text-primary">
                     {{ perm.action_display || perm.name }}
                   </span>
-                  <span
-                    class="text-[11px] font-mono truncate mt-0.5"
-                    :class="
-                      selectedPermissions.includes(perm.id) ? 'text-white/80' : 'text-text-muted'
-                    "
-                    dir="ltr"
-                  >
+                  <span class="text-[11px] font-mono truncate mt-0.5 text-text-muted" dir="ltr">
                     {{ perm.name }}
                   </span>
                 </div>

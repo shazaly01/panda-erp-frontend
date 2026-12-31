@@ -2,11 +2,11 @@
 <template>
   <div class="space-y-6 max-w-7xl mx-auto pb-12 animate-fadeIn p-4 sm:p-6 text-right" dir="rtl">
     <div
-      class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-800 pb-5"
+      class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-surface-border pb-5"
     >
       <div>
-        <h1 class="text-2xl font-black text-slate-100 tracking-tight">إدارة التوظيف والتدريب</h1>
-        <p class="text-xs md:text-sm text-slate-400 font-medium mt-1">
+        <h1 class="text-2xl font-black text-text-primary tracking-tight">إدارة التوظيف والتدريب</h1>
+        <p class="text-xs md:text-sm text-text-muted font-medium mt-1">
           مراجعة وفرز طلبات التوظيف والتدريب (الإلكترونية واليدوية)، وإدارة المعاينات والمتدربين
           النشطين وسجلات الأرشيف من شاشة موحدة.
         </p>
@@ -32,8 +32,8 @@
             :class="[
               'px-3 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 border shadow-sm',
               isRegistrationOpen
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-                : 'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20',
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/20',
               loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
             ]"
             :title="
@@ -56,8 +56,8 @@
             :class="[
               'px-3 py-2 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 border shadow-sm',
               isJobRegistrationOpen
-                ? 'bg-sky-500/10 text-sky-400 border-sky-500/30 hover:bg-sky-500/20'
-                : 'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20',
+                ? 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/20'
+                : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/20',
               loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
             ]"
             :title="
@@ -76,12 +76,12 @@
 
         <!-- روابط البوابة العامة (تدريب / توظيف) -->
         <div
-          class="flex items-center bg-slate-900/60 border border-slate-800 rounded-xl p-1 gap-1 shadow-inner"
+          class="flex items-center bg-surface-section border border-surface-border rounded-xl p-1 gap-1 shadow-inner"
         >
           <button
             @click="openPublicLink('internship')"
             type="button"
-            class="px-2.5 py-1.5 text-xs font-bold text-emerald-400 hover:bg-slate-800 rounded-lg transition-all duration-200 flex items-center gap-1"
+            class="px-2.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-surface-border/40 rounded-lg transition-all duration-200 flex items-center gap-1"
             title="فتح رابط التقديم للتدريب"
           >
             <span>رابط التدريب 🔗</span>
@@ -90,18 +90,18 @@
           <button
             @click="copyPublicLink('internship')"
             type="button"
-            class="px-2 py-1.5 text-xs font-bold text-slate-400 hover:bg-slate-800 rounded-lg transition-all duration-200"
+            class="px-2 py-1.5 text-xs font-bold text-text-muted hover:bg-surface-border/40 rounded-lg transition-all duration-200"
             title="نسخ رابط التقديم للتدريب"
           >
             📋
           </button>
 
-          <div class="w-[1px] h-4 bg-slate-800"></div>
+          <div class="w-[1px] h-4 bg-surface-ground"></div>
 
           <button
             @click="openPublicLink('employment')"
             type="button"
-            class="px-2.5 py-1.5 text-xs font-bold text-sky-400 hover:bg-slate-800 rounded-lg transition-all duration-200 flex items-center gap-1"
+            class="px-2.5 py-1.5 text-xs font-bold text-sky-700 dark:text-sky-400 hover:bg-surface-border/40 rounded-lg transition-all duration-200 flex items-center gap-1"
             title="فتح رابط التقديم للتوظيف"
           >
             <span>رابط التوظيف 🔗</span>
@@ -110,7 +110,7 @@
           <button
             @click="copyPublicLink('employment')"
             type="button"
-            class="px-2 py-1.5 text-xs font-bold text-slate-400 hover:bg-slate-800 rounded-lg transition-all duration-200"
+            class="px-2 py-1.5 text-xs font-bold text-text-muted hover:bg-surface-border/40 rounded-lg transition-all duration-200"
             title="نسخ رابط التقديم للتوظيف"
           >
             📋
@@ -122,7 +122,7 @@
     <!-- فلتر سريع حسب نوع الطلب (الكل / تدريب / توظيف) -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div
-        class="inline-flex items-center bg-slate-900/80 border border-slate-800 rounded-xl p-1 gap-1"
+        class="inline-flex items-center bg-surface-section border border-surface-border rounded-xl p-1 gap-1"
       >
         <button
           @click="switchApplicationType('')"
@@ -131,7 +131,7 @@
             'px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all',
             applicationTypeFilter === ''
               ? 'bg-slate-700 text-white shadow'
-              : 'text-slate-400 hover:text-slate-200',
+              : 'text-text-muted hover:text-text-primary',
           ]"
         >
           الكل
@@ -142,8 +142,8 @@
           :class="[
             'px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all',
             applicationTypeFilter === 'internship'
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-              : 'text-slate-400 hover:text-slate-200',
+              ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+              : 'text-text-muted hover:text-text-primary',
           ]"
         >
           التدريب الأكاديمي 🎓
@@ -154,8 +154,8 @@
           :class="[
             'px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all',
             applicationTypeFilter === 'employment'
-              ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
-              : 'text-slate-400 hover:text-slate-200',
+              ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+              : 'text-text-muted hover:text-text-primary',
           ]"
         >
           طلبات التوظيف 💼
@@ -164,7 +164,7 @@
     </div>
 
     <!-- أزرار تبويبات الفلترة حسب الصلاحيات -->
-    <div class="flex flex-wrap items-center gap-2 border-b border-slate-900 pb-2">
+    <div class="flex flex-wrap items-center gap-2 border-b border-surface-border pb-2">
       <button
         v-if="authStore.can('hr.internship_applications.view_pending')"
         @click="switchStatusFilter('pending')"
@@ -172,8 +172,8 @@
         :class="[
           'px-4 py-2.5 text-xs font-extrabold rounded-xl transition-all duration-300 border focus:outline-none',
           currentStatus === 'pending'
-            ? 'bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-md shadow-amber-500/5'
-            : 'bg-slate-900/40 text-slate-400 border-slate-800 hover:bg-slate-800/60 hover:text-slate-300',
+            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 shadow-md shadow-amber-500/5'
+            : 'bg-surface-section text-text-muted border-surface-border hover:bg-surface-border/40 hover:text-text-primary',
         ]"
       >
         الطلبات المعلقة ⏳
@@ -186,8 +186,8 @@
         :class="[
           'px-4 py-2.5 text-xs font-extrabold rounded-xl transition-all duration-300 border focus:outline-none',
           currentStatus === 'interview'
-            ? 'bg-sky-500/10 text-sky-400 border-sky-500/30 shadow-md shadow-sky-500/5'
-            : 'bg-slate-900/40 text-slate-400 border-slate-800 hover:bg-slate-800/60 hover:text-slate-300',
+            ? 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/30 shadow-md shadow-sky-500/5'
+            : 'bg-surface-section text-text-muted border-surface-border hover:bg-surface-border/40 hover:text-text-primary',
         ]"
       >
         قيد المعاينة 🗓️
@@ -200,8 +200,8 @@
         :class="[
           'px-4 py-2.5 text-xs font-extrabold rounded-xl transition-all duration-300 border focus:outline-none',
           currentStatus === 'approved'
-            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-md shadow-emerald-500/5'
-            : 'bg-slate-900/40 text-slate-400 border-slate-800 hover:bg-slate-800/60 hover:text-slate-300',
+            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 shadow-md shadow-emerald-500/5'
+            : 'bg-surface-section text-text-muted border-surface-border hover:bg-surface-border/40 hover:text-text-primary',
         ]"
       >
         تحت التدريب حالياً 🟢
@@ -214,8 +214,8 @@
         :class="[
           'px-4 py-2.5 text-xs font-extrabold rounded-xl transition-all duration-300 border focus:outline-none',
           currentStatus === 'completed'
-            ? 'bg-rose-500/10 text-rose-400 border-rose-500/30 shadow-md shadow-rose-500/5'
-            : 'bg-slate-900/40 text-slate-400 border-slate-800 hover:bg-slate-800/60 hover:text-slate-300',
+            ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30 shadow-md shadow-rose-500/5'
+            : 'bg-surface-section text-text-muted border-surface-border hover:bg-surface-border/40 hover:text-text-primary',
         ]"
       >
         المنتهية فترتهم 🔴
@@ -228,8 +228,8 @@
         :class="[
           'px-4 py-2.5 text-xs font-extrabold rounded-xl transition-all duration-300 border focus:outline-none',
           currentStatus === 'rejected'
-            ? 'bg-slate-500/10 text-slate-400 border-slate-500/30 shadow-md shadow-slate-500/5'
-            : 'bg-slate-900/40 text-slate-400 border-slate-800 hover:bg-slate-800/60 hover:text-slate-300',
+            ? 'bg-slate-500/20 text-text-primary border-slate-500/40 shadow-md shadow-slate-500/5'
+            : 'bg-surface-section text-text-muted border-surface-border hover:bg-surface-border/40 hover:text-text-primary',
         ]"
       >
         الطلبات المرفوضة ❌
@@ -277,11 +277,11 @@
       @click.self="closeIdentityCardPrint"
     >
       <div
-        class="relative max-w-4xl w-full max-h-[95vh] overflow-y-auto overflow-x-hidden bg-slate-900 border border-slate-800 p-6 rounded-[2rem] shadow-2xl animate-scaleIn text-right"
+        class="relative max-w-4xl w-full max-h-[95vh] overflow-y-auto overflow-x-hidden bg-surface-section border border-surface-border p-6 rounded-[2rem] shadow-2xl animate-scaleIn text-right"
       >
         <button
           @click="closeIdentityCardPrint"
-          class="absolute top-4 left-4 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 p-2 rounded-xl transition-colors"
+          class="absolute top-4 left-4 text-text-muted hover:text-text-primary bg-surface-ground hover:bg-surface-border/40 p-2 rounded-xl transition-colors"
           type="button"
         >
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

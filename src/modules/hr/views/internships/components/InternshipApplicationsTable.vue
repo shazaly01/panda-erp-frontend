@@ -1,7 +1,7 @@
 <!--src\modules\hr\views\internships\components\InternshipApplicationsTable.vue--->
 <template>
   <AppCard
-    class="overflow-hidden bg-slate-900/20 border border-slate-800/80 shadow-xl rounded-2xl text-right"
+    class="overflow-hidden bg-surface-section border border-surface-border shadow-xl rounded-2xl text-right"
     dir="rtl"
   >
     <!-- شريط الترقيم العلوي مع موازنة الهامش العلوي والسفلي -->
@@ -15,14 +15,14 @@
       :headers="tableHeaders"
       :items="applications"
       :is-loading="loading"
-      class="cursor-pointer hover:[&_tbody_tr]:bg-slate-800/30 transition-all text-xs"
+      class="cursor-pointer transition-all text-xs"
       @row-click="$emit('row-click', $event)"
     >
       <template #cell-applicant_info="{ item }">
         <div class="flex items-center gap-3 py-1">
           <!-- صورة المتقدم الشخصية (Avatar) -->
           <div
-            class="w-10 h-10 rounded-full overflow-hidden border border-slate-700/80 bg-slate-800 shrink-0 shadow-sm relative group"
+            class="w-10 h-10 rounded-full overflow-hidden border border-surface-border bg-surface-ground shrink-0 shadow-sm relative group"
           >
             <img
               v-if="item.photo_url"
@@ -32,7 +32,7 @@
             />
             <div
               v-else
-              class="w-full h-full flex items-center justify-center text-[10px] font-black text-slate-400 bg-slate-900/80"
+              class="w-full h-full flex items-center justify-center text-[10px] font-black text-text-muted bg-surface-section"
             >
               {{ item.application_type === 'employment' ? '💼' : 'HR' }}
             </div>
@@ -41,11 +41,11 @@
           <!-- التفاصيل النصية للمتقدم -->
           <div class="flex flex-col gap-1 justify-center">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span class="font-extrabold text-sm text-slate-100 tracking-wide">
+              <span class="font-extrabold text-sm text-text-primary tracking-wide">
                 {{ item.full_name }}
               </span>
-              <span class="text-slate-700 font-bold">|</span>
-              <span class="text-xs text-slate-400 font-mono font-semibold">
+              <span class="text-text-muted font-bold">|</span>
+              <span class="text-xs text-text-muted font-mono font-semibold">
                 {{ item.phone }}
               </span>
             </div>
@@ -56,8 +56,8 @@
                 :class="[
                   'inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded border',
                   item.application_type === 'employment'
-                    ? 'bg-sky-500/10 text-sky-300 border-sky-500/25'
-                    : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25',
+                    ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
+                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
                 ]"
               >
                 {{ item.application_type === 'employment' ? '💼 توظيف' : '🎓 تدريب' }}
@@ -69,8 +69,8 @@
                 :class="[
                   'inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded border',
                   item.source === 'manual'
-                    ? 'bg-indigo-500/10 text-indigo-300 border-indigo-500/25'
-                    : 'bg-slate-900 text-slate-400 border-slate-800',
+                    ? 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25'
+                    : 'bg-surface-section text-text-muted border-surface-border',
                 ]"
               >
                 {{ item.source === 'manual' ? 'إدخال يدوي' : 'إلكتروني' }}
@@ -78,7 +78,7 @@
 
               <span
                 v-if="item.national_id"
-                class="inline-block text-[10px] font-mono font-bold text-slate-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded shadow-sm"
+                class="inline-block text-[10px] font-mono font-bold text-text-muted bg-surface-ground border border-surface-border px-2 py-0.5 rounded shadow-sm"
               >
                 هوية: {{ item.national_id }}
               </span>
@@ -91,11 +91,11 @@
         <div class="py-1">
           <span
             v-if="item.tracking_code"
-            class="inline-block font-mono font-black text-xs text-indigo-400 bg-indigo-950/40 border border-indigo-800/50 px-3 py-1 rounded-lg tracking-widest shadow-inner"
+            class="inline-block font-mono font-black text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-3 py-1 rounded-lg tracking-widest shadow-inner"
           >
             {{ item.tracking_code }}
           </span>
-          <span v-else class="text-slate-600 font-bold italic font-sans text-[11px]">لا يوجد</span>
+          <span v-else class="text-text-muted font-bold italic font-sans text-[11px]">لا يوجد</span>
         </div>
       </template>
 
@@ -104,11 +104,11 @@
         <div class="py-1">
           <span
             v-if="item.created_at"
-            class="inline-block font-mono text-xs font-extrabold text-amber-300/90 bg-amber-950/30 border border-amber-800/40 px-2.5 py-1 rounded-lg shadow-sm"
+            class="inline-block font-mono text-xs font-extrabold text-amber-700 dark:text-amber-300/90 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg shadow-sm"
           >
             {{ formatDate(item.created_at) }}
           </span>
-          <span v-else class="text-slate-600 font-bold italic text-[11px]">غير محدد</span>
+          <span v-else class="text-text-muted font-bold italic text-[11px]">غير محدد</span>
         </div>
       </template>
 
@@ -121,16 +121,16 @@
         >
           <span
             v-if="item.position?.title || item.position?.name"
-            class="font-extrabold text-xs text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20"
+            class="font-extrabold text-xs text-sky-700 dark:text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20"
           >
             {{ item.position?.title || item.position?.name }}
           </span>
-          <span v-if="item.qualification" class="font-bold text-xs text-slate-300">
+          <span v-if="item.qualification" class="font-bold text-xs text-text-secondary">
             {{ item.qualification }}
           </span>
           <span
             v-if="item.experience_years !== null && item.experience_years !== undefined"
-            class="text-[11px] text-slate-400 font-semibold"
+            class="text-[11px] text-text-muted font-semibold"
           >
             ({{ item.experience_years }} سنوات خبرة)
           </span>
@@ -140,7 +140,7 @@
             target="_blank"
             rel="noopener noreferrer"
             @click.stop
-            class="text-[10px] font-black text-indigo-300 hover:text-indigo-200 bg-indigo-500/15 hover:bg-indigo-500/25 px-2 py-0.5 rounded-md border border-indigo-500/30 transition-colors"
+            class="text-[10px] font-black text-indigo-700 dark:text-indigo-300 hover:text-indigo-800 dark:hover:text-indigo-200 bg-indigo-500/15 hover:bg-indigo-500/25 px-2 py-0.5 rounded-md border border-indigo-500/30 transition-colors"
           >
             📄 السيرة الذاتية
           </a>
@@ -148,7 +148,7 @@
             v-if="
               !item.position?.title && !item.position?.name && !item.qualification && !item.cv_url
             "
-            class="text-slate-500 text-[11px] italic"
+            class="text-text-muted text-[11px] italic"
           >
             طلب توظيف مباشر
           </span>
@@ -156,18 +156,18 @@
 
         <!-- حالة التدريب الأكاديمي -->
         <div v-else class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1">
-          <span class="font-bold text-xs text-slate-300">
+          <span class="font-bold text-xs text-text-secondary">
             {{ item.academic_institution || 'غير محدد' }}
           </span>
           <template v-if="item.academic_major">
-            <span class="text-slate-700 font-bold">-</span>
-            <span class="text-[11px] text-slate-400 font-medium">
+            <span class="text-text-muted font-bold">-</span>
+            <span class="text-[11px] text-text-muted font-medium">
               {{ item.academic_major }}
             </span>
           </template>
           <span
             v-if="item.required_training_hours"
-            class="text-[10px] font-black text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/25 shadow-inner"
+            class="text-[10px] font-black text-indigo-700 dark:text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/25 shadow-inner"
           >
             المطلوب: {{ item.required_training_hours }} ساعة
           </span>
@@ -180,9 +180,9 @@
           v-if="getEffectiveStatus(item) === 'interview'"
           class="flex items-center gap-1.5 py-1 text-xs font-semibold"
         >
-          <span class="text-slate-500 font-bold text-[11px]">المعاينة:</span>
+          <span class="text-text-muted font-bold text-[11px]">المعاينة:</span>
           <span
-            class="font-mono text-sky-400 font-bold tracking-wide bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20"
+            class="font-mono text-sky-700 dark:text-sky-400 font-bold tracking-wide bg-sky-500/10 px-2 py-0.5 rounded border border-sky-500/20"
             dir="ltr"
           >
             {{ item.interview_date || 'قيد التحديد' }}
@@ -195,22 +195,22 @@
           class="flex flex-wrap items-center gap-x-4 gap-y-1 py-1 text-xs font-semibold"
         >
           <div class="flex items-center gap-1.5">
-            <span class="text-slate-500 font-bold text-[11px]">من:</span>
+            <span class="text-text-muted font-bold text-[11px]">من:</span>
             <span
-              class="font-mono text-emerald-400 font-bold tracking-wide bg-emerald-500/5 px-1.5 py-0.5 rounded"
+              class="font-mono text-emerald-700 dark:text-emerald-400 font-bold tracking-wide bg-emerald-500/5 px-1.5 py-0.5 rounded"
               >{{ item.internship_start_date }}</span
             >
           </div>
           <div class="flex items-center gap-1.5">
-            <span class="text-slate-500 font-bold text-[11px]">إلى:</span>
+            <span class="text-text-muted font-bold text-[11px]">إلى:</span>
             <span
-              class="font-mono text-rose-400 font-bold tracking-wide bg-rose-500/5 px-1.5 py-0.5 rounded"
+              class="font-mono text-rose-700 dark:text-rose-400 font-bold tracking-wide bg-rose-500/5 px-1.5 py-0.5 rounded"
               >{{ item.internship_end_date }}</span
             >
           </div>
         </div>
 
-        <span v-else class="text-slate-600 text-[11px] italic">لم تُحدد الفترة بعد</span>
+        <span v-else class="text-text-muted text-[11px] italic">لم تُحدد الفترة بعد</span>
       </template>
 
       <template #cell-status="{ item }">
@@ -231,7 +231,7 @@
           <button
             v-if="item.status === 'approved' || item.status === 'training' || item.approved_barcode"
             @click.stop="$emit('print-card', item)"
-            class="p-1.5 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-950/60 rounded-xl border border-indigo-800/30 transition-all flex items-center justify-center shadow-sm hover:scale-105"
+            class="p-1.5 text-indigo-700 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:bg-indigo-500/20 rounded-xl border border-indigo-500/30 transition-all flex items-center justify-center shadow-sm hover:scale-105"
             title="عرض وطباعة بطاقة الهوية الرسمية"
           >
             <svg
@@ -250,10 +250,10 @@
           </button>
           <span
             v-else-if="getEffectiveStatus(item) === 'interview'"
-            class="text-sky-400 text-[10px] font-bold pl-2"
+            class="text-sky-700 dark:text-sky-400 text-[10px] font-bold pl-2"
             >قيد المعاينة</span
           >
-          <span v-else class="text-slate-600 text-[10px] font-medium pl-2 italic"
+          <span v-else class="text-text-muted text-[10px] font-medium pl-2 italic"
             >بانتظار الإجراء</span
           >
         </div>
@@ -326,16 +326,16 @@ const statusLabel = (item) => {
 const statusClasses = (item) => {
   const status = getEffectiveStatus(item)
   const classes = {
-    pending: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    interview: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
-    approved: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    training: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    active: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    completed: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-    converted: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-    rejected: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+    pending: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
+    interview: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20',
+    approved: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+    training: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+    active: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
+    completed: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+    converted: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
+    rejected: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
   }
-  return classes[status] || 'bg-slate-800 text-slate-400 border-slate-700'
+  return classes[status] || 'bg-surface-ground text-text-muted border-surface-border'
 }
 
 const statusDotClasses = (item) => {

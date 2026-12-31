@@ -21,8 +21,8 @@
               class="px-2 py-0.5 text-[9px] font-black rounded-md border tracking-wide transition-all"
               :class="
                 item.employment_type === 'intern'
-                  ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
-                  : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                  ? 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20'
+                  : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'
               "
             >
               {{ item.employment_type === 'intern' ? 'متدرب' : 'موظف' }}
@@ -85,7 +85,7 @@
 
           <span
             v-if="item.early_leave_minutes > 0"
-            class="text-amber-600 dark:text-amber-400 font-bold"
+            class="text-amber-700 dark:text-amber-400 font-bold"
           >
             خروج مبكر: {{ item.early_leave_minutes }} دقيقة
           </span>
