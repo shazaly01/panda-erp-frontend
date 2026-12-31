@@ -140,6 +140,23 @@ html:not(.dark) button.rounded-lg.border {
     background-image 0.14s ease;
 }
 
+/* الزر الملوّن (كتابته فاتحة دائماً أو عند مرور المؤشر) يحتفظ بلونه: التدرج الأبيض يخفي كتابته */
+html:not(.dark)
+  button.border:is(.rounded-xl, .rounded-lg):is(
+    .text-white,
+    .text-slate-300,
+    .text-sky-300,
+    .text-emerald-300,
+    .text-amber-300,
+    .bg-slate-800
+  ),
+html:not(.dark) button.border:is(.rounded-xl, .rounded-lg)[class~='hover:text-white']:hover,
+html:not(.dark)
+  .group:hover
+  button.border:is(.rounded-xl, .rounded-lg)[class~='group-hover:text-white'] {
+  background-image: none;
+}
+
 html:not(.dark) button.rounded-xl.border:hover,
 html:not(.dark) button.rounded-lg.border:hover {
   transform: translateY(-1px);
@@ -158,7 +175,7 @@ html:not(.dark) button.rounded-lg.border:active {
 }
 
 /* إبراز الزر النشط (مثل زر السداد المختار) بلمعة برتقالية دافئة */
-html:not(.dark) button[aria-pressed='true'] {
+html:not(.dark) button[aria-pressed='true']:not(.text-white) {
   background-image: linear-gradient(
     180deg,
     rgba(255, 251, 245, 1) 0%,
