@@ -15,7 +15,7 @@
         :key="num"
         type="button"
         @click="pressNum(num)"
-        class="h-14 bg-slate-900/60 hover:bg-slate-800/80 active:scale-95 border border-slate-800/50 hover:border-slate-700 text-white font-mono text-xl font-bold rounded-xl transition-all duration-150 flex items-center justify-center"
+        class="h-14 bg-slate-900/60 hover:bg-slate-800/80 active:scale-95 ring-1 ring-inset ring-slate-800/50 hover:ring-slate-700 text-white font-mono text-xl font-bold rounded-xl transition-all duration-150 flex items-center justify-center"
       >
         {{ num }}
       </button>
@@ -23,7 +23,7 @@
       <button
         type="button"
         @click="pressBackspace"
-        class="h-14 bg-rose-950/30 hover:bg-rose-900/40 active:scale-95 border border-rose-900/30 text-rose-400 font-bold rounded-xl transition-all duration-150 flex items-center justify-center"
+        class="h-14 bg-rose-950/30 hover:bg-rose-900/40 active:scale-95 ring-1 ring-inset ring-rose-900/30 text-rose-400 font-bold rounded-xl transition-all duration-150 flex items-center justify-center"
         title="حذف رقم"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -39,7 +39,7 @@
       <button
         type="button"
         @click="pressNum(0)"
-        class="h-14 bg-slate-900/60 hover:bg-slate-800/80 active:scale-95 border border-slate-800/50 hover:border-slate-700 text-white font-mono text-xl font-bold rounded-xl transition-all duration-150 flex items-center justify-center"
+        class="h-14 bg-slate-900/60 hover:bg-slate-800/80 active:scale-95 ring-1 ring-inset ring-slate-800/50 hover:ring-slate-700 text-white font-mono text-xl font-bold rounded-xl transition-all duration-150 flex items-center justify-center"
       >
         0
       </button>

@@ -42,7 +42,7 @@
             v-if="sale?.id"
             type="button"
             @click="openPrintPage"
-            class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer border border-slate-700"
+            class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ring-1 ring-inset ring-slate-700"
             title="طباعة إيصال 80mm"
           >
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

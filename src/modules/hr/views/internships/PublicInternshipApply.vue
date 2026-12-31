@@ -687,7 +687,7 @@
                 <button
                   @click="downloadTrackedBadgeImage"
                   :disabled="isProcessingTrackedImage"
-                  class="flex-1 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white rounded-xl py-3 px-4 text-xs font-bold shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60"
+                  class="flex-1 bg-slate-900 hover:bg-slate-800 text-white rounded-xl py-3 px-4 text-xs font-bold shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
