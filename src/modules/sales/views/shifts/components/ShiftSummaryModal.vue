@@ -286,6 +286,17 @@
                           {{ formatCurrency(summaryValues.netCard) }}
                         </td>
                       </tr>
+                      <tr v-if="Number(activeTotals?.points_sales) > 0">
+                        <td class="p-2 font-bold text-violet-700">
+                          مدفوع بنقاط الولاء
+                          <span class="block text-[10px] font-normal text-slate-500 mt-0.5">
+                            ليس في الدرج ولا في البنك
+                          </span>
+                        </td>
+                        <td class="p-2 text-left font-mono font-black text-violet-700">
+                          {{ formatCurrency(activeTotals.points_sales) }}
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>

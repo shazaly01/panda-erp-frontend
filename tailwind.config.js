@@ -27,6 +27,7 @@ export default {
         success: 'rgb(var(--color-success) / <alpha-value>)',
         warning: 'rgb(var(--color-warning) / <alpha-value>)',
         info: 'rgb(var(--color-info) / <alpha-value>)',
+        points: 'rgb(var(--color-points) / <alpha-value>)',
 
         'surface-ground': 'rgb(var(--color-surface-ground) / <alpha-value>)',
         'surface-header': 'rgb(var(--color-surface-header) / <alpha-value>)',

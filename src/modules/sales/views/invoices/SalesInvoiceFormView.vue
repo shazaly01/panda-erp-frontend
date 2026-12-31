@@ -31,6 +31,7 @@ const {
   headerDiscountAmount,
   headerVatAmount,
   headerGrandTotal,
+  savedPointsAmount,
   getValidationError,
   handleSubmit,
   handleCancel,
@@ -219,6 +220,8 @@ onBeforeUnmount(() => {
       v-model:cashAmount="form.cash_amount"
       v-model:bankAmount="form.bank_amount"
       v-model:paymentMode="form.payment_mode"
+      v-model:pointsAmount="form.points_amount"
+      :saved-points-amount="savedPointsAmount"
       :subtotal="headerSubtotal"
       :discount-amount="headerDiscountAmount"
       :vat-amount="headerVatAmount"

@@ -40,7 +40,7 @@ export default {
   },
 
   // البحث الفوري المعزول بالباركود أو السيريال أو الاسم
-  searchProducts(id, params = {}) {
-    return apiClient.get(`${resource}/${id}/search`, { params })
+  searchProducts(id, params = {}, config = {}) {
+    return apiClient.get(`${resource}/${id}/search`, { ...config, params })
   },
 }

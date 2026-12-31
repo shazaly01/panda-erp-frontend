@@ -43,7 +43,7 @@
             type="button"
             @click="openPrintPage"
             class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer border border-slate-700"
-            title="فتح نافذة الطباعة الكاملة"
+            title="طباعة إيصال 80mm"
           >
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
@@ -187,6 +187,12 @@
                   </td>
                   <td class="p-1.5 font-bold text-slate-900">
                     {{ item.product_name || item.item_name || item.name || '-' }}
+                    <span
+                      v-if="item.loyalty_offer_name"
+                      class="block text-[10px] font-bold text-emerald-700"
+                    >
+                      عرض: {{ item.loyalty_offer_name }}
+                    </span>
                   </td>
                   <td class="p-1.5 text-center text-slate-600 text-[10px]">
                     {{ item.unit_name || resolveUnitName(item) || '-' }}
@@ -245,7 +251,45 @@
                   <span>{{ formatNumber(normalizedSale.total_amount || 0) }}</span>
                 </div>
               </div>
+
+              <div
+                v-if="Number(normalizedSale.points_amount) > 0"
+                class="flex justify-between items-center px-1 text-violet-700"
+              >
+                <span class="font-bold text-[10px]">مدفوع بالنقاط:</span>
+                <span class="font-mono font-bold text-left">
+                  {{ formatNumber(normalizedSale.points_amount) }}
+                </span>
+              </div>
             </div>
+          </div>
+
+          <!-- 4.5 نقاط العميل -->
+          <div
+            v-if="normalizedSale.loyalty"
+            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs"
+          >
+            <span v-if="normalizedSale.loyalty.points_earned > 0" class="text-slate-600">
+              كسب من هذه الفاتورة
+              <strong class="text-violet-700">{{
+                pointsText(normalizedSale.loyalty.points_earned)
+              }}</strong>
+            </span>
+            <span v-else-if="normalizedSale.loyalty.earn_blocked" class="text-slate-600">
+              {{ normalizedSale.loyalty.earn_blocked }}
+            </span>
+            <span v-if="normalizedSale.loyalty.points_redeemed > 0" class="text-slate-600">
+              صرف
+              <strong class="text-violet-700">{{
+                pointsText(normalizedSale.loyalty.points_redeemed)
+              }}</strong>
+            </span>
+            <span v-if="normalizedSale.loyalty.points_balance !== undefined" class="text-slate-600">
+              رصيده الآن
+              <strong class="text-violet-700">{{
+                pointsText(normalizedSale.loyalty.points_balance)
+              }}</strong>
+            </span>
           </div>
 
           <!-- 5. التوقيعات الرسمية -->
@@ -273,6 +317,9 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useCustomerStore } from '@/modules/sales/stores/customerStore'
 import { useToast } from 'vue-toastification'
+import { pointsText } from '@/modules/loyalty/format'
+import { buildSalesReceiptHtml } from '@/modules/sales/views/invoices/utils/salesReceiptPrintBuilder'
+import { openThermalReceiptWindow } from '@/modules/sales/views/pos/utils/posTablePrintBuilder'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -303,6 +350,7 @@ const normalizedSale = computed(() => {
     const parts = []
     if (cash > 0) parts.push('نقدي')
     if (bank > 0) parts.push('بنكي')
+    if (Number(props.sale.points_amount) > 0) parts.push('نقاط')
     if (parts.length === 0) parts.push('آجل')
     paymentLabel = parts.join(' + ')
   }
@@ -369,7 +417,7 @@ onBeforeUnmount(() => {
 
 const openPrintPage = () => {
   if (props.sale?.id) {
-    window.open(`/print/sales/invoices/${props.sale.id}`, '_blank')
+    openThermalReceiptWindow(buildSalesReceiptHtml(normalizedSale.value, companyName))
   }
 }
 

@@ -22,7 +22,9 @@
                   {{ isTouchMenu ? 'الطاولات المفتوحة والطلبات المعلّقة' : 'السلال المعلّقة' }}
                 </h2>
                 <p class="text-[11px] text-text-muted">
-                  مسودات الوردية الحالية ({{ orders.length }})
+                  مسودات الوردية الحالية ({{ orders.length }})<template v-if="beforeOffers">
+                    · المبالغ قبل العروض</template
+                  >
                 </p>
               </div>
             </div>
@@ -205,6 +207,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   activeDraftId: { type: [Number, String], default: null },
   isTouchMenu: { type: Boolean, default: false },
+  beforeOffers: { type: Boolean, default: false }, // تُحفظ بسعرها الأصلي، ويُحسب العرض عند التحصيل
 })
 
 const emit = defineEmits(['update:modelValue', 'refresh', 'resume', 'checkout', 'delete'])

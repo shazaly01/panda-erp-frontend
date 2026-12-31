@@ -334,6 +334,34 @@
         </div>
       </div>
 
+      <!-- ما دُفع بالنقاط: يمكن تقليله فتعود نقاطه إلى العميل، وزيادته من الكاشير وحده -->
+      <div v-if="savedPointsAmount > 0" class="space-y-1">
+        <label for="invoice-points-amount" class="text-xs font-bold text-text-secondary">
+          مدفوع بالنقاط
+        </label>
+        <div
+          class="relative flex h-9 w-full items-center rounded-lg border border-points/40 bg-surface-ground"
+        >
+          <AppCurrencyInput
+            id="invoice-points-amount"
+            :model-value="pointsAmountModel"
+            symbol=""
+            :precision="2"
+            variant="sales"
+            input-class="h-9 !px-2 !text-left !font-mono !font-bold !text-xs !text-points"
+            @update:model-value="setPointsAmount"
+            @focus="selectPaymentAmount"
+          />
+        </div>
+        <p v-if="pointsAmountModel > savedPointsAmount" class="text-danger text-[10px] font-bold">
+          لا يزيد عن {{ formatCurrency(savedPointsAmount) }} المدفوعة وقت البيع.
+        </p>
+        <p v-else-if="pointsAmountModel < savedPointsAmount" class="text-xs text-text-secondary">
+          تعود إلى رصيد العميل نقاط قيمتها
+          {{ formatCurrency(savedPointsAmount - pointsAmountModel) }}.
+        </p>
+      </div>
+
       <p v-if="amountsExceedTotal" class="text-danger text-[10px] font-bold leading-relaxed">
         مجموع النقد والبنك أكبر من إجمالي الفاتورة.
       </p>
@@ -452,6 +480,7 @@ const serviceChargeModel = defineModel('serviceCharge', { type: Number, default:
 const deliveryFeeModel = defineModel('deliveryFee', { type: Number, default: 0 })
 const cashAmountModel = defineModel('cashAmount', { type: Number, default: 0 })
 const bankAmountModel = defineModel('bankAmount', { type: Number, default: 0 })
+const pointsAmountModel = defineModel('pointsAmount', { type: Number, default: 0 })
 const paymentModeModel = defineModel('paymentMode', { type: String, default: 'bank' })
 
 const props = defineProps({
@@ -459,6 +488,7 @@ const props = defineProps({
   discountAmount: { type: Number, default: 0 },
   vatAmount: { type: Number, default: 0 },
   grandTotal: { type: Number, required: true },
+  savedPointsAmount: { type: Number, default: 0 },
   validationErrors: { type: Object, default: () => null },
 })
 
@@ -506,8 +536,24 @@ const selectPaymentAmount = (event) => {
   }
 }
 
+const setPointsAmount = (value) => {
+  pointsAmountModel.value = Math.max(0, toAmount(value))
+}
+
+// النقد والبنك يغطيان ما بقي بعد النقاط
+const payableTotal = computed(() =>
+  Math.max(0, toAmount(props.grandTotal) - toAmount(pointsAmountModel.value)),
+)
+
 const paidAmount = computed(() => {
-  return Math.round((toAmount(cashAmountModel.value) + toAmount(bankAmountModel.value)) * 100) / 100
+  return (
+    Math.round(
+      (toAmount(cashAmountModel.value) +
+        toAmount(bankAmountModel.value) +
+        toAmount(pointsAmountModel.value)) *
+        100,
+    ) / 100
+  )
 })
 
 const remainingAmount = computed(() => {
@@ -527,7 +573,7 @@ const modeButtonClass = (mode) => [
 
 const selectPaymentMode = (mode) => {
   const previousMode = paymentModeModel.value
-  const total = Math.round(toAmount(props.grandTotal) * 100) / 100
+  const total = Math.round(payableTotal.value * 100) / 100
   paymentModeModel.value = mode
 
   if (mode === 'bank') {
@@ -555,7 +601,7 @@ const selectPaymentMode = (mode) => {
 }
 
 watch(
-  () => props.grandTotal,
+  payableTotal,
   (newTotal) => {
     const total = Math.round(toAmount(newTotal) * 100) / 100
 

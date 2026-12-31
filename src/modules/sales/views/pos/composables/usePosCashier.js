@@ -6,6 +6,7 @@ import posTableService from '@/modules/sales/services/posTable.service'
 import salesInvoiceService from '@/modules/sales/services/salesInvoice.service'
 import { useSalesInvoiceStore } from '@/modules/sales/stores/salesInvoiceStore'
 import { useCustomerStore } from '@/modules/sales/stores/customerStore'
+import { useCashierLoyalty } from '@/modules/loyalty/composables/useCashierLoyalty'
 import { formatCurrency } from '@/utils/formatters'
 import {
   buildKitchenTicketHtml,
@@ -16,6 +17,9 @@ import {
 const STORAGE_KEY_AUTO_PREVIEW = 'erp_pos_auto_preview'
 const STORAGE_KEY_AUTO_KITCHEN = 'erp_pos_auto_kitchen_ticket'
 const BROADCAST_CHANNEL_NAME = 'erp_pos_sales_channel'
+
+// رمز لم يصل رده خلال هذه المهلة يُعرض للكاشير ليعيد المحاولة، فلا يوقف ما بعده
+const SCAN_TIMEOUT = 10000
 
 const roundMoney = (value) => {
   const num = Number(value)
@@ -215,9 +219,15 @@ export function usePosCashier(shiftRef, terminalRef) {
     return row
   }
 
+  const clearLineOffer = (line) => {
+    line.loyalty_offer_id = null
+    line.loyalty_offer_name = ''
+  }
+
   const clearLineProduct = (index) => {
     const line = cartItems.value[index]
     if (!line) return
+    clearLineOffer(line)
     line.id = null
     line.product_id = null
     line.sku = ''
@@ -319,6 +329,36 @@ export function usePosCashier(shiftRef, terminalRef) {
   const hasMinPriceViolation = computed(() =>
     validCartItems.value.some((item) => isLinePriceBelowMin(item)),
   )
+
+  // =========================================================
+  // 6.5 ولاء العميل (لا يفعل شيئاً إذا كان الموديول مقفلاً)
+  // =========================================================
+  const findCashCustomer = () =>
+    (customerStore.selectorCustomers || []).find((c) => {
+      const name = (c.name || '').trim()
+      return name.includes('عميل عام') || name.includes('عميل مباشر') || name.includes('نقدي')
+    })
+
+  // العميل الذي ستُسجَّل عليه الفاتورة، ومنه تُحسب العروض والنقاط
+  const salePartnerId = computed(() => {
+    const id =
+      partnerId.value || terminalRef.value?.default_partner_id || findCashCustomer()?.id || null
+    return id ? Number(id) : null
+  })
+
+  const loyalty = useCashierLoyalty({
+    terminalId,
+    lines: validCartItems,
+    salePartnerId,
+    invoiceId: activeDraftId,
+    discountType,
+    discountValue,
+    serviceCharge: effectiveServiceCharge,
+    deliveryFee: effectiveDeliveryFee,
+    grandTotal,
+    recalculateLine,
+    addProduct: (...args) => addProductToCart(...args),
+  })
 
   // =========================================================
   // 7. أدوات الوحدات والحد الأدنى للسعر والمخزون والأنيميشن
@@ -437,8 +477,9 @@ export function usePosCashier(shiftRef, terminalRef) {
         quantity: Number(item.quantity) || 1,
         unit_price: Number(item.unit_price) || 0,
         min_allowed_price: Number(item.min_allowed_price) || 0,
-        discount_type: item.discount_type || 'fixed',
-        discount_value: Number(item.discount_value) || 0,
+        // خصم العرض يُحسب من جديد عند الاستعادة
+        discount_type: item.loyalty_offer_id ? 'fixed' : item.discount_type || 'fixed',
+        discount_value: item.loyalty_offer_id ? 0 : Number(item.discount_value) || 0,
         tax_rate: Number(item.tax_rate) || 0,
         base_stock: item.base_stock ?? null,
         inventory_policy: item.inventory_policy || 'direct_deduction',
@@ -461,6 +502,7 @@ export function usePosCashier(shiftRef, terminalRef) {
         notes: notes.value,
         partnerId: partnerId.value,
         customerNameText: customerNameText.value,
+        offerCode: loyalty.offerCode,
         items: serializedItems,
         updated_at: Date.now(),
       }
@@ -504,6 +546,7 @@ export function usePosCashier(shiftRef, terminalRef) {
       notes.value = parsed.notes || ''
       partnerId.value = parsed.partnerId || null
       customerNameText.value = parsed.customerNameText || ''
+      loyalty.setCode(parsed.offerCode)
 
       cartItems.value = (Array.isArray(parsed.items) ? parsed.items : [])
         .filter((it) => Boolean(it.product_id))
@@ -545,6 +588,7 @@ export function usePosCashier(shiftRef, terminalRef) {
       notes,
       partnerId,
       customerNameText,
+      () => loyalty.offerCode,
     ],
     () => {
       if (shiftId.value) {
@@ -655,6 +699,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     row.min_allowed_price = minAllowed
     row.discount_type = 'fixed'
     row.discount_value = 0
+    clearLineOffer(row)
     row.tax_rate = 0
     row.base_stock =
       product.available_quantity !== undefined && product.available_quantity !== null
@@ -674,6 +719,25 @@ export function usePosCashier(shiftRef, terminalRef) {
       focusIndex: rowIndex,
       line: row,
     }
+  }
+
+  /**
+   * إضافة صنف ممسوح في سطر جديد قبل السطر المحدد، فيبقى السطر الذي يكتب فيه الكاشير كما هو
+   */
+  const addScannedProduct = (product, quantity, beforeUid) => {
+    ensureTrailingEmptyRow()
+    const beforeIndex = cartItems.value.findIndex((row) => row.uid === beforeUid)
+    const index = beforeIndex !== -1 ? beforeIndex : cartItems.value.length - 1
+
+    cartItems.value.splice(index, 0, createEmptyCartRow())
+    const result = selectProductInRow(index, product, quantity)
+    if (result && !result.merged) return result
+
+    // زاد الكمية في سطر موجود، فلا حاجة إلى السطر الجديد
+    removeCartItem(index)
+    if (!result) return null
+    const targetIndex = result.targetIndex > index ? result.targetIndex - 1 : result.targetIndex
+    return { ...result, targetIndex }
   }
 
   /**
@@ -870,6 +934,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     const line = cartItems.value[index]
     if (!line || !line.product_id) return
     if (type) line.discount_type = type
+    clearLineOffer(line)
     const parsed = Number(value)
     line.discount_value = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
     recalculateLine(line)
@@ -916,6 +981,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     notes.value = ''
     partnerId.value = null
     customerNameText.value = ''
+    loyalty.reset()
     clearCartStorage()
     ensureTrailingEmptyRow()
   }
@@ -1041,8 +1107,15 @@ export function usePosCashier(shiftRef, terminalRef) {
     return localMatches
   }
 
+  let searchSequence = 0 // نتائج آخر بحث وحدها تُعرض، مهما تأخر رد سابق
+  const showSearchResults = (results) => {
+    searchSequence++
+    searchResults.value = results
+  }
+
   const searchTerminalProducts = async (rawQuery, limit = 15) => {
     const { multiplier, cleanQuery } = parseMultiplierQuery(rawQuery)
+    const sequence = ++searchSequence
     if (!terminalId.value || !cleanQuery) {
       searchResults.value = []
       return { results: [], multiplier }
@@ -1066,14 +1139,44 @@ export function usePosCashier(shiftRef, terminalRef) {
         limit,
       })
       const results = Array.isArray(response.data?.data) ? response.data.data : []
-      searchResults.value = results.length > 0 ? results : localMatches
-      return { results: searchResults.value, multiplier }
+      const found = results.length > 0 ? results : localMatches
+      if (sequence === searchSequence) searchResults.value = found
+      return { results: found, multiplier }
     } catch (err) {
       console.error('فشل البحث الفوري المعزول:', err)
-      searchResults.value = localMatches
+      if (sequence === searchSequence) searchResults.value = localMatches
       return { results: localMatches, multiplier }
     } finally {
       searchingProducts.value = false
+    }
+  }
+
+  /**
+   * البحث عن رمز ممسوح دون لمس قائمة المقترحات التي قد تكون مفتوحة لبحث آخر.
+   * انقطاع الاتصال يُرمى خطأً، فلا يُقال للكاشير إن الصنف غير موجود
+   */
+  const findScannedProduct = async (code) => {
+    const localMatches = searchLocalCatalogProducts(code)
+    const localBarcode = localMatches.find((p) => Boolean(p.matched_barcode))
+    if (localBarcode) return { product: localBarcode, isBarcode: true, results: [] }
+
+    let results = localMatches
+    try {
+      const response = await posTerminalService.searchProducts(
+        terminalId.value,
+        { q: code, limit: 15 },
+        { timeout: SCAN_TIMEOUT },
+      )
+      if (response.data?.data?.length > 0) results = response.data.data
+    } catch (err) {
+      if (localMatches.length === 0) throw err
+    }
+
+    const exactBarcode = results.find((p) => Boolean(p.matched_barcode))
+    return {
+      product: exactBarcode || (results.length === 1 ? results[0] : null),
+      isBarcode: Boolean(exactBarcode),
+      results,
     }
   }
 
@@ -1132,15 +1235,13 @@ export function usePosCashier(shiftRef, terminalRef) {
   }
 
   const resolveFallbackPartnerId = () => {
+    // النقاط والعروض لصاحب الفاتورة، فلا تُسجَّل على أول عميل في القائمة
+    if (loyalty.isEnabled) return salePartnerId.value
     if (partnerId.value) return Number(partnerId.value)
     if (terminalRef.value?.default_partner_id) return null
 
     const list = customerStore.selectorCustomers || []
-    const cashCustomer = list.find((c) => {
-      const name = (c.name || '').trim()
-      return name.includes('عميل عام') || name.includes('عميل مباشر') || name.includes('نقدي')
-    })
-    return cashCustomer?.id || list[0]?.id || null
+    return findCashCustomer()?.id || list[0]?.id || null
   }
 
   const validateCartBeforeSubmit = () => {
@@ -1151,6 +1252,11 @@ export function usePosCashier(shiftRef, terminalRef) {
 
     if (validCartItems.value.length === 0) {
       toast.warning('السلة فارغة — أضف صنفاً واحداً على الأقل أولاً.')
+      return false
+    }
+
+    if (loyalty.isEnabled && !salePartnerId.value) {
+      toast.warning('اختر العميل أولاً: لا يوجد عميل افتراضي لنقطة البيع هذه.')
       return false
     }
 
@@ -1205,8 +1311,13 @@ export function usePosCashier(shiftRef, terminalRef) {
         discount_value: Math.max(0, roundMoney(item.discount_value)),
         tax_rate: Math.max(0, Number(item.tax_rate) || 0),
         notes: item.notes?.trim() ? item.notes.trim() : null,
+        ...(item.loyalty_offer_id ? { loyalty_offer_id: item.loyalty_offer_id } : {}),
       })),
       payments,
+    }
+
+    if (loyalty.offerCode) {
+      payload.offer_code = loyalty.offerCode
     }
 
     if (fallbackPartner) {
@@ -1329,6 +1440,7 @@ export function usePosCashier(shiftRef, terminalRef) {
         openThermalReceiptWindow(ticketHtml)
       }
 
+      loyalty.remindCode()
       resetCart(true)
       isTablesViewOpen.value = false
       isTransferMode.value = false
@@ -1462,11 +1574,12 @@ export function usePosCashier(shiftRef, terminalRef) {
   /**
    * طباعة فاتورة مبدئية (شيك طاولة) حرارية 80mm قبل السداد
    */
-  const printActiveTablePreCheck = () => {
+  const printActiveTablePreCheck = async () => {
     if (validCartItems.value.length === 0) {
       toast.warning('لا توجد أصناف في السلة لطباعة الفاتورة المبدئية.')
       return
     }
+    if (!(await loyalty.ensureFresh())) return
     const html = buildTablePreCheckHtml({
       companyName: import.meta.env.VITE_COMPANY_NAME || '',
       tableName: tableLabel.value || activeTable.value?.name || 'طلب صالة',
@@ -1528,6 +1641,7 @@ export function usePosCashier(shiftRef, terminalRef) {
       }
 
       const saved = response?.data || response
+      loyalty.remindCode()
       resetCart(true)
       isTablesViewOpen.value = false
       await Promise.allSettled([fetchSuspendedOrders(), fetchTables()])
@@ -1553,6 +1667,7 @@ export function usePosCashier(shiftRef, terminalRef) {
       const fullInvoice = await salesInvoiceStore.fetchInvoice(draftSummary.id)
       if (!fullInvoice) return null
 
+      loyalty.reset()
       activeDraftId.value = fullInvoice.id
       activeDraftNumber.value = fullInvoice.invoice_number || `#${fullInvoice.id}`
       activeTableId.value = fullInvoice.pos_table_id || null
@@ -1637,7 +1752,9 @@ export function usePosCashier(shiftRef, terminalRef) {
       isTransferMode.value = false
 
       if (openCheckoutImmediately) {
-        isCheckoutModalOpen.value = true
+        // مع الولاء تفتح النافذة وتحسب العروض أمام الكاشير
+        if (loyalty.isEnabled) openCheckoutModal()
+        else isCheckoutModalOpen.value = true
       } else {
         toast.info(
           fullInvoice.table_label
@@ -1673,9 +1790,11 @@ export function usePosCashier(shiftRef, terminalRef) {
   // =========================================================
   // 12. التحصيل السريع وإغلاق الفاتورة (POS Checkout أو ترقية المسودة)
   // =========================================================
+  // النافذة تفتح فوراً، ويبقى التأكيد مقفلاً فيها حتى يكتمل حساب العروض
   const openCheckoutModal = () => {
-    if (!validateCartBeforeSubmit()) return
+    if (isCheckoutModalOpen.value || !validateCartBeforeSubmit()) return
     isCheckoutModalOpen.value = true
+    loyalty.ensureFresh()
   }
 
   const confirmCheckout = async (paymentsPayload) => {
@@ -1684,6 +1803,13 @@ export function usePosCashier(shiftRef, terminalRef) {
 
     isCheckingOut.value = true
     try {
+      const shownTotal = grandTotal.value
+      if (!(await loyalty.ensureFresh())) return null
+      if (grandTotal.value !== shownTotal) {
+        toast.warning('تغيّر الإجمالي بعد حساب العروض. راجع المبلغ ثم أكّد مرة أخرى.')
+        return null
+      }
+
       let response
       const wasDraft = Boolean(activeDraftId.value)
 
@@ -1696,13 +1822,14 @@ export function usePosCashier(shiftRef, terminalRef) {
       }
 
       const savedSale = response?.data || response
+      const loyaltyMessage = loyalty.savedMessage(savedSale)
 
       lastSavedSale.value = savedSale
       isCheckoutModalOpen.value = false
       resetCart(true)
 
       toast.success(
-        `تم ترحيل الفاتورة (${savedSale?.invoice_number || '#' + (savedSale?.id || '')}) بنجاح.`,
+        `تم ترحيل الفاتورة (${savedSale?.invoice_number || '#' + (savedSale?.id || '')}) بنجاح.${loyaltyMessage}`,
       )
 
       if (posChannel) {
@@ -1731,6 +1858,8 @@ export function usePosCashier(shiftRef, terminalRef) {
       window.dispatchEvent(new CustomEvent('pos:focus-barcode'))
       return savedSale
     } catch (err) {
+      if (await loyalty.recoverFrom(err)) return null
+
       const validationErrs = err.response?.data?.errors
       if (validationErrs && typeof validationErrs === 'object') {
         const firstKey = Object.keys(validationErrs)[0]
@@ -1879,7 +2008,9 @@ export function usePosCashier(shiftRef, terminalRef) {
     searchingProducts,
     parseMultiplierQuery,
     searchTerminalProducts,
+    showSearchResults,
     scanOrAddByQuery,
+    findScannedProduct,
 
     // السلة وحالة الطلب
     cartItems,
@@ -1898,6 +2029,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     partnerId,
     customerNameText,
     selectedPartner,
+    loyalty,
 
     // شبكة الطاولات التفاعلية وبون المطبخ
     posTables,
@@ -1941,6 +2073,7 @@ export function usePosCashier(shiftRef, terminalRef) {
     ensureTrailingEmptyRow,
     clearLineProduct,
     selectProductInRow,
+    addScannedProduct,
     addProductToCart,
     updateLineQuantity,
     incrementLineQuantity,

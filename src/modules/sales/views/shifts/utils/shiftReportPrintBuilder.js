@@ -155,6 +155,14 @@ function buildStandardSummarySection({ isClosed, summaryValues, activeTotals, di
           </td>
           <td class="num">${escapeHtml(formatCurrency(summaryValues.netCard))}</td>
         </tr>
+        ${
+          Number(activeTotals?.points_sales) > 0
+            ? `<tr>
+          <td>مدفوع بنقاط الولاء<div class="sub-note">ليس في الدرج ولا في البنك</div></td>
+          <td class="num">${escapeHtml(formatCurrency(activeTotals.points_sales))}</td>
+        </tr>`
+            : ''
+        }
       </tbody>
     </table>
 
@@ -476,6 +484,11 @@ function buildThermalSummarySection({ isClosed, summaryValues, activeTotals, dif
       hasCardBreakdown
         ? `<div class="kv small"><span>- شبكة</span><span class="num">${escapeHtml(formatCurrency(activeTotals.card_only_sales))}</span></div>
            <div class="kv small"><span>- تحويل بنكي</span><span class="num">${escapeHtml(formatCurrency(activeTotals.bank_transfer_sales))}</span></div>`
+        : ''
+    }
+    ${
+      Number(activeTotals?.points_sales) > 0
+        ? `<div class="kv"><span>مدفوع بنقاط الولاء</span><span class="num">${escapeHtml(formatCurrency(activeTotals.points_sales))}</span></div>`
         : ''
     }
     <div class="sep-solid"></div>

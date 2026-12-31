@@ -8,6 +8,8 @@ import { useBoxStore } from '@/modules/accounting/stores/boxStore'
 import { useBankAccountStore } from '@/modules/accounting/stores/bankAccountStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useToast } from 'vue-toastification'
+import { errorMessage } from '@/composables/useFormErrors'
+import { useInvoiceOffers } from '@/modules/loyalty/composables/useInvoiceOffers'
 
 export function useSalesInvoiceFormLogic() {
   const router = useRouter()
@@ -20,6 +22,7 @@ export function useSalesInvoiceFormLogic() {
   const boxStore = useBoxStore()
   const bankAccountStore = useBankAccountStore()
   const authStore = useAuthStore()
+  const { needsQuote, quoteEdit } = useInvoiceOffers()
 
   // مفاتيح التخزين في ذاكرة المتصفح
   const STORAGE_KEY_AUTO_PREVIEW = 'erp_pos_auto_preview'
@@ -93,11 +96,13 @@ export function useSalesInvoiceFormLogic() {
     bank_account_id: '',
     cash_amount: 0,
     bank_amount: 0,
+    points_amount: 0,
     notes: '',
     terms_conditions: '',
   })
 
   const items = ref([])
+  const savedPointsAmount = ref(0) // المدفوع بالنقاط كما حُفظ. تعديل الفاتورة يقلله ولا يزيده
 
   // =========================================================
   // 2. دوال المساعدة الحسابية والعملات
@@ -156,6 +161,11 @@ export function useSalesInvoiceFormLogic() {
     const delivery = parseFloat(form.value.delivery_fee) || 0
     return roundCurrency(Math.max(0, sub - disc + vat + service + delivery))
   })
+
+  // ما يُحصَّل نقداً أو بنكياً بعد المدفوع بالنقاط
+  const payableTotal = computed(() =>
+    roundCurrency(Math.max(0, headerGrandTotal.value - (Number(form.value.points_amount) || 0))),
+  )
 
   // =========================================================
   // 3. إدارة السداد التلقائي والمقسّم (Box & Bank Account)
@@ -218,7 +228,7 @@ export function useSalesInvoiceFormLogic() {
     },
   )
 
-  watch(headerGrandTotal, (newTotal) => {
+  watch(payableTotal, (newTotal) => {
     const total = roundCurrency(newTotal)
     if (form.value.payment_mode === 'bank') {
       form.value.cash_amount = 0
@@ -432,6 +442,7 @@ export function useSalesInvoiceFormLogic() {
           quantity: parseFloat(row.quantity) || 0,
           unit_price: parseFloat(row.unit_price) || 0,
           total_amount: parseFloat(row.total_amount) || 0,
+          loyalty_offer_name: row.loyalty_offer_name || null,
         }
       }),
     }
@@ -452,7 +463,8 @@ export function useSalesInvoiceFormLogic() {
   // 7. تحليل الدفعات المخزنة عند فتح فاتورة للتعديل
   // =========================================================
   const resolveExistingPayments = (invoice) => {
-    const total = roundCurrency(invoice.total_amount)
+    const pointsAmount = roundCurrency(invoice.points_amount || 0)
+    const total = roundCurrency(roundCurrency(invoice.total_amount) - pointsAmount)
     let cashAmount = roundCurrency(invoice.cash_amount || 0)
     let bankAmount = roundCurrency(invoice.bank_amount || 0)
     let boxId = ''
@@ -491,6 +503,7 @@ export function useSalesInvoiceFormLogic() {
     return {
       cashAmount,
       bankAmount,
+      pointsAmount,
       paymentMode,
       boxId: boxId || resolveDefaultBoxId(),
       bankAccountId: bankAccountId || resolveDefaultBankAccountId(),
@@ -520,6 +533,7 @@ export function useSalesInvoiceFormLogic() {
         const cur = await invoiceStore.fetchInvoice(route.params.id)
         if (cur) {
           const existingPay = resolveExistingPayments(cur)
+          savedPointsAmount.value = existingPay.pointsAmount
 
           form.value = {
             invoice_number: cur.invoice_number || '',
@@ -550,6 +564,8 @@ export function useSalesInvoiceFormLogic() {
             bank_account_id: existingPay.bankAccountId,
             cash_amount: existingPay.cashAmount,
             bank_amount: existingPay.bankAmount,
+            points_amount: existingPay.pointsAmount,
+            has_loyalty: Boolean(cur.has_loyalty),
             notes: cur.notes || '',
             terms_conditions: cur.terms_conditions || '',
           }
@@ -577,6 +593,8 @@ export function useSalesInvoiceFormLogic() {
               available_units: it.available_units || [],
               base_stock: parseFloat(it.current_stock) || 0,
               is_price_overridden: true,
+              loyalty_offer_id: it.loyalty_offer_id || null,
+              loyalty_offer_name: it.loyalty_offer_name || '',
               _flashing: false,
               notes: it.notes || '',
             }
@@ -633,6 +651,11 @@ export function useSalesInvoiceFormLogic() {
     const payments = []
     const cashVal = roundCurrency(form.value.cash_amount)
     const bankVal = roundCurrency(form.value.bank_amount)
+    const pointsVal = roundCurrency(form.value.points_amount)
+
+    if (pointsVal > 0) {
+      payments.push({ payment_method: 'points', amount: pointsVal })
+    }
 
     if (cashVal > 0) {
       payments.push({
@@ -651,6 +674,66 @@ export function useSalesInvoiceFormLogic() {
     }
 
     return payments
+  }
+
+  /**
+   * عروض فاتورة الكاشير المرحّلة بعد التعديل، محسوبة بوقت بيعها.
+   * true إذا كان ما يراه المستخدم هو ما سيُحفظ
+   */
+  const confirmOffers = async (rows, itemsPayload) => {
+    if (!isEdit.value || !needsQuote(form.value)) return true
+
+    isSubmitting.value = true
+    try {
+      const { changed, maxPoints } = await quoteEdit(
+        {
+          invoice_id: Number(route.params.id),
+          partner_id: Number(form.value.partner_id),
+          exchange_rate: Number(form.value.exchange_rate) || 1,
+          points_amount: roundCurrency(form.value.points_amount),
+          discount_type: form.value.discount_type || 'fixed',
+          discount_value: parseFloat(form.value.discount_value) || 0,
+          service_charge: parseFloat(form.value.service_charge) || 0,
+          delivery_fee: parseFloat(form.value.delivery_fee) || 0,
+          items: itemsPayload,
+        },
+        rows,
+      )
+
+      if (changed) {
+        rows.forEach(recalculateRow)
+        toast.warning(
+          `أُعيد حساب عروض وقت البيع، فصار الإجمالي ${formatNumber(headerGrandTotal.value)}. راجع المدفوع ثم احفظ مرة أخرى.`,
+        )
+        return false
+      }
+      if (maxPoints !== null && roundCurrency(form.value.points_amount) > maxPoints) {
+        form.value.points_amount = maxPoints
+        toast.warning(
+          `أقصى ما يُدفع بالنقاط من الفاتورة بعد التعديل ${formatNumber(maxPoints)}. راجع المدفوع ثم احفظ مرة أخرى.`,
+        )
+        return false
+      }
+      return true
+    } catch (error) {
+      toast.error(errorMessage(error, 'تعذر حساب عروض الفاتورة.'))
+      return false
+    } finally {
+      isSubmitting.value = false
+    }
+  }
+
+  // السطر بعد أن غيّر العرض خصمه
+  const recalculateRow = (row) => {
+    const gross = roundCurrency((Number(row.quantity) || 0) * (Number(row.unit_price) || 0))
+    const discount = Number(row.discount_value) || 0
+    row.discount_amount =
+      row.discount_type === 'percentage'
+        ? roundCurrency(gross * (discount / 100))
+        : Math.min(gross, discount)
+    row.subtotal = roundCurrency(gross - row.discount_amount)
+    row.tax_amount = roundCurrency(row.subtotal * ((Number(row.tax_rate) || 0) / 100))
+    row.total_amount = roundCurrency(row.subtotal + row.tax_amount)
   }
 
   /**
@@ -715,8 +798,15 @@ export function useSalesInvoiceFormLogic() {
         discount_value: parseFloat(row.discount_value) || 0,
         tax_rate: parseFloat(row.tax_rate) || 0,
         notes: row.notes || null,
+        ...(row.loyalty_offer_id ? { loyalty_offer_id: row.loyalty_offer_id } : {}),
       }
     })
+
+    if (roundCurrency(form.value.points_amount) > savedPointsAmount.value) {
+      toast.error('المدفوع بالنقاط لا يزيد عند تعديل الفاتورة.')
+      return
+    }
+    if (!(await confirmOffers(validRows, itemsPayload))) return
 
     // 3. تجهيز الدفعات والتحقق من تحديد الصندوق / الحساب البنكي
     const paymentsPayload = buildPaymentsPayload()
@@ -879,6 +969,7 @@ export function useSalesInvoiceFormLogic() {
     headerDiscountAmount,
     headerVatAmount,
     headerGrandTotal,
+    savedPointsAmount,
     getValidationError,
     handleSubmit,
     handleCancel,

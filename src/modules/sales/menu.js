@@ -5,8 +5,13 @@ import {
   Cog6ToothIcon,
   ComputerDesktopIcon,
   DocumentTextIcon,
+  GiftIcon,
+  KeyIcon,
   PresentationChartLineIcon,
+  ScaleIcon,
   Squares2X2Icon,
+  StarIcon,
+  UserGroupIcon,
   UsersIcon,
 } from '@heroicons/vue/24/outline'
 
@@ -63,6 +68,45 @@ export default [
         routeName: 'sales.shifts.index',
         icon: ClockIcon,
         permission: 'sales.shifts.view',
+      },
+    ],
+  },
+
+  // --- 3. ولاء العملاء (ميزة اختيارية لا تظهر إلا لمن فعّلها) ---
+  {
+    name: 'ولاء العملاء',
+    icon: StarIcon,
+    module: 'loyalty',
+    children: [
+      {
+        name: 'العروض',
+        routeName: 'LoyaltyOffers',
+        icon: GiftIcon,
+        permission: 'loyalty.offers.view',
+      },
+      {
+        name: 'الأعضاء',
+        routeName: 'LoyaltyMembers',
+        icon: UserGroupIcon,
+        permission: 'loyalty.members.view',
+      },
+      {
+        name: 'تقارير الولاء',
+        routeName: 'LoyaltyReports',
+        icon: ScaleIcon,
+        permission: 'loyalty.reports.view',
+      },
+      {
+        name: 'إعدادات الولاء',
+        routeName: 'LoyaltySettings',
+        icon: Cog6ToothIcon,
+        permission: ['loyalty.settings.view', 'loyalty.segments.view'],
+      },
+      {
+        name: 'رمز الموافقة',
+        routeName: 'LoyaltyApprovalPin',
+        icon: KeyIcon,
+        permission: 'loyalty.redemptions.approve',
       },
     ],
   },

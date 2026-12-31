@@ -170,6 +170,7 @@
           :transfer-mode="isTransferMode"
           :can-manage-tables="canManageTables"
           :generating-quick-tables="generatingQuickTables"
+          :before-offers="loyalty?.isEnabled"
           @select-table="$emit('select-table', $event)"
           @quick-checkout-table="$emit('quick-checkout-table', $event)"
           @refresh="$emit('refresh-tables')"
@@ -347,9 +348,13 @@
               <div class="text-[11px] text-text-muted font-mono mt-0.5">
                 {{ formatCurrency(item.unit_price) }} × {{ item.quantity }}
               </div>
+              <LineOffer class="mt-1" :line="item" />
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
+              <s v-if="item.loyalty_offer_id" class="font-mono text-xs text-text-muted">
+                {{ formatCurrency(priceBefore(item)) }}
+              </s>
               <span class="text-sm font-mono font-black text-primary">
                 {{ formatCurrency(item.total_amount) }}
               </span>
@@ -411,6 +416,13 @@
           </div>
         </div>
       </div>
+
+      <CashierLoyaltyPanel
+        v-if="loyalty?.isEnabled"
+        compact
+        :loyalty="loyalty"
+        @choose-customer="$emit('choose-customer')"
+      />
 
       <!-- التسويات المالية (الخصم + الخدمة + التوصيل حسب الإعدادات) -->
       <div class="p-3 border-t border-surface-border bg-surface-ground/60 space-y-2.5 shrink-0">
@@ -476,7 +488,11 @@
           class="px-3.5 py-2.5 rounded-xl bg-primary/10 border border-primary/35 flex items-center justify-between"
         >
           <span class="text-xs font-black text-primary">الإجمالي المستحق</span>
-          <span class="text-xl font-mono font-black text-primary">
+          <span
+            class="text-xl font-mono font-black text-primary transition-opacity"
+            :class="{ 'opacity-50': loyalty?.isUpdating }"
+            :aria-busy="loyalty?.isUpdating"
+          >
             {{ formatCurrency(grandTotal) }}
           </span>
         </div>
@@ -517,6 +533,9 @@ import {
 } from '@heroicons/vue/24/outline'
 import { formatCurrency } from '@/utils/formatters'
 import AppButton from '@/components/ui/AppButton.vue'
+import CashierLoyaltyPanel from '@/modules/loyalty/cashier/CashierLoyaltyPanel.vue'
+import LineOffer from '@/modules/loyalty/cashier/LineOffer.vue'
+import { priceBefore } from '@/modules/loyalty/format'
 import PosTablesGrid from './PosTablesGrid.vue'
 
 const props = defineProps({
@@ -551,6 +570,7 @@ const props = defineProps({
   isSuspending: { type: Boolean, default: false },
   isCheckingOut: { type: Boolean, default: false },
   getProductQtyInCart: { type: Function, required: true },
+  loyalty: { type: Object, default: null },
 })
 
 const emit = defineEmits([
@@ -580,6 +600,7 @@ const emit = defineEmits([
   'update:discountValue',
   'update:serviceCharge',
   'update:deliveryFee',
+  'choose-customer',
 ])
 
 const formatCompactQty = (val) => {

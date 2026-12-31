@@ -158,9 +158,22 @@
       size="md"
       border-color="border-primary"
     >
-      <div class="space-y-4">
+      <MemberFinder
+        v-if="loyaltyEnabled"
+        class="mb-4"
+        allow-guest
+        @selected="chooseMember"
+        @enrolled="chooseMember"
+        @guest="chooseGuest"
+      />
+
+      <component
+        :is="loyaltyEnabled ? DetailsFold : 'div'"
+        class="space-y-4"
+        v-bind="loyaltyEnabled ? NO_PHONE_FOLD : {}"
+      >
         <!-- البحث السريع برقم الهاتف -->
-        <div class="space-y-1.5">
+        <div v-if="!loyaltyEnabled" class="space-y-1.5">
           <label class="block text-xs font-bold text-text-secondary">
             البحث السريع برقم هاتف العميل
           </label>
@@ -201,20 +214,23 @@
             class="w-full h-10 px-3 rounded-lg bg-surface-card border border-surface-border text-text-primary text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
-      </div>
+        <AppButton v-if="loyaltyEnabled" class="w-full" @click="applyCustomerSelection">
+          اعتماد العميل
+        </AppButton>
+      </component>
 
       <template #footer>
         <AppButton variant="secondary" @click="resetCustomerSelection">
           استعادة الافتراضي
         </AppButton>
-        <AppButton @click="applyCustomerSelection"> اعتماد العميل </AppButton>
+        <AppButton v-if="!loyaltyEnabled" @click="applyCustomerSelection"> اعتماد العميل </AppButton>
       </template>
     </AppDialog>
   </header>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import {
   ArrowRightOnRectangleIcon,
@@ -234,6 +250,8 @@ import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import CustomerDropdown from '@/modules/sales/forms/CustomerDropdown.vue'
+import DetailsFold from '@/modules/loyalty/components/DetailsFold.vue'
+import MemberFinder from '@/modules/loyalty/components/MemberFinder.vue'
 
 const props = defineProps({
   shift: { type: Object, default: null },
@@ -248,6 +266,7 @@ const props = defineProps({
   lastSavedSale: { type: Object, default: null },
   autoPreviewAfterSave: { type: Boolean, default: true },
   isFullscreen: { type: Boolean, default: false },
+  loyaltyEnabled: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -260,6 +279,8 @@ const emit = defineEmits([
   'update:autoPreviewAfterSave',
   'update:partnerId',
   'update:customerNameText',
+  'choose-member',
+  'customer-dialog-closed',
 ])
 
 const toast = useToast()
@@ -280,6 +301,10 @@ const displayCustomerName = computed(() => {
 })
 
 // -- نافذة تحديد العميل --
+const NO_PHONE_FOLD = {
+  title: 'عميل بلا رقم هاتف',
+  hint: 'من قائمة العملاء، أو اسم يُكتب على الفاتورة',
+}
 const isCustomerModalOpen = ref(false)
 const phoneQuery = ref('')
 const searchingPhone = ref(false)
@@ -292,6 +317,29 @@ const openCustomerModal = () => {
   tempCustomerNameText.value = props.customerNameText || ''
   isCustomerModalOpen.value = true
 }
+
+defineExpose({ openCustomerModal })
+
+watch(isCustomerModalOpen, (isOpen) => {
+  if (!isOpen && props.loyaltyEnabled) emit('customer-dialog-closed')
+})
+
+// -- العضو الذي وُجد برقم هاتفه أو سُجّل الآن --
+const useCustomer = (customer) => {
+  if (!customerStore.getCustomerById(customer.id)) {
+    customerStore.selectorCustomers.unshift(customer)
+  }
+  emit('update:partnerId', customer.id)
+  emit('update:customerNameText', '')
+  isCustomerModalOpen.value = false
+}
+
+const chooseMember = (member) => {
+  useCustomer({ id: member.partner_id, name: member.name, phone: member.phone })
+  emit('choose-member', member)
+}
+
+const chooseGuest = (partner) => useCustomer(partner)
 
 const searchByPhone = async () => {
   const phone = phoneQuery.value.trim()

@@ -104,6 +104,8 @@ import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import SalesInvoiceFilters from './components/SalesInvoiceFilters.vue'
 import SalesInvoiceTable from './components/SalesInvoiceTable.vue'
 import SalesInvoicePreviewModal from './components/SalesInvoicePreviewModal.vue'
+import { buildSalesReceiptHtml } from './utils/salesReceiptPrintBuilder'
+import { openThermalReceiptWindow } from '@/modules/sales/views/pos/utils/posTablePrintBuilder'
 
 const router = useRouter()
 const toast = useToast()
@@ -205,8 +207,15 @@ const goToReturnPage = (invoice) => {
   router.push(`/app/sales/returns/create?invoice_id=${invoice.id}`)
 }
 
-const openPrintPage = (invoice) => {
-  window.open(`/print/sales/invoices/${invoice.id}`, '_blank')
+const openPrintPage = async (invoice) => {
+  try {
+    const fullInvoice = await invoiceStore.fetchInvoice(invoice.id)
+    openThermalReceiptWindow(
+      buildSalesReceiptHtml(fullInvoice, import.meta.env.VITE_COMPANY_NAME || ''),
+    )
+  } catch {
+    toast.error(invoiceStore.error || 'تعذر تحميل الفاتورة للطباعة.')
+  }
 }
 
 // فتح نافذة المعاينة السريعة مع جلب تفاصيل بنود الفاتورة

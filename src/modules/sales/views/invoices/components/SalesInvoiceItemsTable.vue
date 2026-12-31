@@ -4,6 +4,7 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useProductStore } from '@/modules/inventory/stores/productStore'
 import { useCustomerStore } from '@/modules/sales/stores/customerStore'
 import productService from '@/modules/inventory/services/product.service'
+import LineOffer from '@/modules/loyalty/cashier/LineOffer.vue'
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -686,7 +687,13 @@ const onSelectModernProduct = async (row, product, index, initialQty = 1, isBarc
     return
   }
 
-  // 2. تسكين صنف جديد في السطر
+  // 2. تسكين صنف جديد في السطر، وخصم العرض كان للصنف السابق
+  if (row.loyalty_offer_id) {
+    row.loyalty_offer_id = null
+    row.loyalty_offer_name = ''
+    row.discount_type = 'fixed'
+    row.discount_value = 0
+  }
   row.product_id = product.id
   row.product_id_display = `PRD-${product.id}`
   row.product_name = product.name || ''
@@ -1120,6 +1127,8 @@ onBeforeUnmount(() => {
                     </svg>
                   </span>
                 </div>
+
+                <LineOffer class="mt-1" :line="row" />
 
                 <p
                   v-if="getValidationError(`items.${index}.product_id`)"

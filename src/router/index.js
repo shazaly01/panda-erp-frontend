@@ -46,6 +46,7 @@ import { hrDashboardRoutes, hrPublicRoutes } from '@/modules/hr/router'
 import inventoryRoutes from '@/modules/inventory/router'
 import purchasingRoutes from '@/modules/purchasing/router'
 import salesRoutes, { salesPosStandaloneRoutes } from '@/modules/sales/router'
+import loyaltyRoutes from '@/modules/loyalty/router'
 import clinicRoutes from '@/modules/clinic/router'
 import shareholdingRoutes, { shareholdingStandaloneRoutes } from '@/modules/shareholding/router'
 import projectsRoutes from '@/modules/projects/router'
@@ -114,6 +115,7 @@ const routes = [
       ...inventoryRoutes,
       ...purchasingRoutes,
       ...salesRoutes,
+      ...loyaltyRoutes,
       ...clinicRoutes,
       ...shareholdingRoutes,
       ...projectsRoutes,

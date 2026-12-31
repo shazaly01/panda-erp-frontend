@@ -205,6 +205,9 @@
         <div v-if="table.is_occupied && table.active_order" class="space-y-1">
           <div class="text-base font-mono font-black text-amber-700 dark:text-amber-300 leading-none">
             {{ formatCurrency(table.active_order.total_amount || 0) }}
+            <span v-if="beforeOffers" class="font-sans text-[10px] font-bold text-text-muted">
+              قبل العروض
+            </span>
           </div>
           <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-text-muted">
             <span>{{ table.active_order.items_count || 0 }} أصناف</span>
@@ -319,6 +322,7 @@ const props = defineProps({
   transferMode: { type: Boolean, default: false },
   canManageTables: { type: Boolean, default: false },
   generatingQuickTables: { type: Boolean, default: false },
+  beforeOffers: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([

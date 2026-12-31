@@ -131,6 +131,7 @@
                       بحث...
                     </span>
                   </div>
+                  <LineOffer class="mt-1" :line="row" />
                 </td>
 
                 <!-- 3. وحدة البيع -->
@@ -261,6 +262,12 @@
 
                 <!-- 6. الإجمالي (بدون كلمة جنيه وعلى سطر واحد واضح) -->
                 <td class="px-3 py-3 text-center align-middle select-none">
+                  <s
+                    v-if="row.loyalty_offer_id"
+                    class="mb-0.5 block font-mono text-xs text-text-muted"
+                  >
+                    {{ formatSmartNumber(priceBefore(row)) }}
+                  </s>
                   <div class="h-10 flex items-center justify-center">
                     <div
                       v-if="row.product_id"
@@ -332,6 +339,40 @@
           </table>
         </div>
 
+        <!-- رموز مُسحت ولم تُضف: تبقى ظاهرة حتى يعالجها الكاشير -->
+        <div
+          v-if="unresolvedScans.length > 0"
+          role="alert"
+          class="px-4 py-2 max-h-28 overflow-y-auto bg-warning/10 border-t border-warning/40 flex flex-wrap items-center gap-2 text-xs shrink-0"
+        >
+          <span class="font-black text-amber-800 dark:text-amber-300">لم يُضف إلى الفاتورة:</span>
+          <div
+            v-for="scan in unresolvedScans"
+            :key="scan.id"
+            class="animate-loyalty-enter inline-flex items-center gap-2.5 rounded-xl border border-warning/45 bg-surface-card px-3 py-1.5"
+          >
+            <strong class="font-mono text-sm text-text-primary" dir="ltr">{{ scan.text }}</strong>
+            <span class="text-text-secondary">
+              {{ SCAN_REASONS[scan.reason].text }}
+              <template v-if="scan.count > 1">({{ scan.count }} مرات)</template>
+            </span>
+            <button
+              type="button"
+              class="font-bold text-primary underline-offset-4 hover:underline cursor-pointer"
+              @click="handleUnresolvedScan(scan)"
+            >
+              {{ SCAN_REASONS[scan.reason].action }}
+            </button>
+            <button
+              type="button"
+              class="font-bold text-text-secondary underline-offset-4 hover:text-danger hover:underline cursor-pointer"
+              @click="dismissUnresolvedScan(scan)"
+            >
+              تجاهل
+            </button>
+          </div>
+        </div>
+
         <!-- شريط الإضافة السريع والتلميحات أسفل الجدول -->
         <div
           class="px-4 py-2 bg-surface-ground/60 border-t border-surface-border/80 flex flex-wrap items-center justify-between gap-2 shrink-0"
@@ -377,6 +418,9 @@
                 >F2</kbd
               >
               للعودة للبحث
+            </span>
+            <span v-if="waitingScans.length > 0" class="font-bold text-primary animate-pulse">
+              قيد الإضافة: {{ waitingScans.length }}
             </span>
             <span
               class="px-2.5 py-1 rounded-lg bg-surface-card border border-surface-border font-mono shadow-2xs"
@@ -458,6 +502,12 @@
       </aside>
     </div>
 
+    <CashierLoyaltyPanel
+      v-if="loyalty?.isEnabled"
+      :loyalty="loyalty"
+      @choose-customer="$emit('choose-customer')"
+    />
+
     <!-- 2. شريط الإجماليات والخصم العام والتحصيل السفلي -->
     <div
       class="bg-surface-section rounded-2xl border border-surface-border p-3 shadow-sm flex flex-wrap items-center justify-between gap-3 shrink-0"
@@ -499,7 +549,11 @@
           class="px-4 py-2 rounded-xl bg-primary/10 border border-primary/35 flex items-center gap-3"
         >
           <span class="text-xs font-black text-primary">الإجمالي النهائي:</span>
-          <span class="text-xl sm:text-2xl font-mono font-black text-primary">
+          <span
+            class="text-xl sm:text-2xl font-mono font-black text-primary transition-opacity"
+            :class="{ 'opacity-50': loyalty?.isUpdating }"
+            :aria-busy="loyalty?.isUpdating"
+          >
             {{ formatSmartNumber(grandTotal) }}
           </span>
         </div>
@@ -514,18 +568,18 @@
 
         <AppButton
           variant="secondary"
-          :disabled="validItemsCount === 0 || isSuspending || isCheckingOut"
-          @click="$emit('suspend-cart')"
+          :disabled="!hasItems || isSuspending || isCheckingOut || isWaitingForScans"
+          @click="runAfterScans('suspend-cart')"
         >
           {{ isSuspending ? 'جاري التعليق...' : 'تعليق السلة' }}
         </AppButton>
 
         <AppButton
-          :disabled="validItemsCount === 0 || hasMinPriceViolation || isCheckingOut"
+          :disabled="!hasItems || hasMinPriceViolation || isCheckingOut || isWaitingForScans"
           class="min-w-[165px]"
-          @click="$emit('open-checkout')"
+          @click="runAfterScans('open-checkout')"
         >
-          تحصيل وإغلاق (F9)
+          {{ isWaitingForScans ? 'جارٍ إضافة الأصناف...' : 'تحصيل وإغلاق (F9)' }}
         </AppButton>
       </div>
     </div>
@@ -629,9 +683,14 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
+import { useToast } from 'vue-toastification'
 import { BoltIcon, PlusIcon, QrCodeIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import AppButton from '@/components/ui/AppButton.vue'
+import CashierLoyaltyPanel from '@/modules/loyalty/cashier/CashierLoyaltyPanel.vue'
+import LineOffer from '@/modules/loyalty/cashier/LineOffer.vue'
+import { priceBefore } from '@/modules/loyalty/format'
+import { useScanQueue } from '@/modules/sales/views/pos/composables/useScanQueue'
 
 const props = defineProps({
   cartItems: { type: Array, required: true },
@@ -654,11 +713,15 @@ const props = defineProps({
   getProductQtyInCart: { type: Function, required: true },
   parseMultiplierQuery: { type: Function, required: true },
   searchProducts: { type: Function, required: true },
+  showSearchResults: { type: Function, required: true },
   scanOrAddByQuery: { type: Function, required: true },
+  findScannedProduct: { type: Function, required: true },
+  addScannedProduct: { type: Function, required: true },
   selectProductInRow: { type: Function, required: true },
   addProductToCart: { type: Function, required: true },
   appendEmptyRow: { type: Function, required: true },
   clearLineProduct: { type: Function, required: true },
+  loyalty: { type: Object, default: null },
 })
 
 const emit = defineEmits([
@@ -671,6 +734,7 @@ const emit = defineEmits([
   'reset-cart',
   'suspend-cart',
   'open-checkout',
+  'choose-customer',
   'update:discountType',
   'update:discountValue',
 ])
@@ -1016,6 +1080,7 @@ const activeTargetInput = ref(null)
 const highlightedProductIndex = ref(0)
 const activeMultiplier = ref(1)
 const isDropdownManuallyNavigated = ref(false)
+const dropdownQuery = ref('') // النص الذي تخصه القائمة المفتوحة
 let remoteSearchTimer = null
 
 const dropdownStyle = ref({
@@ -1070,6 +1135,16 @@ const onDropdownItemHover = (pIndex) => {
   isDropdownManuallyNavigated.value = true
 }
 
+const openDropdown = (rowIndex, query) => {
+  activeDropdownIndex.value = rowIndex
+  dropdownQuery.value = query
+  highlightedProductIndex.value = 0
+  dropdownItemRefs.value = []
+  if (activeTargetInput.value) {
+    updateDropdownPosition(activeTargetInput.value)
+  }
+}
+
 const closeDropdownState = () => {
   activeDropdownIndex.value = null
   activeTargetInput.value = null
@@ -1114,12 +1189,20 @@ const executeRowSearch = async (rawQuery, rowIndex, immediate = false) => {
     return
   }
 
+  // أثناء البحث قد يتغير نص السطر أو ترتيبه، والنتيجة لا تخص إلا النص الذي طُلبت له
+  const searchedRow = props.cartItems[rowIndex]
+  const findRowIndex = () =>
+    searchedRow?.product_name === rawQuery ? props.cartItems.indexOf(searchedRow) : -1
+
   if (immediate) {
     const scanRes = await props.scanOrAddByQuery(rawQuery)
+    const currentIndex = findRowIndex()
+    if (currentIndex === -1) return
+
     if (scanRes?.added && scanRes.product) {
       await handleSelectDropdownProduct(
         scanRes.product,
-        rowIndex,
+        currentIndex,
         scanRes.multiplier || multiplier,
         Boolean(scanRes.isBarcode),
       )
@@ -1127,26 +1210,18 @@ const executeRowSearch = async (rawQuery, rowIndex, immediate = false) => {
     }
 
     if (scanRes?.results?.length > 0) {
-      activeDropdownIndex.value = rowIndex
-      highlightedProductIndex.value = 0
-      dropdownItemRefs.value = []
-      if (activeTargetInput.value) {
-        updateDropdownPosition(activeTargetInput.value)
-      }
+      openDropdown(currentIndex, rawQuery)
     }
     return
   }
 
   remoteSearchTimer = setTimeout(async () => {
     const res = await props.searchProducts(rawQuery, 15)
-    highlightedProductIndex.value = 0
-    dropdownItemRefs.value = []
+    const currentIndex = findRowIndex()
+    if (currentIndex === -1) return
 
     if (res?.results?.length > 0) {
-      activeDropdownIndex.value = rowIndex
-      if (activeTargetInput.value) {
-        updateDropdownPosition(activeTargetInput.value)
-      }
+      openDropdown(currentIndex, rawQuery)
     } else {
       activeDropdownIndex.value = null
     }
@@ -1190,6 +1265,146 @@ const onQuickItemClick = (product) => {
 }
 
 // =========================================================
+// 5-ب. طابور المسح: الحقل يفرغ مع كل رمز، والإضافة تلحق به بالترتيب
+// =========================================================
+const toast = useToast()
+
+const SCAN_REASONS = {
+  unknown: { text: 'غير معروف', action: 'تعديل' },
+  choice: { text: 'يطابق أكثر من صنف', action: 'اختيار الصنف' },
+  failed: { text: 'تعذر الاتصال', action: 'إعادة المحاولة' },
+}
+
+// الرمز بلا مسافات وفيه رقم. الأسماء تبقى في حقلها حتى يختار الكاشير
+const isProductCode = (text) => /^[!-~]*\d[!-~]*$/.test(text)
+
+// السطر الأخير فارغ دائماً، وفيه يستمر المسح
+const getScanRow = () => props.cartItems[props.cartItems.length - 1]
+const getScanInput = () => cellRefs.value[props.cartItems.length - 1]?.name
+const isScanning = () => Boolean(getScanInput()) && document.activeElement === getScanInput()
+
+// الكاشير أنهى ما عنده، فلا يقطع عليه مسحاً ما نفتحه له
+const isCashierIdle = () =>
+  isScanning() &&
+  !getScanRow().product_name &&
+  waitingScans.value.length === 0 &&
+  !isWaitingForScans.value
+
+// سطر أُضيف فوق خلية نشطة يزيحها سطراً
+const shiftActiveCells = (fromIndex) => {
+  for (const cell of [activeDropdownIndex, activeQtyIndex, activePriceIndex]) {
+    if (cell.value !== null && cell.value >= fromIndex) cell.value++
+  }
+  nextTick(handleScrollOrResize)
+}
+
+const addScannedLine = (scan, { product, isBarcode }) => {
+  const shouldEditQty = !isBarcode && isCashierIdle()
+  const shouldScroll = isScanning()
+  const result = props.addScannedProduct(product, scan.multiplier, scan.beforeUid)
+  if (!result) return
+
+  if (!result.merged) shiftActiveCells(result.targetIndex)
+  if (shouldEditQty && !result.merged) focusModernCell(result.targetIndex, 'qty', true)
+  else if (shouldScroll) {
+    scrollRowIntoView(result.merged ? result.targetIndex : props.cartItems.length - 1)
+  }
+}
+
+const offerScanChoices = (scan, results) => {
+  if (!isCashierIdle()) return false
+  getScanRow().product_name = scan.text
+  activeTargetInput.value = getScanInput()
+  activeMultiplier.value = scan.multiplier
+  isDropdownManuallyNavigated.value = false
+  props.showSearchResults(results)
+  openDropdown(props.cartItems.length - 1, scan.text)
+  return true
+}
+
+const {
+  waiting: waitingScans,
+  unresolved: unresolvedScans,
+  push: pushScan,
+  dismiss: dismissScan,
+  retryFailed: retryFailedScans,
+  clear: clearScans,
+  whenEmpty: whenScansAdded,
+} = useScanQueue({
+  lookup: (code) => props.findScannedProduct(code),
+  addProduct: addScannedLine,
+  offerChoices: offerScanChoices,
+})
+
+const queueScan = (row, index) => {
+  const text = row.product_name.trim()
+  const { multiplier, cleanQuery } = props.parseMultiplierQuery(text)
+  let beforeUid = row.uid
+  row.product_name = ''
+  closeDropdownState()
+
+  // سطر في وسط الفاتورة: نحفظ مكانه للصنف، وينتقل المسح إلى السطر الأخير
+  const nextRow = props.cartItems[index + 1]
+  if (nextRow) {
+    beforeUid = nextRow.uid
+    emit('remove-item', index)
+    focusModernCell(props.cartItems.length - 1, 'name', false)
+  }
+  pushScan({ text, code: cleanQuery, multiplier, beforeUid })
+}
+
+const focusScanInput = () => focusModernCell(props.cartItems.length - 1, 'name', true)
+
+const dismissUnresolvedScan = (scan) => {
+  dismissScan(scan)
+  focusScanInput()
+}
+
+const handleUnresolvedScan = (scan) => {
+  if (scan.reason === 'failed') retryFailedScans()
+  else {
+    // التركيز على حقل فيه نص يبحث عنه ويعرض ما يطابقه
+    dismissScan(scan)
+    getScanRow().product_name = scan.text
+  }
+  focusScanInput()
+}
+
+// التحصيل والتعليق بعد آخر رمز مُسح، حتى لا يخرج صنف من الفاتورة
+const isWaitingForScans = ref(false)
+const hasItems = computed(() => props.validItemsCount > 0 || waitingScans.value.length > 0)
+let warnedScans = ''
+
+const runAfterScans = async (action) => {
+  if (isWaitingForScans.value) return
+  isWaitingForScans.value = true
+  await whenScansAdded()
+  await nextTick()
+  isWaitingForScans.value = false
+  if (props.validItemsCount === 0 || props.isCheckingOut || props.isSuspending) return
+  if (action === 'open-checkout' && props.hasMinPriceViolation) return
+
+  const scans = unresolvedScans.value.map((scan) => `${scan.id}x${scan.count}`).join()
+  if (scans && scans !== warnedScans) {
+    warnedScans = scans
+    toast.warning('في الفاتورة رمز لم يُضف. عالجه، أو اضغط مرة أخرى للمتابعة بدونه.')
+    return
+  }
+  emit(action)
+}
+
+// شريط الرموز يضيّق الجدول، فنبقي حقل المسح ظاهراً فوقه
+watch(
+  () => unresolvedScans.value.length,
+  (count) => {
+    if (count > 0 && isScanning()) scrollRowIntoView(props.cartItems.length - 1)
+  },
+)
+
+// سلة أخرى (تفريغ أو بيع تم أو طلب معلّق): رموز السلة السابقة لا تدخلها
+watch(() => props.cartItems, clearScans, { flush: 'sync' })
+
+// =========================================================
 // 6. معالجات لوحة المفاتيح للخلايا (Name, Unit, Qty, Price)
 // =========================================================
 const handleModernNameKeydown = async (event, row, index) => {
@@ -1217,7 +1432,10 @@ const handleModernNameKeydown = async (event, row, index) => {
       return
     }
 
-    if (event.key === 'Enter' || event.key === 'Tab') {
+    // القائمة قد تخص نصاً سابقاً، فلا نختار منها لرمز مُسح للتو
+    const isDropdownCurrent =
+      isDropdownManuallyNavigated.value || dropdownQuery.value === row.product_name
+    if ((event.key === 'Enter' || event.key === 'Tab') && isDropdownCurrent) {
       event.preventDefault()
       clearTimeout(remoteSearchTimer)
       const selected = props.searchResults[highlightedProductIndex.value]
@@ -1239,6 +1457,10 @@ const handleModernNameKeydown = async (event, row, index) => {
     event.preventDefault()
     clearTimeout(remoteSearchTimer)
     if (!row.product_id && row.product_name && row.product_name.trim().length > 0) {
+      if (isProductCode(props.parseMultiplierQuery(row.product_name).cleanQuery)) {
+        queueScan(row, index)
+        return
+      }
       activeTargetInput.value = event.target
       await executeRowSearch(row.product_name, index, true)
       return
@@ -1434,8 +1656,8 @@ const handleGlobalKeydown = (event) => {
     focusFirstEmptyNameCell()
   } else if (event.key === 'F9') {
     event.preventDefault()
-    if (props.validItemsCount > 0 && !props.hasMinPriceViolation && !props.isCheckingOut) {
-      emit('open-checkout')
+    if (hasItems.value && !props.hasMinPriceViolation && !props.isCheckingOut) {
+      runAfterScans('open-checkout')
     }
   }
 }

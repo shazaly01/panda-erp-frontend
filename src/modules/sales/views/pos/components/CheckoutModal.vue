@@ -29,13 +29,41 @@
           </div>
         </div>
 
-        <div class="text-3xl font-mono font-black text-primary tracking-tight">
+        <div
+          v-if="isCalculating"
+          class="text-xl font-black text-primary animate-pulse"
+          role="status"
+        >
+          {{ CALCULATING }}
+        </div>
+        <div v-else class="text-3xl font-mono font-black text-primary tracking-tight">
           {{ formatCurrency(grandTotal) }}
+        </div>
+
+        <!-- ما يبقى للتحصيل بعد النقاط -->
+        <div
+          v-if="pointsAmount > 0"
+          class="animate-loyalty-enter flex w-full flex-wrap items-center justify-between gap-2 border-t border-primary/25 pt-3 text-sm"
+        >
+          <span class="text-text-secondary">
+            بالنقاط
+            <strong class="font-mono text-points">− {{ formatCurrency(pointsAmount) }}</strong>
+          </span>
+          <span class="text-text-secondary">
+            يبقى للتحصيل
+            <strong class="font-mono text-xl text-primary">{{ formatCurrency(payable) }}</strong>
+          </span>
         </div>
       </div>
 
+      <PointsPayment
+        v-if="loyalty?.isEnabled && loyalty.points && loyalty.member.points_balance > 0"
+        :loyalty="loyalty"
+        :disabled="isSubmitting"
+      />
+
       <!-- 2. اختيار طريقة التحصيل بضغطة واحدة -->
-      <div class="space-y-2">
+      <div v-if="!isPaidByPoints" class="space-y-2">
         <div class="flex items-center justify-between">
           <label class="text-xs font-extrabold text-text-secondary">طريقة الدفع</label>
           <span class="text-[11px] text-text-muted">اضغط Enter للتأكيد الفوري</span>
@@ -85,8 +113,14 @@
       </div>
 
       <!-- 3. تفاصيل الدفع النقدي الكامل (حقل المستلم + فئات سريعة + الباقي للعميل) -->
+      <p
+        v-if="isPaidByPoints"
+        class="animate-loyalty-enter text-center text-sm font-bold text-points"
+      >
+        تُدفع الفاتورة كلها بالنقاط، ولا يُحصَّل من العميل شيء.
+      </p>
       <div
-        v-if="selectedMode === 'cash'"
+        v-else-if="selectedMode === 'cash'"
         class="rounded-2xl border border-surface-border bg-surface-ground/60 p-4 space-y-4"
       >
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
@@ -105,11 +139,20 @@
               dir="ltr"
               :disabled="isSubmitting"
               class="w-full h-12 px-4 rounded-xl bg-surface-card border border-surface-border text-xl font-mono font-black text-right text-text-primary focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+              @input="isCashTyped = $event.target.value !== ''"
             />
           </div>
 
           <!-- عرض الباقي للعميل أو المبلغ الناقص -->
           <div
+            v-if="isTotalPending"
+            class="rounded-xl p-3 border border-surface-border bg-surface-card flex flex-col justify-center min-h-[74px]"
+          >
+            <span class="text-[11px] font-bold text-text-secondary">الباقي للعميل (الصرف):</span>
+            <span class="text-sm font-bold text-text-muted mt-0.5">يظهر بعد حساب الإجمالي</span>
+          </div>
+          <div
+            v-else
             class="rounded-xl p-3 border flex flex-col justify-center min-h-[74px]"
             :class="
               cashShortfall > 0
@@ -141,14 +184,17 @@
         <!-- أزرار فئات نقدية سريعة -->
         <div class="space-y-1.5">
           <span class="text-[11px] font-bold text-text-muted">اختيار سريع للمبلغ المستلم:</span>
-          <div class="flex flex-wrap items-center gap-2">
+          <div
+            class="flex flex-wrap items-center gap-2"
+            :class="{ 'min-h-[68px]': isTotalPending }"
+          >
             <button
               v-for="preset in quickCashPresets"
               :key="preset.label"
               type="button"
               :disabled="isSubmitting"
               class="px-3 py-1.5 rounded-lg border border-surface-border bg-surface-card hover:border-primary hover:text-primary text-xs font-mono font-extrabold text-text-primary transition-colors cursor-pointer"
-              @click="cashReceived = preset.value"
+              @click="selectPreset(preset.value)"
             >
               {{ preset.label }}
             </button>
@@ -169,9 +215,7 @@
                 : 'المبلغ المحوّل بنكياً:'
             }}
           </span>
-          <span class="font-mono font-black text-base text-primary">
-            {{ formatCurrency(grandTotal) }}
-          </span>
+          <span class="font-mono font-black text-base text-primary">{{ payableText }}</span>
         </div>
 
         <div class="space-y-1.5">
@@ -239,7 +283,8 @@
               </label>
               <button
                 type="button"
-                class="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                class="text-[11px] font-bold text-primary hover:underline cursor-pointer disabled:opacity-50"
+                :disabled="isTotalPending"
                 @click="fillRemainingToCash"
               >
                 تعبئة المتبقي
@@ -268,7 +313,8 @@
               </label>
               <button
                 type="button"
-                class="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                class="text-[11px] font-bold text-primary hover:underline cursor-pointer disabled:opacity-50"
+                :disabled="isTotalPending"
                 @click="fillRemainingToBank"
               >
                 تعبئة المتبقي
@@ -307,6 +353,7 @@
 
         <!-- شريط مطابقة التقسيم -->
         <div
+          v-if="!isTotalPending"
           class="rounded-xl px-3.5 py-2.5 border text-xs flex flex-wrap items-center justify-between gap-2"
           :class="
             splitExceedsTotal
@@ -321,7 +368,7 @@
             <strong class="font-mono font-black">{{ formatCurrency(splitTotalPaid) }}</strong>
           </span>
           <span v-if="splitExceedsTotal" class="font-bold">
-            تجاوز الإجمالي بمقدار {{ formatCurrency(splitTotalPaid - grandTotal) }}
+            تجاوز الإجمالي بمقدار {{ formatCurrency(splitTotalPaid - payable) }}
           </span>
           <span v-else-if="splitRemaining > 0" class="font-bold">
             المتبقي آجل على العميل: {{ formatCurrency(splitRemaining) }}
@@ -337,11 +384,27 @@
       >
         <div class="font-extrabold">سيتم ترحيل الفاتورة بدون دفعة نقدية (آجل بالكامل)</div>
         <p class="leading-relaxed opacity-90">
-          سيُقيّد المبلغ الكامل (<strong class="font-mono">{{ formatCurrency(grandTotal) }}</strong
+          سيُقيّد المبلغ الكامل (<strong class="font-mono">{{ payableText }}</strong
           >) على حساب العميل: <strong>{{ customerLabel || 'العميل الافتراضي' }}</strong
           >.
         </p>
       </div>
+
+      <p
+        v-if="loyalty?.quoteError"
+        class="text-sm font-bold text-amber-800 dark:text-amber-300"
+        role="alert"
+      >
+        {{ loyalty.quoteError }}
+        <button
+          type="button"
+          class="mr-2 text-primary underline underline-offset-4"
+          @click="loyalty.requote()"
+        >
+          إعادة المحاولة
+        </button>
+      </p>
+      <p v-else-if="earnText" class="text-sm text-text-secondary">{{ earnText }}</p>
 
       <!-- رسالة خطأ فورية إن وجدت -->
       <div
@@ -360,7 +423,10 @@
         <span class="inline-flex items-center justify-center gap-2">
           <ArrowPathIcon v-if="isSubmitting" class="w-4 h-4 animate-spin" />
           <CheckCircleIcon v-else class="w-4 h-4" />
-          <span>{{ isSubmitting ? 'جاري الترحيل...' : 'تأكيد التحصيل وإصدار الفاتورة ↵' }}</span>
+          <span v-if="isCalculating">{{ CALCULATING }}</span>
+          <span v-else>{{
+            isSubmitting ? 'جاري الترحيل...' : 'تأكيد التحصيل وإصدار الفاتورة ↵'
+          }}</span>
         </span>
       </AppButton>
     </template>
@@ -368,7 +434,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import {
   ArrowPathIcon,
   ArrowsRightLeftIcon,
@@ -381,6 +447,8 @@ import {
 import { formatCurrency } from '@/utils/formatters'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import PointsPayment from '@/modules/loyalty/cashier/PointsPayment.vue'
+import { pointsText } from '@/modules/loyalty/format'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -389,6 +457,7 @@ const props = defineProps({
   tableLabel: { type: String, default: '' },
   customerLabel: { type: String, default: '' },
   isSubmitting: { type: Boolean, default: false },
+  loyalty: { type: Object, default: null },
 })
 
 const emit = defineEmits(['update:modelValue', 'confirm'])
@@ -397,6 +466,11 @@ const roundMoney = (val) => {
   const num = Number(val)
   return Number.isFinite(num) ? Math.round(num * 100) / 100 : 0
 }
+
+// -- الدفع بالنقاط يسبق بقية الطرق، وهي تحصّل ما يبقى بعده --
+const pointsAmount = computed(() => props.loyalty?.pointsAmount || 0)
+const payable = computed(() => roundMoney(Math.max(0, props.grandTotal - pointsAmount.value)))
+const isPaidByPoints = computed(() => pointsAmount.value > 0 && payable.value <= 0)
 
 const paymentModes = [
   { value: 'cash', label: 'نقدي كامل', icon: BanknotesIcon },
@@ -411,6 +485,15 @@ const transactionReference = ref('')
 const splitBankMethod = ref('card')
 const splitCashAmount = ref(0)
 const splitBankAmount = ref(0)
+const isCashTyped = ref(false) // ما سلّمه العميل فعلاً، فلا يغيّره تغيّر الإجمالي
+
+// -- النافذة تفتح قبل اكتمال حساب العروض. لا نعرض رقماً قد يتغير حتى يصل --
+const CALCULATING = 'جارٍ حساب الإجمالي...'
+const isTotalPending = ref(false)
+const isCalculating = computed(() => isTotalPending.value && !props.loyalty?.quoteError)
+const payableText = computed(() =>
+  isTotalPending.value ? 'يظهر بعد حساب الإجمالي' : formatCurrency(payable.value),
+)
 
 const cashReceivedInputRef = ref(null)
 const txRefInputRef = ref(null)
@@ -422,11 +505,12 @@ watch(
   async (isOpen) => {
     if (!isOpen) return
     selectedMode.value = 'cash'
-    cashReceived.value = roundMoney(props.grandTotal)
+    isTotalPending.value = Boolean(props.loyalty?.isUpdating)
+    isCashTyped.value = false
     transactionReference.value = ''
     splitBankMethod.value = 'card'
     splitCashAmount.value = 0
-    splitBankAmount.value = roundMoney(props.grandTotal)
+    fillAmounts()
 
     await nextTick()
     if (cashReceivedInputRef.value) {
@@ -436,12 +520,45 @@ watch(
   },
 )
 
+// المبالغ من الإجمالي الحالي، ويبقى ما كتبه الكاشير بيده
+const fillAmounts = () => {
+  const total = isTotalPending.value ? '' : roundMoney(payable.value)
+  if (!isCashTyped.value) cashReceived.value = total
+  splitBankAmount.value =
+    total === '' ? '' : roundMoney(Math.max(0, total - (Number(splitCashAmount.value) || 0)))
+}
+
+// وصل الإجمالي أو تغيّر والنافذة مفتوحة (عروض أو نقاط)
+const refillAmounts = async () => {
+  if (!props.modelValue) return
+  fillAmounts()
+  await nextTick()
+  // القيمة الجاهزة محددة، فيستبدلها أول رقم يكتبه الكاشير
+  const input = cashReceivedInputRef.value
+  if (!isCashTyped.value && input && document.activeElement === input) input.select()
+}
+
+watch(payable, refillAmounts)
+watch(
+  () => props.loyalty?.isUpdating,
+  (isUpdating) => {
+    if (isUpdating || !isTotalPending.value) return
+    isTotalPending.value = false
+    refillAmounts()
+  },
+)
+
+const selectPreset = (amount) => {
+  cashReceived.value = amount
+  isCashTyped.value = true
+}
+
 const selectMode = async (mode) => {
   selectedMode.value = mode
-  const total = roundMoney(props.grandTotal)
 
   if (mode === 'cash') {
-    cashReceived.value = total
+    isCashTyped.value = false
+    fillAmounts()
     await nextTick()
     cashReceivedInputRef.value?.focus()
     cashReceivedInputRef.value?.select()
@@ -450,7 +567,7 @@ const selectMode = async (mode) => {
     txRefInputRef.value?.focus()
   } else if (mode === 'split') {
     splitCashAmount.value = 0
-    splitBankAmount.value = total
+    fillAmounts()
     await nextTick()
     splitCashInputRef.value?.focus()
     splitCashInputRef.value?.select()
@@ -460,20 +577,20 @@ const selectMode = async (mode) => {
 // -- حسابات الدفع النقدي الكامل --
 const cashShortfall = computed(() => {
   const received = roundMoney(cashReceived.value)
-  const total = roundMoney(props.grandTotal)
+  const total = roundMoney(payable.value)
   return received < total ? roundMoney(total - received) : 0
 })
 
 const changeDue = computed(() => {
   const received = roundMoney(cashReceived.value)
-  const total = roundMoney(props.grandTotal)
+  const total = roundMoney(payable.value)
   return received > total ? roundMoney(received - total) : 0
 })
 
 // توليد أزرار فئات نقدية ذكية تناسب قيمة الفاتورة
 const quickCashPresets = computed(() => {
-  const total = roundMoney(props.grandTotal)
-  if (total <= 0) return []
+  const total = roundMoney(payable.value)
+  if (total <= 0 || isTotalPending.value) return []
 
   const candidates = new Set([total])
   const steps =
@@ -509,16 +626,17 @@ const splitTotalPaid = computed(() =>
 )
 
 const splitExceedsTotal = computed(
-  () => roundMoney(splitTotalPaid.value - roundMoney(props.grandTotal)) > 0,
+  () => roundMoney(splitTotalPaid.value - roundMoney(payable.value)) > 0,
 )
 
 const splitRemaining = computed(() =>
-  roundMoney(Math.max(0, roundMoney(props.grandTotal) - splitTotalPaid.value)),
+  roundMoney(Math.max(0, roundMoney(payable.value) - splitTotalPaid.value)),
 )
 
 const onSplitCashInput = () => {
+  if (isTotalPending.value) return
   const cash = Math.max(0, roundMoney(splitCashAmount.value))
-  const total = roundMoney(props.grandTotal)
+  const total = roundMoney(payable.value)
   if (cash <= total) {
     splitBankAmount.value = roundMoney(total - cash)
   }
@@ -526,16 +644,17 @@ const onSplitCashInput = () => {
 
 const fillRemainingToCash = () => {
   const bank = Math.max(0, roundMoney(splitBankAmount.value))
-  splitCashAmount.value = roundMoney(Math.max(0, roundMoney(props.grandTotal) - bank))
+  splitCashAmount.value = roundMoney(Math.max(0, roundMoney(payable.value) - bank))
 }
 
 const fillRemainingToBank = () => {
   const cash = Math.max(0, roundMoney(splitCashAmount.value))
-  splitBankAmount.value = roundMoney(Math.max(0, roundMoney(props.grandTotal) - cash))
+  splitBankAmount.value = roundMoney(Math.max(0, roundMoney(payable.value) - cash))
 }
 
 // -- التحقق قبل التأكيد --
 const validationErrorMessage = computed(() => {
+  if (isPaidByPoints.value || isTotalPending.value) return ''
   if (selectedMode.value === 'cash' && cashShortfall.value > 0) {
     return 'المبلغ المستلم نقداً أقل من إجمالي الفاتورة. اختر "دفع مقسّم" أو "آجل" للسداد الجزئي.'
   }
@@ -552,12 +671,28 @@ const validationErrorMessage = computed(() => {
 
 const canConfirm = computed(() => {
   if (props.isSubmitting) return false
-  if (roundMoney(props.grandTotal) < 0) return false
+  if (roundMoney(payable.value) < 0) return false
+  if (isTotalPending.value) return false
+  if (props.loyalty?.isUpdating || props.loyalty?.pointsProblem) return false
   return validationErrorMessage.value === ''
 })
 
+// كم يكسب من هذه الفاتورة بطريقة الدفع المختارة
+const earnText = computed(() => {
+  const points = props.loyalty?.points
+  if (!points) return ''
+  const isUnpaid =
+    !isPaidByPoints.value &&
+    (selectedMode.value === 'credit' ||
+      (selectedMode.value === 'split' && splitRemaining.value > 0))
+  if (isUnpaid && !points.earns_on_credit) {
+    return 'لا يكسب نقاطاً: الفاتورة غير مسددة بالكامل.'
+  }
+  return points.will_earn > 0 ? `يكسب من هذه الفاتورة ${pointsText(points.will_earn)}.` : ''
+})
+
 const buildPaymentsPayload = () => {
-  const total = roundMoney(props.grandTotal)
+  const total = roundMoney(payable.value)
   const refText = transactionReference.value.trim() || null
 
   if (selectedMode.value === 'credit' || total <= 0) {
@@ -608,11 +743,18 @@ const buildPaymentsPayload = () => {
 
 const submitCheckout = () => {
   if (!canConfirm.value) return
-  emit('confirm', buildPaymentsPayload())
+  emit('confirm', [...(props.loyalty?.pointsPayment() || []), ...buildPaymentsPayload()])
 }
 
-const handleClose = (val = false) => {
+const handleClose = () => {
   if (props.isSubmitting) return
-  emit('update:modelValue', Boolean(val))
+  emit('update:modelValue', false)
 }
+
+const handleEscape = (event) => {
+  if (event.key === 'Escape' && props.modelValue) handleClose()
+}
+
+onMounted(() => window.addEventListener('keydown', handleEscape))
+onBeforeUnmount(() => window.removeEventListener('keydown', handleEscape))
 </script>

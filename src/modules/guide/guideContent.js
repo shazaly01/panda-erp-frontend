@@ -11,6 +11,7 @@ import { useBrandingStore } from '@/stores/brandingStore'
 // content/<الموديول>/<الاسم>.js  شرح عملية واحدة في شاشة واحدة، ومعرّفه «<الموديول>/<الاسم>»
 // cycles/<الاسم>.js              دورة ترتّب شروحات موجودة بمعرّفاتها ولا تكرر نصها
 //                                 و module فيها يخفيها عمّن لم يفعّل هذا القسم
+//                                 و feature في الشرح تفعل مثلها إذا كانت شاشته مشتركة، مثل الكاشير
 // content/system لشاشات «إدارة النظام» المشتركة بين الموديولات
 const articleFiles = import.meta.glob('./content/*/*.js', { eager: true, import: 'default' })
 const cycleFiles = import.meta.glob('./cycles/*.js', { eager: true, import: 'default' })
@@ -62,6 +63,7 @@ export function useGuide() {
       caption: menuPath.join(' ← '),
       to: { name: 'GuideArticle', params: { module, slug } },
       canOpen:
+        !branding.isModuleHidden(article.feature) &&
         router.hasRoute(article.screen) &&
         canAccessRoute(router.resolve({ name: article.screen }), authStore),
       // يفتح الشاشة لكنه لا يملك زر العملية نفسها: يُنبَّه بدل أن يظن أن الزر معطل

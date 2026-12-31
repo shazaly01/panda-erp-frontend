@@ -442,6 +442,7 @@ const filteredNavLinks = computed(() => {
         return item
       }
       if (item.children) {
+        if (brandingStore.isModuleHidden(item.module)) return null
         const filteredChildren = item.children.filter(
           (child) => child.type === 'header' || authStore.can(child.permission),
         )

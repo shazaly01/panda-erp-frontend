@@ -19,6 +19,7 @@
   --color-warning: 245 158 11; /* Amber-500 */
   --color-info: 14 165 233; /* Sky-500 */
   --color-secondary: 100 116 139; /* Slate-500 */
+  --color-points: 109 40 217; /* Violet-700: نقاط الولاء وحدها */
 
   /* الأسطح والحدود: تباين لوني صريح لفرز الرأس والمدخلات */
   --color-surface-ground: 234 240 248; /* أرضية باردة ناعمة تبرز لمعان البطاقات البيضاء */
@@ -59,6 +60,7 @@ html.dark,
   --color-warning: 251 191 36 !important; /* Amber-400 */
   --color-info: 56 189 248 !important; /* Sky-400 */
   --color-secondary: 165 184 212 !important;
+  --color-points: 196 181 253 !important; /* Violet-300 */
 
   /* طبقات العمق الياقوتية المتوسطة: غنية بالتشبّع وتُبرز البرتقالي بوضوح */
   --color-surface-ground: 28 39 62 !important; /* #1c273e: أرضية ياقوتية متوسطة مريحة */
@@ -516,6 +518,48 @@ html:not(.dark) .bg-primary:hover {
 
 .animate-qty-pop {
   animation: invoiceQtyPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ولاء العملاء في الكاشير: حركات قصيرة تلفت النظر ولا تؤخر البيع */
+@keyframes loyaltyEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.animate-loyalty-enter {
+  animation: loyaltyEnter 0.2s ease-out;
+}
+
+/* السطر الذي أخذ عرضاً يلمع بلون التوفير مرة واحدة */
+@keyframes loyaltyOfferFlash {
+  from {
+    background-color: rgb(var(--color-success) / 0.35);
+  }
+}
+
+.animate-loyalty-offer {
+  animation: loyaltyOfferFlash 0.9s ease-out;
+}
+
+@keyframes loyaltySeal {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-14deg);
+  }
+}
+
+.animate-loyalty-seal {
+  animation: loyaltySeal 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-loyalty-enter,
+  .animate-loyalty-offer,
+  .animate-loyalty-seal {
+    animation: none;
+  }
 }
 
 /* =========================================================

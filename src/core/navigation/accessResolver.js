@@ -37,8 +37,9 @@ export function canAccessRoute(route, authStore) {
     return false
   }
 
-  const routeModule = detectModuleFromRoute(route)
-  if (isModuleHiddenByConfig(routeModule)) {
+  // شاشة ميزة اختيارية داخل قائمة موديول آخر (مثل الولاء في المبيعات) تذكر ميزتها في meta.module
+  const modules = [detectModuleFromRoute(route), ...route.matched.map((item) => item.meta?.module)]
+  if (modules.some(isModuleHiddenByConfig)) {
     return false
   }
 

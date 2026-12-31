@@ -128,6 +128,18 @@
             </div>
           </div>
 
+          <p
+            v-if="Number(reconcileSummary.points_sales) > 0"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-points/40 bg-points/5 px-3 py-2 text-xs"
+          >
+            <span class="text-text-secondary">
+              دفعه العملاء بنقاطهم، فلا يوجد في الدرج ولا في البنك
+            </span>
+            <strong class="font-mono text-base text-points">
+              {{ formatCurrency(reconcileSummary.points_sales) }}
+            </strong>
+          </p>
+
           <!-- بطاقة النقد المتوقع بالدرج -->
           <div
             class="rounded-xl p-3.5 bg-primary/10 border border-primary/35 flex flex-wrap items-center justify-between gap-3"

@@ -9,6 +9,7 @@
         >
           <!-- 1. الشريط العلوي الموحد للكاشير -->
           <PosCashierTopBar
+            ref="topBarRef"
             :shift="shift"
             :terminal="terminal"
             :active-draft-id="activeDraftId"
@@ -21,6 +22,9 @@
             :last-saved-sale="lastSavedSale"
             :auto-preview-after-save="autoPreviewAfterSave"
             :is-fullscreen="isFullscreen"
+            :loyalty-enabled="loyalty.isEnabled"
+            @choose-member="loyalty.setMember($event)"
+            @customer-dialog-closed="refocusBarcodeIfRetail"
             @update:auto-preview-after-save="autoPreviewAfterSave = $event"
             @update:partner-id="partnerId = $event"
             @update:customer-name-text="customerNameText = $event"
@@ -66,6 +70,8 @@
             :is-suspending="isSuspending"
             :is-checking-out="isCheckingOut"
             :get-product-qty-in-cart="getProductQtyInCart"
+            :loyalty="loyalty"
+            @choose-customer="chooseCustomer"
             @select-category="selectCategory"
             @open-tables-view="openTablesView"
             @close-tables-view="closeTablesView"
@@ -116,11 +122,16 @@
             :get-product-qty-in-cart="getProductQtyInCart"
             :parse-multiplier-query="parseMultiplierQuery"
             :search-products="searchTerminalProducts"
+            :show-search-results="showSearchResults"
             :scan-or-add-by-query="scanOrAddByQuery"
+            :find-scanned-product="findScannedProduct"
+            :add-scanned-product="addScannedProduct"
             :select-product-in-row="selectProductInRow"
             :add-product-to-cart="addProductToCart"
             :append-empty-row="appendEmptyCartRow"
             :clear-line-product="clearLineProduct"
+            :loyalty="loyalty"
+            @choose-customer="chooseCustomer"
             @update:discount-type="discountType = $event"
             @update:discount-value="discountValue = $event"
             @update-qty="(idx, val) => updateLineQuantity(idx, val)"
@@ -142,6 +153,7 @@
             :table-label="tableLabel"
             :customer-label="checkoutCustomerLabel"
             :is-submitting="isCheckingOut"
+            :loyalty="loyalty"
             @confirm="confirmCheckout"
           />
 
@@ -152,6 +164,7 @@
             :loading="loadingSuspended"
             :active-draft-id="activeDraftId"
             :is-touch-menu="isTouchMenu"
+            :before-offers="loyalty.isEnabled"
             @refresh="fetchSuspendedOrders"
             @resume="loadSuspendedOrderToCart($event, false)"
             @checkout="loadSuspendedOrderToCart($event, true)"
@@ -273,7 +286,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
@@ -303,6 +316,7 @@ const posShiftStore = usePosShiftStore()
 const { currentShift, activeTerminal } = storeToRefs(posShiftStore)
 
 const shiftGateRef = ref(null)
+const topBarRef = ref(null)
 const isResetConfirmOpen = ref(false)
 const isCloseShiftModalOpen = ref(false)
 const isExitChoiceModalOpen = ref(false)
@@ -327,7 +341,9 @@ const {
   searchingProducts,
   parseMultiplierQuery,
   searchTerminalProducts,
+  showSearchResults,
   scanOrAddByQuery,
+  findScannedProduct,
 
   // السلة والطلب
   cartItems,
@@ -343,6 +359,7 @@ const {
   partnerId,
   customerNameText,
   selectedPartner,
+  loyalty,
 
   // شبكة الطاولات التفاعلية وبون المطبخ
   posTables,
@@ -379,6 +396,7 @@ const {
   appendEmptyCartRow,
   clearLineProduct,
   selectProductInRow,
+  addScannedProduct,
   addProductToCart,
   updateLineQuantity,
   incrementLineQuantity,
@@ -423,6 +441,25 @@ const refocusBarcodeIfRetail = async () => {
   await nextTick()
   window.dispatchEvent(new CustomEvent('pos:focus-barcode'))
 }
+
+// رقم هاتف العميل: من بطاقة الولاء أو F8
+const chooseCustomer = () => topBarRef.value?.openCustomerModal()
+
+const handleCustomerKey = (event) => {
+  if (event.key !== 'F8' || !loyalty.isEnabled) return
+  event.preventDefault()
+  const isBusy =
+    isCheckoutModalOpen.value ||
+    isSuspendedDrawerOpen.value ||
+    isPreviewModalOpen.value ||
+    isCloseShiftModalOpen.value ||
+    isExitChoiceModalOpen.value ||
+    isResetConfirmOpen.value
+  if (!isBusy) chooseCustomer()
+}
+
+onMounted(() => window.addEventListener('keydown', handleCustomerKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', handleCustomerKey))
 
 const handleShiftReady = () => {
   refocusBarcodeIfRetail()
