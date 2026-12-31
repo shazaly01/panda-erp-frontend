@@ -10,7 +10,7 @@ import { useBrandingStore } from '@/stores/brandingStore'
 // الإضافة ملف جديد فقط، ويظهر تلقائياً دون تسجيله في مكان آخر:
 // content/<الموديول>/<الاسم>.js  شرح عملية واحدة في شاشة واحدة، ومعرّفه «<الموديول>/<الاسم>»
 // cycles/<الاسم>.js              دورة ترتّب شروحات موجودة بمعرّفاتها ولا تكرر نصها
-//                                 و module فيها يخفيها عمّن لم يفعّل هذا القسم
+//                                 و module فيها يخفيها عمّن لم يفعّل هذا القسم، وفي مرحلة منها يخفي المرحلة وحدها
 //                                 و feature في الشرح تفعل مثلها إذا كانت شاشته مشتركة، مثل الكاشير
 // content/system لشاشات «إدارة النظام» المشتركة بين الموديولات
 const articleFiles = import.meta.glob('./content/*/*.js', { eager: true, import: 'default' })
@@ -82,12 +82,14 @@ export function useGuide() {
   const buildCycle = ([path, cycle]) => {
     const slug = path.split('/').at(-1).replace(/\.js$/, '')
     let number = 0
-    const phases = cycle.phases.map((phase) => ({
-      ...phase,
-      steps: phase.steps
-        .filter((id) => byId.has(id))
-        .map((id) => ({ number: ++number, article: byId.get(id) })),
-    }))
+    const phases = cycle.phases
+      .filter((phase) => !branding.isModuleHidden(phase.module))
+      .map((phase) => ({
+        ...phase,
+        steps: phase.steps
+          .filter((id) => byId.has(id))
+          .map((id) => ({ number: ++number, article: byId.get(id) })),
+      }))
     const steps = phases.flatMap((phase) => phase.steps)
 
     return {
@@ -107,6 +109,8 @@ export function useGuide() {
     .map(buildCycle)
     .filter((cycle) => !branding.isModuleHidden(cycle.module))
     .filter((cycle) => cycle.steps.some((step) => step.article.canOpen))
+    // دورة العمل العامة قبل دورات الأقسام الاختيارية: البيع أولاً ثم الولاء
+    .sort((a, b) => Boolean(a.module) - Boolean(b.module))
 
   // من يبحث عن «مرتبات» يجد أجزاء الدورة أيضاً، وإن لم تُكتب الكلمة في كل جزء
   const cyclesOf = (id) =>

@@ -11,7 +11,7 @@
       <p class="text-sm text-gray-700 dark:text-text-secondary mb-6">{{ message }}</p>
       <div class="flex justify-end space-x-3 space-x-reverse">
         <AppButton variant="outline" @click="cancel">إلغاء</AppButton>
-        <AppButton variant="danger" @click="confirm">تأكيد</AppButton>
+        <AppButton :variant="confirmVariant" @click="confirm">{{ confirmText }}</AppButton>
       </div>
     </div>
   </div>
@@ -34,6 +34,14 @@ const props = defineProps({
   message: {
     type: String,
     default: 'هل أنت متأكد من أنك تريد تنفيذ هذا الإجراء؟',
+  },
+  confirmText: {
+    type: String,
+    default: 'تأكيد',
+  },
+  confirmVariant: {
+    type: String,
+    default: 'danger',
   },
 })
 

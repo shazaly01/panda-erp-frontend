@@ -1,6 +1,7 @@
 <!-- src/modules/sales/views/pos/PosCashierView.vue -->
 <template>
-  <div class="relative min-h-screen w-full">
+  <div class="relative min-h-screen w-full" :inert="isShiftSummaryModalOpen">
+    <!-- inert: ما خلف تقرير الإقفال معطّل حتى يُغلق، كي لا يفتح Enter وردية جديدة دون قصد -->
     <StartShiftGate ref="shiftGateRef" @shift-ready="handleShiftReady">
       <template #default="{ shift, terminal }">
         <div
@@ -174,13 +175,6 @@
           <!-- 5. نافذة معاينة الفاتورة السريعة (مُعاد استخدامها مع خيار التفعيل/الإلغاء) -->
           <SalesInvoicePreviewModal v-model="isPreviewModalOpen" :sale="previewSaleData" />
 
-          <!-- 6. نافذة مطابقة وإقفال الوردية الحالية -->
-          <CloseShiftModal
-            v-model="isCloseShiftModalOpen"
-            :shift="shift"
-            @closed="handleShiftClosed"
-          />
-
           <!-- 7. تأكيد تفريغ السلة الحالية -->
           <AppConfirmDialog
             v-model="isResetConfirmOpen"
@@ -275,6 +269,13 @@
         </div>
       </template>
     </StartShiftGate>
+
+    <!-- 6. نافذة إقفال الوردية خارج البوابة: البوابة تزيل محتواها فور الإقفال، فتضيع إشارة closed -->
+    <CloseShiftModal
+      v-model="isCloseShiftModalOpen"
+      :shift="currentShift"
+      @closed="handleShiftClosed"
+    />
 
     <!-- 9. نافذة معاينة وطباعة تقرير إقفال الوردية (Z-Report) خارج البوابة لتبقى ظاهرة بعد الإقفال -->
     <ShiftSummaryModal

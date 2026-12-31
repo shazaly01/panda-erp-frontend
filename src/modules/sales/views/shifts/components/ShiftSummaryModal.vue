@@ -31,7 +31,7 @@
             <button
               type="button"
               :disabled="isActiveTabPrintDisabled"
-              class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="طباعة التقرير المعروض حالياً (مقاس قياسي A5)"
               @click="handlePrint(activeTab, 'standard')"
             >
@@ -43,7 +43,7 @@
             <button
               type="button"
               :disabled="isActiveTabPrintDisabled"
-              class="px-2.5 py-1 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer border border-orange-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="px-2.5 py-1 bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="طباعة التقرير المعروض حالياً على طابعة الكاشير الحرارية 80mm"
               @click="handlePrint(activeTab, 'thermal')"
             >
@@ -56,7 +56,7 @@
               <button
                 type="button"
                 :disabled="loadingBreakdown"
-                class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold rounded-lg inline-flex items-center gap-1 transition-colors cursor-pointer border border-slate-700 disabled:opacity-50"
+                class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold rounded-lg inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                 title="طباعة التقرير الشامل (الإقفال + التصنيفات + الأصناف في مستند واحد)"
                 @click="isFullPrintMenuOpen = !isFullPrintMenuOpen"
               >

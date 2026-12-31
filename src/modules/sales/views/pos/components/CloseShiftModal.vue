@@ -437,13 +437,13 @@ const handleSubmit = async () => {
     notes: notes.value.trim() ? notes.value.trim() : null,
   }
 
+  // تصبح الوردية الحالية فارغة فور نجاح الإقفال، فنحفظ بياناتها قبله
+  const { id: shiftId, shift_number: shiftNumber } = props.shift
   const lastReconcileSnapshot = reconcileSummary.value ? { ...reconcileSummary.value } : null
 
   try {
-    const closedShift = await posShiftStore.closeShift(props.shift.id, payload)
-    toast.success(
-      `تم إقفال الوردية (${closedShift?.shift_number || props.shift.shift_number}) بنجاح.`,
-    )
+    const closedShift = await posShiftStore.closeShift(shiftId, payload)
+    toast.success(`تم إقفال الوردية (${closedShift?.shift_number || shiftNumber}) بنجاح.`)
     emit('closed', { shift: closedShift, reconcileData: lastReconcileSnapshot })
     emit('update:modelValue', false)
   } catch (err) {
