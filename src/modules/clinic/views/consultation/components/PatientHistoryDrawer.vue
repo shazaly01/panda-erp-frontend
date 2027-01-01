@@ -240,7 +240,7 @@
                         • {{ record.uploader_role_label }}
                       </span>
                       <span v-if="record.doctor?.full_name">
-                        • د. {{ record.doctor.full_name }}
+                        • {{ withDoctorTitle(record.doctor.full_name) }}
                       </span>
                     </div>
 
@@ -304,9 +304,7 @@
                       </span>
 
                       <span class="text-xs sm:text-sm font-extrabold text-text-primary">
-                        {{
-                          item.doctor?.full_name ? `د. ${item.doctor.full_name}` : 'الطبيب المعالج'
-                        }}
+                        {{ withDoctorTitle(item.doctor?.full_name) || 'الطبيب المعالج' }}
                       </span>
 
                       <span
@@ -398,6 +396,7 @@ import { useMedicalRecordStore } from '@/modules/clinic/stores/medicalRecordStor
 import AppBadge from '@/components/ui/AppBadge.vue'
 import CardAnswers from '@/modules/clinic/components/CardAnswers.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import { withDoctorTitle } from '@/modules/clinic/doctorName'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

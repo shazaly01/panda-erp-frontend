@@ -94,7 +94,7 @@
           </span>
 
           <span v-if="item.doctor?.full_name" class="text-[11px] font-semibold text-info truncate">
-            د. {{ item.doctor.full_name }}
+            {{ withDoctorTitle(item.doctor.full_name) }}
           </span>
         </div>
       </template>
@@ -191,6 +191,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
+import { withDoctorTitle } from '@/modules/clinic/doctorName'
 
 defineProps({
   records: { type: Array, required: true },
