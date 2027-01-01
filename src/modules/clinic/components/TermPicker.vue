@@ -79,6 +79,10 @@
       @keydown.esc.stop="query = ''"
     />
 
+    <p v-if="isListLoading && cleanQuery" class="text-xs font-bold text-text-muted" role="status">
+      جاري تحميل القائمة...
+    </p>
+
     <div
       v-if="(isOpen || !openOnFocus) && (shownTerms.length > 0 || canAddQuery)"
       class="flex flex-wrap gap-1.5"
@@ -188,10 +192,13 @@ const isKnown = computed(() => {
   const name = normalize(cleanQuery.value)
   return selectedNames.value.has(name) || props.terms.some((term) => normalize(term.name) === name)
 })
+const isListLoading = computed(() => cardStore.isLoading(props.specialtyId))
 const canAddQuery = computed(() => cleanQuery.value.length >= MIN_NEW_LENGTH && !isKnown.value)
 const canAddToList = computed(
   () =>
     props.specialtyId !== null &&
+    // دون القائمة لا نعرف إن كان الخيار موجوداً، فلا يُضاف ناقص أو مكرر
+    cardStore.isLoaded(props.specialtyId) &&
     ['clinic.visits.create', 'clinic.visits.update', 'clinic.specialties.update'].some((name) =>
       clinicAuthStore.can(name),
     ),
@@ -238,6 +245,8 @@ const addToList = async () => {
 
 const handleEnter = () => {
   if (!cleanQuery.value) return emit('submit')
+  // يبقى المكتوب في الحقل حتى تظهر خياراته
+  if (isListLoading.value) return
   if (availableTerms.value.length > 0) return select(availableTerms.value[0].name)
   if (canAddQuery.value) return canAddToList.value ? addToList() : select(cleanQuery.value)
   query.value = ''

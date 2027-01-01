@@ -287,7 +287,7 @@ const { previewLoading, actionLoading } = storeToRefs(medicalRecordStore)
 
 const activeTab = ref('visits')
 
-const activePatient = computed(() => patientHistory.value || props.patient)
+const activePatient = computed(() => patientHistory.value?.patient || props.patient)
 
 const modalTitle = computed(() =>
   activePatient.value?.full_name

@@ -38,7 +38,7 @@
 
           <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted mt-0.5">
             <span v-if="selectedShift?.doctor?.full_name" class="font-bold text-text-secondary">
-              د. {{ selectedShift.doctor.full_name }}
+              {{ doctorName }}
             </span>
             <span v-if="selectedShift?.doctor?.specialty?.name" class="font-bold text-info">
               • {{ selectedShift.doctor.specialty.name }}
@@ -314,6 +314,12 @@ const callNextTooltip = computed(() => {
   if (props.selectedShift?.status === 'closed') return 'الوردية مغلقة'
   if (!props.nextWaitingVisit) return 'لا يوجد مرضى في طابور الانتظار حالياً'
   return `استدعاء المريض ${props.nextWaitingVisit.patient?.full_name || ''} (${props.nextWaitingVisit.queue_number})`
+})
+
+// الاسم في حساب الطبيب قد يبدأ باللقب
+const doctorName = computed(() => {
+  const name = String(props.selectedShift?.doctor?.full_name || '').trim()
+  return /^(د\.|د\/|د\s|دكتور)/.test(name) ? name : `د. ${name}`
 })
 
 const roomNumber = computed(

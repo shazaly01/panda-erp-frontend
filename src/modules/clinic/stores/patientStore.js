@@ -131,12 +131,13 @@ export const usePatientStore = defineStore('clinicPatient', () => {
       const data = response.data?.data ?? response.data
 
       patientHistory.value = data || null
-      if (data && data.id) {
+      const patient = data?.patient
+      if (patient?.id) {
         currentPatient.value = {
-          ...(currentPatient.value && Number(currentPatient.value.id) === Number(data.id)
+          ...(currentPatient.value && Number(currentPatient.value.id) === Number(patient.id)
             ? currentPatient.value
             : {}),
-          ...data,
+          ...patient,
         }
       }
 
@@ -188,10 +189,10 @@ export const usePatientStore = defineStore('clinicPatient', () => {
             ...updated,
           }
         }
-        if (patientHistory.value && Number(patientHistory.value.id) === Number(id)) {
+        if (Number(patientHistory.value?.patient?.id) === Number(id)) {
           patientHistory.value = {
             ...patientHistory.value,
-            ...updated,
+            patient: { ...patientHistory.value.patient, ...updated },
           }
         }
       }
@@ -216,7 +217,7 @@ export const usePatientStore = defineStore('clinicPatient', () => {
       if (currentPatient.value && Number(currentPatient.value.id) === Number(id)) {
         currentPatient.value = null
       }
-      if (patientHistory.value && Number(patientHistory.value.id) === Number(id)) {
+      if (Number(patientHistory.value?.patient?.id) === Number(id)) {
         patientHistory.value = null
       }
       return response.data

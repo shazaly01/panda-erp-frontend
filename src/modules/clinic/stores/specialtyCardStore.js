@@ -10,9 +10,14 @@ export const useSpecialtyCardStore = defineStore('clinicSpecialtyCard', () => {
   const cards = ref({})
   const loadedAt = {}
   const requests = {}
+  const loading = ref({})
 
   // دون كرت محمّل تبقى الشاشات تعمل بالكتابة الحرة
   const cardOf = (specialtyId) => cards.value[specialtyId] || EMPTY_CARD
+
+  const isLoaded = (specialtyId) => Boolean(cards.value[specialtyId])
+  // أول تحميل فقط: التحديث الدوري لا يوقف القوائم المعروضة
+  const isLoading = (specialtyId) => !isLoaded(specialtyId) && Boolean(loading.value[specialtyId])
 
   const setCard = (specialtyId, response) => {
     cards.value = { ...cards.value, [specialtyId]: response.data.data }
@@ -27,9 +32,15 @@ export const useSpecialtyCardStore = defineStore('clinicSpecialtyCard', () => {
   // للشاشات اليومية: تحميل واحد مشترك، وتعذره لا يوقف العمل
   async function ensureCard(specialtyId) {
     if (!specialtyId || Date.now() - (loadedAt[specialtyId] || 0) < MAX_AGE_MS) return
-    requests[specialtyId] ??= loadCard(specialtyId)
-      .catch(() => {})
-      .finally(() => delete requests[specialtyId])
+    if (!requests[specialtyId]) {
+      loading.value[specialtyId] = true
+      requests[specialtyId] = loadCard(specialtyId)
+        .catch(() => {})
+        .finally(() => {
+          delete requests[specialtyId]
+          delete loading.value[specialtyId]
+        })
+    }
     await requests[specialtyId]
   }
 
@@ -89,6 +100,8 @@ export const useSpecialtyCardStore = defineStore('clinicSpecialtyCard', () => {
   return {
     cards,
     cardOf,
+    isLoaded,
+    isLoading,
     loadCard,
     ensureCard,
     applyTemplate,

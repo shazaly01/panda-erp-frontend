@@ -312,7 +312,7 @@ watch(
       !callingNext.value
     ) {
       toast.warning(
-        `دخل المريض التالي: ${inConsultationVisit.value.patient?.full_name || ''}. السابق محفوظ في «انتهوا اليوم».`,
+        `دخل المريض التالي: ${inConsultationVisit.value.patient?.full_name || ''}. السابق محفوظ في «انتهوا».`,
         { timeout: 10000 },
       )
     }
