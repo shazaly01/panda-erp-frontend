@@ -112,13 +112,8 @@
               <template v-if="nextWaitingVisit.patient?.gender_label">
                 {{ nextWaitingVisit.patient.gender_label }}
               </template>
-              <template
-                v-if="
-                  nextWaitingVisit.patient?.age !== null &&
-                  nextWaitingVisit.patient?.age !== undefined
-                "
-              >
-                • {{ nextWaitingVisit.patient.age }} سنة
+              <template v-if="ageLabel(nextWaitingVisit.patient)">
+                • {{ ageLabel(nextWaitingVisit.patient) }}
               </template>
               <template v-if="nextWaitingVisit.chief_complaint">
                 • {{ nextWaitingVisit.chief_complaint }}
@@ -134,6 +129,13 @@
           <ExclamationTriangleIcon class="w-3.5 h-3.5 shrink-0" />
           <span class="truncate">تنبيه: {{ nextWaitingVisit.patient.medical_alerts }}</span>
         </div>
+        <p
+          v-if="nextWaitingVisit.patient?.chronic_diseases"
+          class="text-xs font-bold text-amber-800 dark:text-amber-300"
+        >
+          أمراض مزمنة: {{ nextWaitingVisit.patient.chronic_diseases }}
+        </p>
+        <CardAnswers :answers="nextWaitingVisit.answers" is-compact />
       </div>
 
       <!-- زر الاستدعاء أو الاستئناف الكبير -->
@@ -223,10 +225,10 @@
                   </span>
 
                   <span
-                    v-if="patientInfo?.age !== null && patientInfo?.age !== undefined"
-                    class="font-bold text-text-secondary"
+                    v-if="ageLabel(patientInfo)"
+                    class="text-base font-extrabold text-text-primary"
                   >
-                    • {{ patientInfo.age }} سنة
+                    {{ ageLabel(patientInfo) }}
                   </span>
 
                   <span v-if="visit.entered_at" class="font-mono text-[11px]" dir="ltr">
@@ -250,7 +252,7 @@
                 "
               >
                 <PencilSquareIcon class="w-4 h-4" />
-                <span>تحديث الحساسية / الفصيلة</span>
+                <span>العمر والأمراض والحساسية</span>
               </button>
 
               <button
@@ -303,6 +305,21 @@
             </div>
           </div>
 
+          <!-- كرت التخصص كما ملأه الاستقبال، ثم آخر زيارة -->
+          <CardAnswers :answers="receptionAnswers" />
+
+          <button
+            v-if="lastVisit"
+            type="button"
+            class="w-full text-right px-3.5 py-2.5 rounded-xl bg-surface-ground border border-surface-border text-sm cursor-pointer"
+            @click="$emit('open-history')"
+          >
+            <span class="font-bold text-text-muted"
+              >آخر زيارة {{ formatPartialDate(lastVisit.visit_date) }}:
+            </span>
+            <span class="font-extrabold text-text-primary">{{ lastVisitText }}</span>
+          </button>
+
           <!-- محرر سريع مدمج لتحديث التنبيهات الطبية والأمراض المزمنة وفصيلة الدم -->
           <div
             v-if="showAlertsEditor"
@@ -321,31 +338,12 @@
               </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div class="md:col-span-6 space-y-1">
-                <label class="block text-[11px] font-bold text-danger">
-                  التنبيهات الطبية والحساسية
-                </label>
-                <textarea
-                  v-model="patientMedicalForm.medical_alerts"
-                  rows="2"
-                  placeholder="مثال: حساسية من البنسلين، حساسية من السلفا..."
-                  class="w-full px-3 py-2 bg-surface-section border border-surface-border rounded-lg text-xs font-semibold text-text-primary focus:border-danger focus:outline-none resize-none"
-                ></textarea>
-              </div>
-
-              <div class="md:col-span-6 space-y-1">
-                <label class="block text-[11px] font-bold text-text-secondary">
-                  الأمراض المزمنة
-                </label>
-                <textarea
-                  v-model="patientMedicalForm.chronic_diseases"
-                  rows="2"
-                  placeholder="مثال: ارتفاع ضغط الدم، السكري..."
-                  class="w-full px-3 py-2 bg-surface-section border border-surface-border rounded-lg text-xs font-semibold text-text-primary focus:border-primary focus:outline-none resize-none"
-                ></textarea>
-              </div>
-            </div>
+            <PatientHealthFields
+              scope="consult-patient"
+              :patient="patientMedicalForm"
+              :specialty-id="visit.doctor?.specialty_id ?? null"
+              @change="Object.assign(patientMedicalForm, $event)"
+            />
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-1.5">
@@ -427,31 +425,12 @@
         </div>
       </div>
 
-      <!-- ج. ورقة الكشف الرقمية (4 حقول اختيارية مرنة + أزرار الختام الصريحة) -->
+      <!-- ج. ورقة الكشف الرقمية (اختيار بالضغط وحفظ تلقائي) + أزرار الختام الصريحة -->
       <div
-        class="rounded-2xl bg-surface-section border border-surface-border shadow-sm overflow-hidden"
+        class="rounded-2xl bg-surface-section border border-surface-border shadow-sm overflow-clip"
       >
-        <!-- ترويسة الورقة ومؤشر الحفظ المحلي التلقائي -->
-        <div
-          class="px-4 sm:px-5 py-3 bg-surface-header/50 border-b border-surface-border flex flex-wrap items-center justify-between gap-2"
-        >
-          <div class="flex items-center gap-2">
-            <DocumentTextIcon class="w-4 h-4 text-primary" />
-            <h3 class="text-sm font-extrabold text-text-primary">ورقة الكشف والتشخيص</h3>
-            <span class="text-[11px] text-text-muted hidden sm:inline">
-              (جميع الحقول اختيارية — يمكنك الإنهاء مباشرة في أي وقت)
-            </span>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <span
-              v-if="hasLocalDraft"
-              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
-            >
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              <span>محفوظ تلقائياً {{ autoSavedClock }}</span>
-            </span>
-
+        <VisitClinicalForm ref="clinicalFormRef" :visit="visit" scope="consult">
+          <template #actions>
             <button
               v-if="canUploadRecord"
               type="button"
@@ -462,145 +441,21 @@
               <PaperClipIcon class="w-3.5 h-3.5" />
               <span>إرفاق روشتة / تقرير</span>
             </button>
-          </div>
-        </div>
-
-        <!-- حقول الكشف الأربعة -->
-        <div class="p-4 sm:p-5 space-y-4">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <!-- 1. الشكوى الرئيسية -->
-            <div class="space-y-1.5">
-              <label
-                for="consult-chief-complaint"
-                class="block text-xs font-extrabold text-text-secondary"
-              >
-                الشكوى الرئيسية (Chief Complaint)
-              </label>
-              <textarea
-                id="consult-chief-complaint"
-                v-model="form.chief_complaint"
-                rows="3"
-                placeholder="الأعراض التي يشتكي منها المريض..."
-                class="w-full px-3.5 py-2.5 bg-surface-card dark:bg-surface-ground/85 border border-surface-border rounded-xl text-sm font-semibold text-text-primary placeholder:text-text-muted/60 placeholder:font-normal focus:bg-surface-section focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all resize-y"
-              ></textarea>
-            </div>
-
-            <!-- 2. التشخيص -->
-            <div class="space-y-1.5">
-              <label
-                for="consult-diagnosis"
-                class="block text-xs font-extrabold text-text-secondary"
-              >
-                التشخيص الطبي (Diagnosis)
-              </label>
-              <textarea
-                id="consult-diagnosis"
-                v-model="form.diagnosis"
-                rows="3"
-                placeholder="التشخيص النهائي أو المبدئي (يظهر في ملف المريض)..."
-                class="w-full px-3.5 py-2.5 bg-surface-card dark:bg-surface-ground/85 border border-surface-border rounded-xl text-sm font-semibold text-text-primary placeholder:text-text-muted/60 placeholder:font-normal focus:bg-surface-section focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all resize-y"
-              ></textarea>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <!-- 3. ملاحظات الطبيب الداخلية (سرية ولا تظهر للمريض) -->
-            <div class="lg:col-span-7 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <label
-                  for="consult-doctor-notes"
-                  class="text-xs font-extrabold text-text-secondary"
-                >
-                  ملاحظات الطبيب الداخلية / خطة العلاج
-                </label>
-                <span
-                  class="inline-flex items-center gap-1 text-[10px] font-bold text-text-muted bg-surface-ground px-2 py-0.5 rounded-full border border-surface-border"
-                >
-                  <LockClosedIcon class="w-3 h-3" />
-                  <span>خاصة بالطاقم الطبي ولا تظهر للمريض</span>
-                </span>
-              </div>
-              <textarea
-                id="consult-doctor-notes"
-                v-model="form.doctor_notes"
-                rows="3"
-                placeholder="ملاحظات المتابعة، الجرعات، أو تعليمات المعمل..."
-                class="w-full px-3.5 py-2.5 bg-surface-card dark:bg-surface-ground/85 border border-surface-border rounded-xl text-sm font-semibold text-text-primary placeholder:text-text-muted/60 placeholder:font-normal focus:bg-surface-section focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all resize-y"
-              ></textarea>
-            </div>
-
-            <!-- 4. تاريخ المراجعة المقترح مع أزرار اختصار سريعة -->
-            <div class="lg:col-span-5 space-y-2">
-              <div class="flex items-center justify-between">
-                <label for="consult-follow-up" class="text-xs font-extrabold text-text-secondary">
-                  تاريخ المراجعة المقترح (اختياري)
-                </label>
-                <button
-                  v-if="form.follow_up_date"
-                  type="button"
-                  @click="form.follow_up_date = ''"
-                  class="text-[11px] font-bold text-danger hover:underline cursor-pointer"
-                >
-                  مسح التاريخ
-                </button>
-              </div>
-
-              <!-- شرائح اختصار سريع تغني الطبيب عن تصفح التقويم -->
-              <div class="grid grid-cols-4 gap-1.5">
-                <button
-                  v-for="preset in followUpPresets"
-                  :key="preset.days"
-                  type="button"
-                  @click="applyFollowUpDays(preset.days)"
-                  class="py-1.5 px-1 rounded-lg border text-[11px] font-bold text-center transition-all cursor-pointer select-none"
-                  :class="
-                    isPresetSelected(preset.days)
-                      ? 'bg-primary text-white border-primary shadow-2xs'
-                      : 'bg-surface-card text-text-secondary border-surface-border hover:border-primary/60 hover:text-text-primary'
-                  "
-                >
-                  {{ preset.label }}
-                </button>
-              </div>
-
-              <input
-                id="consult-follow-up"
-                v-model="form.follow_up_date"
-                type="date"
-                :min="todayDateStr"
-                dir="ltr"
-                class="block w-full h-[42px] rounded-xl px-3 bg-surface-card dark:bg-surface-ground/85 border border-surface-border text-sm font-mono font-bold text-text-primary text-center focus:bg-surface-section focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-              />
-            </div>
-          </div>
-        </div>
+          </template>
+        </VisitClinicalForm>
 
         <!-- شريط الإجراءات الختامية الصريحة -->
         <div
-          class="px-4 sm:px-5 py-3.5 bg-surface-header/45 border-t border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          class="sticky -bottom-8 z-10 px-4 sm:px-5 py-3.5 bg-surface-section border-t border-surface-border flex flex-wrap items-center justify-end gap-3"
         >
-          <!-- زر ثانوي: حفظ المسودة على الخادم -->
-          <div class="flex items-center gap-2">
-            <AppButton
-              v-if="canUpdateVisit"
-              variant="secondary"
-              size="sm"
-              :disabled="saving || actionLoading"
-              @click="handleSaveDraft"
-            >
-              <span v-if="saving">جاري الحفظ...</span>
-              <span v-else>حفظ المسودة</span>
-            </AppButton>
-          </div>
-
           <!-- الزران الختاميان الرئيسيان -->
           <div class="flex flex-wrap items-center justify-end gap-2.5">
             <button
               v-if="canSendToLab"
               type="button"
-              :disabled="saving || actionLoading"
+              :disabled="actionLoading"
               @click="handleSendToLabClick"
-              class="h-[42px] px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-sky-600 text-white hover:bg-sky-700 shadow-xs inline-flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              class="h-12 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-sky-600 text-white hover:bg-sky-700 shadow-xs inline-flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
             >
               <BeakerIcon class="w-4 h-4 shrink-0" />
               <span>تحويل للمعمل / الأشعة</span>
@@ -609,13 +464,30 @@
             <button
               v-if="canCompleteVisit"
               type="button"
-              :disabled="saving || actionLoading"
-              @click="handleCompleteClick"
-              class="h-[42px] px-5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-600/25 inline-flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              :disabled="actionLoading"
+              @click="$emit('complete-visit', { visit, callNext: false })"
+              class="h-12 px-4 rounded-xl text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              :class="
+                canFinishAndCall
+                  ? 'bg-surface-section text-text-secondary border border-surface-border'
+                  : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+              "
             >
               <CheckCircleIcon class="w-5 h-5 shrink-0" />
-              <span v-if="actionLoading">جاري إنهاء الكشف...</span>
-              <span v-else>إنهاء الكشف واعتماد الزيارة</span>
+              <span>{{ canFinishAndCall ? 'إنهاء فقط' : 'إنهاء الكشف' }}</span>
+            </button>
+
+            <button
+              v-if="canFinishAndCall"
+              type="button"
+              :disabled="actionLoading"
+              @click="$emit('complete-visit', { visit, callNext: true })"
+              class="h-12 px-5 rounded-xl text-sm sm:text-base font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-600/25 inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 min-w-0"
+            >
+              <ArrowRightOnRectangleIcon class="w-5 h-5 shrink-0" />
+              <span class="truncate max-w-[260px]">
+                إنهاء والتالي: {{ nextWaitingVisit.patient?.full_name }}
+              </span>
             </button>
           </div>
         </div>
@@ -625,7 +497,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
 import {
@@ -641,14 +513,16 @@ import {
   XMarkIcon,
   BeakerIcon,
   EyeIcon,
-  DocumentTextIcon,
   PaperClipIcon,
-  LockClosedIcon,
 } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import { usePatientStore } from '@/modules/clinic/stores/patientStore'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import CardAnswers from '@/modules/clinic/components/CardAnswers.vue'
+import PatientHealthFields from '@/modules/clinic/components/PatientHealthFields.vue'
+import { ageLabel, describeAnswer, formatPartialDate } from '@/modules/clinic/card'
+import VisitClinicalForm from './VisitClinicalForm.vue'
 
 const props = defineProps({
   selectedShift: { type: Object, default: null },
@@ -657,7 +531,7 @@ const props = defineProps({
   visitRecords: { type: Array, default: () => [] },
   historySummaryCount: { type: Number, default: 0 },
   pendingPatientRecordsCount: { type: Number, default: 0 },
-  saving: { type: Boolean, default: false },
+  lastVisit: { type: Object, default: null },
   actionLoading: { type: Boolean, default: false },
   callingNext: { type: Boolean, default: false },
   busyShift: { type: Boolean, default: false },
@@ -666,7 +540,6 @@ const props = defineProps({
 const emit = defineEmits([
   'call-next',
   'open-shift',
-  'save-draft',
   'open-send-to-lab',
   'complete-visit',
   'open-history',
@@ -685,7 +558,6 @@ const { saving: patientSaving } = storeToRefs(patientStore)
 // ==========================
 const canCallNext = computed(() => clinicAuthStore.can('clinic.visits.call_next'))
 const canResumeShift = computed(() => clinicAuthStore.can('clinic.shifts.open'))
-const canUpdateVisit = computed(() => clinicAuthStore.can('clinic.visits.update'))
 const canSendToLab = computed(() => clinicAuthStore.can('clinic.visits.send_to_lab'))
 const canCompleteVisit = computed(() => clinicAuthStore.can('clinic.visits.complete'))
 const canUpdatePatient = computed(() => clinicAuthStore.can('clinic.patients.update'))
@@ -699,6 +571,8 @@ const showAlertsEditor = ref(false)
 const bloodTypeOptions = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
 const patientMedicalForm = ref({
+  birth_date: '',
+  birth_date_is_approximate: false,
   medical_alerts: '',
   chronic_diseases: '',
   blood_type: '',
@@ -708,6 +582,8 @@ const toggleAlertsEditor = () => {
   showAlertsEditor.value = !showAlertsEditor.value
   if (showAlertsEditor.value && patientInfo.value) {
     patientMedicalForm.value = {
+      birth_date: patientInfo.value.birth_date || '',
+      birth_date_is_approximate: Boolean(patientInfo.value.birth_date_is_approximate),
       medical_alerts: patientInfo.value.medical_alerts || '',
       chronic_diseases: patientInfo.value.chronic_diseases || '',
       blood_type: patientInfo.value.blood_type || '',
@@ -719,6 +595,8 @@ const savePatientMedicalInfo = async () => {
   if (!patientInfo.value?.id || patientSaving.value) return
 
   const payload = {
+    birth_date: patientMedicalForm.value.birth_date || null,
+    birth_date_is_approximate: patientMedicalForm.value.birth_date_is_approximate,
     medical_alerts: patientMedicalForm.value.medical_alerts.trim() || null,
     chronic_diseases: patientMedicalForm.value.chronic_diseases.trim() || null,
     blood_type: patientMedicalForm.value.blood_type || null,
@@ -727,7 +605,7 @@ const savePatientMedicalInfo = async () => {
   try {
     const res = await patientStore.updatePatient(patientInfo.value.id, payload)
     const updatedPatient = res?.data ?? res
-    toast.success('تم تحديث التنبيهات الطبية في ملف المريض.')
+    toast.success('تم تحديث ملف المريض.')
     showAlertsEditor.value = false
     emit('patient-updated', updatedPatient)
   } catch (err) {
@@ -735,206 +613,46 @@ const savePatientMedicalInfo = async () => {
   }
 }
 
-// ==========================
-// نموذج الكشف والحفظ المحلي التلقائي (Auto-Draft)
-// ==========================
-const form = ref({
-  chief_complaint: '',
-  diagnosis: '',
-  doctor_notes: '',
-  follow_up_date: '',
-})
-
-const hasLocalDraft = ref(false)
-const autoSavedClock = ref('')
-let isHydratingForm = false
-let draftSaveTimer = null
-
-const getDraftStorageKey = (visitId) => `clinic_visit_draft_${visitId}`
-
-const formatNowShortClock = () => {
-  const now = new Date()
-  const h = String(now.getHours()).padStart(2, '0')
-  const m = String(now.getMinutes()).padStart(2, '0')
-  return `${h}:${m}`
-}
-
-const readLocalDraft = (visitId) => {
-  if (!visitId) return null
-  try {
-    const raw = localStorage.getItem(getDraftStorageKey(visitId))
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    localStorage.removeItem(getDraftStorageKey(visitId))
-    return null
-  }
-}
-
-const writeLocalDraft = (visitId, data) => {
-  if (!visitId) return
-  try {
-    localStorage.setItem(
-      getDraftStorageKey(visitId),
-      JSON.stringify({
-        chief_complaint: data.chief_complaint || '',
-        diagnosis: data.diagnosis || '',
-        doctor_notes: data.doctor_notes || '',
-        follow_up_date: data.follow_up_date || '',
-        saved_at: formatNowShortClock(),
-      }),
-    )
-    hasLocalDraft.value = true
-    autoSavedClock.value = formatNowShortClock()
-  } catch {
-    // تجاهل امتلاء التخزين المحلي بهدوء
-  }
-}
-
-const clearLocalDraft = (visitId = props.visit?.id) => {
-  if (!visitId) return
-  try {
-    localStorage.removeItem(getDraftStorageKey(visitId))
-  } catch {
-    // تجاهل
-  }
-  hasLocalDraft.value = false
-  autoSavedClock.value = ''
-}
-
-const hydrateFormFromVisit = (visitObj) => {
-  isHydratingForm = true
-  showAlertsEditor.value = false
-
-  if (!visitObj) {
-    form.value = {
-      chief_complaint: '',
-      diagnosis: '',
-      doctor_notes: '',
-      follow_up_date: '',
-    }
-    hasLocalDraft.value = false
-    autoSavedClock.value = ''
-    isHydratingForm = false
-    return
-  }
-
-  const baseData = {
-    chief_complaint: visitObj.chief_complaint || '',
-    diagnosis: visitObj.diagnosis || '',
-    doctor_notes: visitObj.doctor_notes || '',
-    follow_up_date: visitObj.follow_up_date || '',
-  }
-
-  const savedDraft = readLocalDraft(visitObj.id)
-  if (savedDraft) {
-    form.value = {
-      chief_complaint: savedDraft.chief_complaint ?? baseData.chief_complaint,
-      diagnosis: savedDraft.diagnosis ?? baseData.diagnosis,
-      doctor_notes: savedDraft.doctor_notes ?? baseData.doctor_notes,
-      follow_up_date: savedDraft.follow_up_date ?? baseData.follow_up_date,
-    }
-    hasLocalDraft.value = true
-    autoSavedClock.value = savedDraft.saved_at || ''
-  } else {
-    form.value = baseData
-    hasLocalDraft.value = false
-    autoSavedClock.value = ''
-  }
-
-  // تأخير تحرير القفل لدورة التحديث القادمة حتى لا يُشغّل watch عند التهيئة
-  Promise.resolve().then(() => {
-    isHydratingForm = false
-  })
-}
-
 watch(
   () => props.visit?.id,
   () => {
-    if (draftSaveTimer) {
-      clearTimeout(draftSaveTimer)
-      draftSaveTimer = null
-    }
-    hydrateFormFromVisit(props.visit)
+    showAlertsEditor.value = false
   },
-  { immediate: true },
 )
 
-watch(
-  form,
-  (val) => {
-    if (isHydratingForm || !props.visit?.id) return
-    if (draftSaveTimer) clearTimeout(draftSaveTimer)
-    draftSaveTimer = setTimeout(() => {
-      writeLocalDraft(props.visit.id, val)
-    }, 350)
-  },
-  { deep: true },
+// ==========================
+// الكرت وآخر زيارة
+// ==========================
+const receptionAnswers = computed(() =>
+  (props.visit?.answers || []).filter((answer) => answer.filled_by === 'reception'),
 )
 
-onBeforeUnmount(() => {
-  if (draftSaveTimer) clearTimeout(draftSaveTimer)
+const lastVisitText = computed(() => {
+  const { diagnosis, chief_complaint: complaint, answers } = props.lastVisit
+  const doctorAnswers = (answers || [])
+    .filter((answer) => answer.filled_by === 'doctor')
+    .map((answer) => `${answer.label}: ${describeAnswer(answer).text}`)
+  return [diagnosis || complaint, ...doctorAnswers].filter(Boolean).join(' • ') || 'دون تشخيص مكتوب'
 })
 
 // ==========================
-// اختصارات تاريخ المراجعة
+// إنهاء الكشف والتحويل
 // ==========================
-const followUpPresets = [
-  { label: 'بعد 3 أيام', days: 3 },
-  { label: 'أسبوع', days: 7 },
-  { label: 'أسبوعان', days: 14 },
-  { label: 'شهر', days: 30 },
-]
+const clinicalFormRef = ref(null)
 
-const formatDateOffset = (daysToAdd) => {
-  const date = new Date()
-  date.setDate(date.getDate() + daysToAdd)
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-const todayDateStr = computed(() => formatDateOffset(0))
-
-const applyFollowUpDays = (days) => {
-  const targetDate = formatDateOffset(days)
-  form.value.follow_up_date = form.value.follow_up_date === targetDate ? '' : targetDate
-}
-
-const isPresetSelected = (days) => form.value.follow_up_date === formatDateOffset(days)
-
-// ==========================
-// بناء الحمولة وإطلاق الإجراءات
-// ==========================
-const buildClinicalPayload = () => ({
-  chief_complaint: form.value.chief_complaint.trim() || null,
-  diagnosis: form.value.diagnosis.trim() || null,
-  doctor_notes: form.value.doctor_notes.trim() || null,
-  follow_up_date: form.value.follow_up_date || null,
-})
-
-const handleSaveDraft = () => {
-  if (!props.visit?.id) return
-  emit('save-draft', {
-    visit: props.visit,
-    payload: buildClinicalPayload(),
-  })
-}
+const canFinishAndCall = computed(
+  () =>
+    canCallNext.value &&
+    canCompleteVisit.value &&
+    props.nextWaitingVisit !== null &&
+    props.selectedShift?.status !== 'paused',
+)
 
 const handleSendToLabClick = () => {
   if (!props.visit?.id) return
   emit('open-send-to-lab', {
     visit: props.visit,
-    currentDoctorNotes: form.value.doctor_notes.trim() || '',
-    clinicalPayload: buildClinicalPayload(),
-  })
-}
-
-const handleCompleteClick = () => {
-  if (!props.visit?.id) return
-  emit('complete-visit', {
-    visit: props.visit,
-    payload: buildClinicalPayload(),
+    currentDoctorNotes: clinicalFormRef.value.doctorNotes().trim(),
   })
 }
 
@@ -946,6 +664,6 @@ const extractClock = (dateTimeStr) => {
 }
 
 defineExpose({
-  clearLocalDraft,
+  takeUnsaved: () => clinicalFormRef.value.takeUnsaved(),
 })
 </script>

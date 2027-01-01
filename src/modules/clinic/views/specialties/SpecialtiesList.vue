@@ -34,6 +34,7 @@
       :toggling-id="togglingId"
       @page-change="handlePageChange"
       @edit="openEditModal"
+      @edit-card="cardSpecialty = $event"
       @delete="openDeleteDialog"
       @toggle-status="handleToggleStatus"
     />
@@ -44,6 +45,12 @@
       v-model="isModalOpen"
       :specialty-to-edit="specialtyToEdit"
       @saved="onSpecialtySaved"
+    />
+
+    <SpecialtyCardModal
+      v-if="cardSpecialty"
+      :specialty="cardSpecialty"
+      @close="cardSpecialty = null"
     />
 
     <!-- حوار تأكيد الحذف -->
@@ -69,6 +76,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import SpecialtiesFilter from './components/SpecialtiesFilter.vue'
 import SpecialtiesTable from './components/SpecialtiesTable.vue'
+import SpecialtyCardModal from './components/SpecialtyCardModal.vue'
 import SpecialtyModal from './components/SpecialtyModal.vue'
 
 // -- تهيئة الـ Stores --
@@ -134,6 +142,7 @@ const handleToggleStatus = async (specialty) => {
 // -- إدارة النافذة المنبثقة --
 const isModalOpen = ref(false)
 const specialtyToEdit = ref(null)
+const cardSpecialty = ref(null)
 
 const openCreateModal = () => {
   specialtyToEdit.value = null

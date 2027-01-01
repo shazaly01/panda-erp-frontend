@@ -116,10 +116,10 @@
                   </span>
 
                   <span
-                    v-if="visit.patient?.age !== null && visit.patient?.age !== undefined"
+                    v-if="ageLabel(visit.patient)"
                     class="text-[10px] font-semibold text-text-muted"
                   >
-                    {{ visit.patient.age }} سنة
+                    {{ ageLabel(visit.patient) }}
                   </span>
                 </div>
 
@@ -174,16 +174,45 @@
           <span class="font-mono text-xs font-black">{{ pendingLabVisits.length }}</span>
         </button>
 
-        <!-- عداد المكتملين اليوم -->
-        <div
+        <!-- من انتهى اليوم: يُفتح كشفه ويُعدّل دون المساس بالدور -->
+        <button
+          type="button"
+          :disabled="finishedVisits.length === 0"
+          :aria-expanded="showFinishedList"
           class="px-2.5 py-2 rounded-xl bg-surface-section border border-surface-border flex items-center justify-between gap-1.5 text-text-secondary"
+          :class="
+            finishedVisits.length > 0 ? 'cursor-pointer hover:border-primary' : 'cursor-default'
+          "
+          @click="showFinishedList = !showFinishedList"
         >
           <span class="inline-flex items-center gap-1 text-[11px] font-bold truncate">
             <CheckCircleIcon class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-            <span>مكتمل</span>
+            <span>انتهوا</span>
           </span>
-          <span class="font-mono text-xs font-black text-text-primary">{{ completedCount }}</span>
-        </div>
+          <span class="font-mono text-xs font-black text-text-primary">
+            {{ finishedVisits.length }}
+          </span>
+        </button>
+      </div>
+
+      <div
+        v-if="showFinishedList && finishedVisits.length > 0"
+        class="pt-2 border-t border-surface-border/70 space-y-1.5 max-h-64 overflow-y-auto"
+      >
+        <button
+          v-for="visit in finishedVisits"
+          :key="visit.id"
+          type="button"
+          class="w-full min-h-11 px-2.5 py-1.5 rounded-lg bg-surface-section border border-surface-border hover:border-primary text-right cursor-pointer"
+          @click="$emit('edit-finished', visit)"
+        >
+          <span class="block text-xs font-bold text-text-primary truncate">
+            {{ visit.patient?.full_name }}
+          </span>
+          <span class="block text-[11px] text-text-muted truncate">
+            {{ visit.diagnosis || 'دون تشخيص' }}
+          </span>
+        </button>
       </div>
 
       <!-- قائمة مصغرة قابلة للطي للمرضى الموجودين حالياً في المعمل -->
@@ -213,21 +242,23 @@ import { ref, computed, watch } from 'vue'
 import { UsersIcon, BeakerIcon, CheckCircleIcon } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import AppBadge from '@/components/ui/AppBadge.vue'
+import { ageLabel } from '@/modules/clinic/card'
 
 const props = defineProps({
   selectedShift: { type: Object, default: null },
   waitingQueue: { type: Array, default: () => [] },
   pendingLabVisits: { type: Array, default: () => [] },
-  completedCount: { type: Number, default: 0 },
+  finishedVisits: { type: Array, default: () => [] },
   isRoomOccupied: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   callingVisitId: { type: [Number, String, null], default: null },
 })
 
-defineEmits(['call-visit'])
+defineEmits(['call-visit', 'edit-finished'])
 
 const clinicAuthStore = useClinicAuthStore()
 const showLabList = ref(false)
+const showFinishedList = ref(false)
 
 watch(
   () => props.pendingLabVisits.length,

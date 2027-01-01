@@ -155,6 +155,7 @@ const patient = ref(null)
 const visit = ref(null) // الموعد المراد تغييره، وفارغ عند الحجز الجديد
 const centerId = ref(null)
 const chiefComplaint = ref(null)
+const cardAnswers = ref(null) // إجابات الكرت وتخصصها: { specialtyId, answers }
 const isFollowUp = ref(false)
 const doctorDate = ref(null) // تاريخ المراجعة إذا كتبه الطبيب في النظام
 
@@ -291,6 +292,14 @@ const findSaved = async (slot) => {
   )
 }
 
+// أسئلة الكرت تخص تخصصها، فلا تُرسل إذا اختير طبيب تخصص آخر
+const answersForDoctor = () => {
+  const doctor = doctors.value.find((item) => Number(item.id) === Number(doctorId.value))
+  return cardAnswers.value && doctor?.specialty_id === cardAnswers.value.specialtyId
+    ? cardAnswers.value.answers
+    : []
+}
+
 const send = async (slot) => {
   const target = {
     doctor_id: Number(doctorId.value),
@@ -311,6 +320,7 @@ const send = async (slot) => {
     patient_id: Number(patient.value.id),
     booking_source: 'reception',
     chief_complaint: chiefComplaint.value,
+    answers: answersForDoctor(),
   })
 }
 
@@ -348,6 +358,9 @@ const open = (options) => {
   visit.value = options.visit || null
   centerId.value = options.centerId
   chiefComplaint.value = options.chiefComplaint || null
+  cardAnswers.value = options.answers?.length
+    ? { specialtyId: options.specialtyId, answers: options.answers }
+    : null
   isFollowUp.value = Boolean(options.isFollowUp)
   doctorDate.value = options.doctorDate && options.doctorDate >= today() ? options.doctorDate : null
 

@@ -223,6 +223,14 @@ export const useVisitStore = defineStore('clinicVisit', () => {
     }
   }
 
+  // حفظ تلقائي أثناء الكشف: لا يوقف أزرار الشاشة ولا تحديث الطابور
+  async function autosaveVisit(id, payload) {
+    const response = await visitService.update(id, payload)
+    const updated = response.data?.data ?? response.data
+    syncVisitAcrossLists(updated)
+    return updated
+  }
+
   // تأكيد الحجز المسبق
   async function confirmVisit(id) {
     actionLoading.value = true
@@ -479,6 +487,7 @@ export const useVisitStore = defineStore('clinicVisit', () => {
     fetchVisit,
     createVisit,
     updateVisit,
+    autosaveVisit,
     confirmVisit,
     checkInVisit,
     callNextVisit,

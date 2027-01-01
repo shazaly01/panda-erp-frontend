@@ -1,7 +1,7 @@
 <!-- src/modules/clinic/views/reception/components/QuickBookingPanel.vue -->
 <template>
   <div
-    class="rounded-2xl bg-surface-section border border-surface-border shadow-sm overflow-hidden flex flex-col"
+    class="rounded-2xl bg-surface-section border border-surface-border shadow-sm overflow-clip flex flex-col"
     dir="rtl"
   >
     <!-- ترويسة صندوق الحجز السريع -->
@@ -273,9 +273,7 @@
                   <span v-if="selectedPatient.gender_label">
                     • {{ selectedPatient.gender_label }}
                   </span>
-                  <span v-if="selectedPatient.age !== null && selectedPatient.age !== undefined">
-                    • {{ selectedPatient.age }} سنة
-                  </span>
+                  <span v-if="ageLabel(selectedPatient)">• {{ ageLabel(selectedPatient) }}</span>
                 </div>
               </div>
 
@@ -307,6 +305,25 @@
               <span class="font-extrabold">أمراض مزمنة: </span>
               <span>{{ selectedPatient.chronic_diseases }}</span>
             </div>
+
+            <!-- العمر ناقص: يُسأل عنه الآن، وغيره يُعدّل عند الحاجة -->
+            <template v-if="canUpdatePatients">
+              <button
+                type="button"
+                :aria-expanded="isHealthOpen"
+                class="w-full h-10 rounded-lg text-xs font-bold text-primary border border-surface-border cursor-pointer"
+                @click="isHealthOpen = !isHealthOpen"
+              >
+                {{ isHealthOpen ? 'إخفاء' : 'تعديل العمر والأمراض والحساسية' }}
+              </button>
+              <PatientHealthFields
+                v-if="isHealthOpen"
+                scope="booking-patient"
+                :patient="selectedPatient"
+                :specialty-id="specialtyId"
+                @change="changeSelectedPatient"
+              />
+            </template>
           </div>
 
           <UpcomingAppointments
@@ -374,26 +391,39 @@
               </div>
             </div>
 
-            <!-- الشكوى المختصرة (اختياري) -->
-            <div class="space-y-1">
-              <label for="quick-booking-complaint" class="block text-xs font-bold text-text-muted">
-                الشكوى المختصرة / سبب الزيارة (اختياري)
-              </label>
-              <input
-                id="quick-booking-complaint"
-                ref="complaintInputRef"
-                v-model="chiefComplaint"
-                type="text"
-                placeholder="مثال: صداع وحرارة، متابعة ضغط..."
-                @keydown.enter.prevent="submitExistingPatientBooking"
-                class="block w-full h-[40px] rounded-lg px-3 bg-surface-card dark:bg-surface-ground/85 border border-surface-border text-xs font-bold text-text-primary placeholder:text-text-muted/65 placeholder:font-normal focus:bg-surface-section focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
-              />
-            </div>
+            <button
+              v-if="previousAnswers"
+              type="button"
+              class="w-full min-h-11 px-3 py-2 rounded-xl text-sm font-bold bg-primary/10 text-primary border border-primary/40 cursor-pointer"
+              @click="usePreviousAnswers"
+            >
+              نفس بيانات زيارة {{ formatPartialDate(previousAnswers.visitDate) }}
+            </button>
+
+            <CardFields
+              scope="booking"
+              :fields="receptionFields"
+              :answers="answers"
+              @change="setAnswer"
+            />
+
+            <TermPicker
+              id="quick-booking-complaint"
+              ref="complaintInputRef"
+              label="الشكوى (اختياري)"
+              :model-value="chiefComplaint"
+              :terms="card.complaint"
+              :list="{ category: 'complaint' }"
+              :specialty-id="specialtyId"
+              :quick-count="6"
+              @update:model-value="chiefComplaint = $event"
+              @submit="submitExistingPatientBooking"
+            />
 
             <!-- زر الإصدار النهائي -->
             <AppButton
               :variant="bookingSource === 'emergency' ? 'danger' : 'primary'"
-              class="w-full py-2.5 text-sm"
+              class="sticky -bottom-4 z-10 w-full py-2.5 text-sm"
               :disabled="isSubmitting"
               @click="submitExistingPatientBooking"
             >
@@ -466,6 +496,13 @@
             </div>
           </div>
 
+          <PatientHealthFields
+            scope="booking-new-patient"
+            :patient="newPatientForm"
+            :specialty-id="specialtyId"
+            @change="Object.assign(newPatientForm, $event)"
+          />
+
           <!-- قسم مطوي افتراضياً للحقول الثانوية (قاعدة الـ 10 ثوانٍ) -->
           <div class="rounded-xl bg-surface-card/70 border border-surface-border overflow-hidden">
             <button
@@ -473,7 +510,7 @@
               @click="showExtraPatientFields = !showExtraPatientFields"
               class="w-full px-3 py-2 flex items-center justify-between text-xs font-bold text-text-secondary hover:text-primary transition-colors cursor-pointer"
             >
-              <span>تفاصيل طبية إضافية (اختياري)</span>
+              <span>فصيلة الدم (اختياري)</span>
               <span class="text-[11px] font-mono">
                 {{ showExtraPatientFields ? '▲ إخفاء' : '▼ عرض' }}
               </span>
@@ -483,23 +520,6 @@
               v-show="showExtraPatientFields"
               class="p-3 pt-2 border-t border-surface-border/70 space-y-2.5"
             >
-              <div>
-                <label
-                  for="quick-new-patient-birth"
-                  class="block text-[11px] font-semibold text-text-muted mb-1"
-                >
-                  تاريخ الميلاد
-                </label>
-                <input
-                  id="quick-new-patient-birth"
-                  v-model="newPatientForm.birth_date"
-                  type="date"
-                  :max="todayDateStr"
-                  dir="ltr"
-                  class="block w-full h-[38px] rounded-lg px-3 bg-surface-section border border-surface-border text-xs font-mono font-bold text-text-primary text-center focus:border-primary focus:outline-none"
-                />
-              </div>
-
               <div class="space-y-1">
                 <label class="block text-[11px] font-semibold text-text-muted">فصيلة الدم</label>
                 <div class="grid grid-cols-4 gap-1.5">
@@ -519,38 +539,6 @@
                     {{ bt }}
                   </button>
                 </div>
-              </div>
-
-              <div>
-                <label
-                  for="quick-new-patient-alerts"
-                  class="block text-[11px] font-bold text-danger mb-1"
-                >
-                  تنبيهات طبية / حساسية
-                </label>
-                <textarea
-                  id="quick-new-patient-alerts"
-                  v-model="newPatientForm.medical_alerts"
-                  rows="2"
-                  placeholder="مثال: حساسية من البنسلين..."
-                  class="w-full px-2.5 py-1.5 bg-surface-section border border-surface-border rounded-lg text-xs font-semibold text-text-primary focus:border-danger focus:outline-none resize-none"
-                ></textarea>
-              </div>
-
-              <div>
-                <label
-                  for="quick-new-patient-chronic"
-                  class="block text-[11px] font-semibold text-text-muted mb-1"
-                >
-                  أمراض مزمنة
-                </label>
-                <textarea
-                  id="quick-new-patient-chronic"
-                  v-model="newPatientForm.chronic_diseases"
-                  rows="2"
-                  placeholder="مثال: ضغط، سكري..."
-                  class="w-full px-2.5 py-1.5 bg-surface-section border border-surface-border rounded-lg text-xs font-semibold text-text-primary focus:border-primary focus:outline-none resize-none"
-                ></textarea>
               </div>
             </div>
           </div>
@@ -573,22 +561,30 @@
             </div>
           </div>
 
-          <!-- الشكوى الاختيارية -->
-          <div>
-            <input
-              id="quick-new-patient-complaint"
-              v-model="chiefComplaint"
-              type="text"
-              placeholder="الشكوى المختصرة (اختياري)..."
-              class="block w-full h-[38px] rounded-lg px-3 bg-surface-card dark:bg-surface-ground/85 border border-surface-border text-xs font-bold text-text-primary placeholder:text-text-muted/65 placeholder:font-normal focus:bg-surface-section focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
-            />
-          </div>
+          <CardFields
+            scope="booking-new"
+            :fields="receptionFields"
+            :answers="answers"
+            @change="setAnswer"
+          />
+
+          <TermPicker
+            id="quick-new-patient-complaint"
+            label="الشكوى (اختياري)"
+            :model-value="chiefComplaint"
+            :terms="card.complaint"
+            :list="{ category: 'complaint' }"
+            :specialty-id="specialtyId"
+            :quick-count="6"
+            @update:model-value="chiefComplaint = $event"
+            @submit="submitCreateAndBook"
+          />
 
           <!-- زر الحفظ والإصدار الموحد -->
           <AppButton
             type="submit"
             :variant="bookingSource === 'emergency' ? 'danger' : 'primary'"
-            class="w-full py-2.5 text-sm"
+            class="sticky -bottom-4 z-10 w-full py-2.5 text-sm"
             :disabled="isSubmitting"
           >
             <span v-if="isSubmitting">جاري فتح الملف وإصدار الدور...</span>
@@ -615,6 +611,18 @@ import {
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import { usePatientStore } from '@/modules/clinic/stores/patientStore'
 import { useVisitStore } from '@/modules/clinic/stores/visitStore'
+import { useSpecialtyCardStore } from '@/modules/clinic/stores/specialtyCardStore'
+import visitService from '@/modules/clinic/services/visit.service'
+import {
+  ageLabel,
+  answersToMap,
+  answersToPayload,
+  formatPartialDate,
+  isEmptyAnswer,
+} from '@/modules/clinic/card'
+import CardFields from '@/modules/clinic/components/CardFields.vue'
+import PatientHealthFields from '@/modules/clinic/components/PatientHealthFields.vue'
+import TermPicker from '@/modules/clinic/components/TermPicker.vue'
 import UpcomingAppointments from './UpcomingAppointments.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -631,6 +639,7 @@ const toast = useToast()
 const clinicAuthStore = useClinicAuthStore()
 const patientStore = usePatientStore()
 const visitStore = useVisitStore()
+const cardStore = useSpecialtyCardStore()
 
 const { searchResults, searchLoading, saving: patientSaving } = storeToRefs(patientStore)
 const { saving: visitSaving } = storeToRefs(visitStore)
@@ -640,6 +649,7 @@ const { saving: visitSaving } = storeToRefs(visitStore)
 // ==========================
 const canBookVisits = computed(() => clinicAuthStore.can('clinic.visits.create'))
 const canCreatePatients = computed(() => clinicAuthStore.can('clinic.patients.create'))
+const canUpdatePatients = computed(() => clinicAuthStore.can('clinic.patients.update'))
 
 const isShiftAcceptingQueue = computed(() => {
   if (!props.selectedShift) return false
@@ -674,6 +684,7 @@ const createDefaultPatientForm = () => ({
   phone: '',
   gender: 'male',
   birth_date: '',
+  birth_date_is_approximate: false,
   blood_type: '',
   medical_alerts: '',
   chronic_diseases: '',
@@ -694,14 +705,6 @@ const bookingSourceOptions = [
   { value: 'later', label: 'موعد مسبق', hint: 'اختيار اليوم' },
 ]
 
-const todayDateStr = computed(() => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-})
-
 const getBookingSourceButtonClass = (value) => {
   const isActive = bookingSource.value === value
   if (!isActive) {
@@ -714,6 +717,91 @@ const getBookingSourceButtonClass = (value) => {
     return 'bg-sky-600 text-white border-sky-600 ring-2 ring-sky-500/25 shadow-sm'
   }
   return 'bg-primary text-white border-primary ring-2 ring-primary/25 shadow-sm'
+}
+
+// ==========================
+// كرت التخصص حسب طبيب الوردية
+// ==========================
+const specialtyId = computed(() => props.selectedShift?.doctor?.specialty_id ?? null)
+const card = computed(() => cardStore.cardOf(specialtyId.value))
+const receptionFields = computed(() => card.value.fields.filter((f) => f.filled_by === 'reception'))
+
+const answers = ref({})
+const previousAnswers = ref(null) // { visitDate, answers } من آخر زيارة في التخصص نفسه
+
+const setAnswer = (fieldId, value) => {
+  answers.value = { ...answers.value, [fieldId]: value }
+}
+
+const usePreviousAnswers = () => {
+  answers.value = { ...previousAnswers.value.answers, ...answers.value }
+  previousAnswers.value = null
+}
+
+const filledAnswers = () =>
+  answersToPayload(answers.value).filter((answer) => !isEmptyAnswer(answer.value))
+
+watch(
+  specialtyId,
+  (id) => {
+    answers.value = {}
+    cardStore.ensureCard(id)
+  },
+  { immediate: true },
+)
+
+const loadPreviousAnswers = async () => {
+  const patientId = selectedPatient.value?.id
+  const specialty = specialtyId.value
+  previousAnswers.value = null
+  if (!patientId || !specialty) return
+
+  try {
+    await cardStore.ensureCard(specialty)
+    const fieldIds = new Set(receptionFields.value.map((field) => field.id))
+    if (fieldIds.size === 0) return
+
+    const response = await visitService.get({ patient_id: patientId, per_page: 10 })
+    if (patientId !== selectedPatient.value?.id || specialty !== specialtyId.value) return
+
+    for (const visit of response.data?.data ?? []) {
+      const known = (visit.answers || []).filter((answer) => fieldIds.has(answer.field_id))
+      if (known.length > 0) {
+        previousAnswers.value = { visitDate: visit.visit_date, answers: answersToMap(known) }
+        return
+      }
+    }
+  } catch {
+    // اختصار مساعد فقط: الأسئلة تُملأ يدوياً
+  }
+}
+
+watch([() => selectedPatient.value?.id, specialtyId], loadPreviousAnswers)
+
+// ==========================
+// العمر والأمراض لمريض مسجل: تُحفظ في ملفه فوراً
+// ==========================
+const isHealthOpen = ref(false)
+let patientSaveQueue = Promise.resolve()
+
+const changeSelectedPatient = (changes) => {
+  const patientId = selectedPatient.value.id
+  selectedPatient.value = { ...selectedPatient.value, ...changes }
+  const payload = Object.fromEntries(
+    Object.entries(changes).map(([key, value]) => [key, value === '' ? null : value]),
+  )
+
+  patientSaveQueue = patientSaveQueue.then(async () => {
+    try {
+      const response = await patientStore.updatePatient(patientId, payload)
+      const { age, age_in_months } = response?.data ?? response
+      if (selectedPatient.value?.id === patientId) {
+        selectedPatient.value = { ...selectedPatient.value, age, age_in_months }
+      }
+    } catch (err) {
+      toast.error(extractErrorMessage(err, 'لم تُحفظ بيانات المريض، أعد المحاولة.'))
+    }
+  })
 }
 
 // ==========================
@@ -869,6 +957,8 @@ const selectPatient = async (patient) => {
   mode.value = 'search'
   bookingSource.value = 'walk_in'
   chiefComplaint.value = ''
+  answers.value = {}
+  isHealthOpen.value = !ageLabel(patient)
   if (isTouchScreen) return
   await nextTick()
   complaintInputRef.value?.focus()
@@ -877,6 +967,7 @@ const selectPatient = async (patient) => {
 const clearSelectedPatient = () => {
   selectedPatient.value = null
   chiefComplaint.value = ''
+  answers.value = {}
   focusSearchInput()
 }
 
@@ -892,6 +983,7 @@ const openQuickCreateFromSearch = async () => {
   showExtraPatientFields.value = false
   bookingSource.value = isShiftAcceptingQueue.value ? 'walk_in' : 'later'
   chiefComplaint.value = ''
+  answers.value = {}
 
   const prefilledPhone = Boolean(term && isMostlyPhoneNumber(term))
   if (term) {
@@ -942,6 +1034,7 @@ const bookForPatient = async (patient) => {
     visit_date: props.selectedShift.shift_date,
     booking_source: bookingSource.value,
     chief_complaint: chiefComplaint.value.trim() || null,
+    answers: filledAnswers(),
   }
 
   const res = await visitStore.createVisit(payload)
@@ -964,6 +1057,7 @@ const resetPanel = () => {
   searchQuery.value = ''
   hasSearched.value = false
   chiefComplaint.value = ''
+  answers.value = {}
   bookingSource.value = 'walk_in'
   newPatientForm.value = createDefaultPatientForm()
   showExtraPatientFields.value = false
@@ -972,7 +1066,12 @@ const resetPanel = () => {
 }
 
 const requestAppointment = (patient) =>
-  emit('book-appointment', { patient, chiefComplaint: chiefComplaint.value.trim() || null })
+  emit('book-appointment', {
+    patient,
+    chiefComplaint: chiefComplaint.value.trim() || null,
+    answers: filledAnswers(),
+    specialtyId: specialtyId.value,
+  })
 
 const chooseSourceForPatient = (value) => {
   if (value === 'later') {
@@ -1010,6 +1109,7 @@ const submitCreateAndBook = async () => {
       phone: newPatientForm.value.phone.trim() || null,
       gender: newPatientForm.value.gender,
       birth_date: newPatientForm.value.birth_date || null,
+      birth_date_is_approximate: newPatientForm.value.birth_date_is_approximate,
       blood_type: newPatientForm.value.blood_type || null,
       medical_alerts: newPatientForm.value.medical_alerts.trim() || null,
       chronic_diseases: newPatientForm.value.chronic_diseases.trim() || null,

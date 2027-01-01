@@ -65,6 +65,7 @@
           @next="handleNext"
           @send-to-lab="handleSendToLab"
           @review-link="linkReviewRef.openForPatient($event.patient_id)"
+          @edit-card="visitCardRef.open($event)"
           @follow-up="openFollowUp"
           @change-appointment="openAppointmentChange"
           @check-in="handleCheckIn"
@@ -98,6 +99,7 @@
     </div>
 
     <CardCapture ref="cardCaptureRef" @saved="handleCardSaved" />
+    <VisitCardDialog ref="visitCardRef" @saved="handleVisitCardSaved" />
     <AppointmentDialog ref="appointmentRef" @saved="handleAppointmentSaved" />
     <LinkReviewDialog ref="linkReviewRef" @resolved="loadShiftQueue({ silent: true })" />
 
@@ -153,6 +155,7 @@ import { useVisitStore } from '@/modules/clinic/stores/visitStore'
 
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import { formatDay, toDateString } from '@/modules/clinic/dates'
+import VisitCardDialog from '@/modules/clinic/components/VisitCardDialog.vue'
 import LinkReviewDialog from '@/modules/clinic/views/patients/components/LinkReviewDialog.vue'
 import MedicalRecordUploadModal from '@/modules/clinic/views/medical-records/components/MedicalRecordUploadModal.vue'
 import ReceptionShiftBar from './components/ReceptionShiftBar.vue'
@@ -196,6 +199,7 @@ const liveQueueBoardRef = ref(null)
 const cardCaptureRef = ref(null)
 const appointmentRef = ref(null)
 const linkReviewRef = ref(null)
+const visitCardRef = ref(null)
 
 // من حُفظ كرته للتو وما زال أمام الموظف
 const followUpVisit = ref(null)
@@ -544,7 +548,7 @@ const canSetFollowUpDate = computed(() => clinicAuthStore.can('clinic.visits.upd
 // ما فُتح من صندوق الحجز يفرّغه بعد الحفظ، وغيره لا يمس ما يكتبه الموظف فيه
 let isBookingFromPanel = false
 
-const openAppointment = ({ patient, chiefComplaint = null }) => {
+const openAppointment = ({ patient, chiefComplaint = null, answers = [], specialtyId = null }) => {
   const centerId = selectedShift.value?.medical_center_id || clinicAuthStore.activeCenterId
   if (!centerId) {
     toast.error('اختر المركز من الأعلى أولاً.')
@@ -554,6 +558,8 @@ const openAppointment = ({ patient, chiefComplaint = null }) => {
   appointmentRef.value.open({
     patient,
     chiefComplaint,
+    answers,
+    specialtyId,
     centerId,
     doctorId: selectedShift.value?.doctor_id,
   })
@@ -598,6 +604,11 @@ const openAppointmentChange = (visit) => {
 const handleCardSaved = (visit) => {
   followUpVisit.value = canBook.value ? visit : null
   loadMissingCards()
+}
+
+// كتابة التشخيص تُغني عن صورة الكرت، فتتغير قائمة الكروت الناقصة
+const handleVisitCardSaved = async () => {
+  await Promise.all([loadShiftQueue({ silent: true }), loadMissingCards()])
 }
 
 const handleAppointmentSaved = async () => {

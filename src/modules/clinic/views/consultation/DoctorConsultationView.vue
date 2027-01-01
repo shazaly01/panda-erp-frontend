@@ -33,11 +33,12 @@
           :selected-shift="selectedShift"
           :waiting-queue="activeWaitingQueue"
           :pending-lab-visits="pendingLabVisits"
-          :completed-count="queueCounters.completed"
+          :finished-visits="finishedVisits"
           :is-room-occupied="isConsultationRoomOccupied"
           :loading="queueLoading"
           :calling-visit-id="callingVisitId"
           @call-visit="handleCallNext"
+          @edit-finished="finishedVisitId = $event.id"
         />
       </div>
 
@@ -51,13 +52,12 @@
           :visit-records="patientRecords"
           :history-summary-count="historySummaryCount"
           :pending-patient-records-count="pendingPatientRecordsCount"
-          :saving="visitSaving"
-          :action-loading="visitActionLoading"
+          :last-visit="lastVisit"
+          :action-loading="visitActionLoading || finishing"
           :calling-next="callingNext"
           :busy-shift="busyShiftId !== null"
           @call-next="handleCallNext"
           @open-shift="handleOpenShift"
-          @save-draft="handleSaveDraft"
           @open-send-to-lab="openSendToLabModal"
           @complete-visit="handleCompleteVisit"
           @open-history="openHistoryDrawer"
@@ -111,6 +111,9 @@
       @saved="handlePrescriptionUploaded"
     />
 
+    <!-- تعديل كشف من انتهى اليوم -->
+    <FinishedVisitDialog :visit="finishedVisit" @close="finishedVisitId = null" />
+
     <!-- 7. حوار تأكيد إغلاق الوردية نهاية الدوام -->
     <AppConfirmDialog
       v-model="isCloseShiftDialogOpen"
@@ -132,12 +135,14 @@ import { useClinicShiftStore } from '@/modules/clinic/stores/clinicShiftStore'
 import { useVisitStore } from '@/modules/clinic/stores/visitStore'
 import { usePatientStore } from '@/modules/clinic/stores/patientStore'
 import { useMedicalRecordStore } from '@/modules/clinic/stores/medicalRecordStore'
+import { resendUnsavedVisits } from '@/modules/clinic/composables/useVisitAutosave'
 
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import MedicalRecordPreviewModal from '@/modules/clinic/views/medical-records/components/MedicalRecordPreviewModal.vue'
 import MedicalRecordUploadModal from '@/modules/clinic/views/medical-records/components/MedicalRecordUploadModal.vue'
 import ConsultationTopBar from './components/ConsultationTopBar.vue'
 import DoctorMiniQueue from './components/DoctorMiniQueue.vue'
+import FinishedVisitDialog from './components/FinishedVisitDialog.vue'
 import ConsultationWorkspace from './components/ConsultationWorkspace.vue'
 import PatientHistoryDrawer from './components/PatientHistoryDrawer.vue'
 import SendToLabModal from './components/SendToLabModal.vue'
@@ -163,7 +168,7 @@ const {
   isConsultationRoomOccupied,
   activeWaitingQueue,
   pendingLabVisits,
-  queueCounters,
+  lateAndCompletedVisits,
 } = storeToRefs(visitStore)
 
 const { patientHistory, historyLoading, currentPatientVisits, currentPatientMedicalRecords } =
@@ -189,8 +194,8 @@ const isHistoryDrawerOpen = ref(false)
 const isSendToLabModalOpen = ref(false)
 const visitForLab = ref(null)
 const initialLabNotes = ref('')
-const pendingClinicalPayloadForLab = ref(null)
 const sendingToLab = ref(false)
+const finishing = ref(false)
 
 const isPreviewModalOpen = ref(false)
 const recordToPreview = ref(null)
@@ -227,6 +232,27 @@ const selectedShift = computed(() => {
 })
 
 const nextWaitingVisit = computed(() => activeWaitingQueue.value[0] || null)
+
+// من انتهى كشفهم اليوم، والأحدث خروجاً أولاً
+const finishedVisits = computed(() =>
+  lateAndCompletedVisits.value
+    .filter((visit) => visit.status === 'completed')
+    .sort((a, b) => String(b.exited_at || '').localeCompare(String(a.exited_at || ''))),
+)
+const finishedVisitId = ref(null)
+const finishedVisit = computed(
+  () => finishedVisits.value.find((visit) => visit.id === finishedVisitId.value) || null,
+)
+
+const lastVisit = computed(
+  () =>
+    currentPatientVisits.value.find(
+      (visit) =>
+        visit.status === 'completed' &&
+        Number(visit.id) !== Number(inConsultationVisit.value?.id) &&
+        Number(visit.patient_id) === Number(inConsultationVisit.value?.patient_id),
+    ) || null,
+)
 
 const historySummaryCount = computed(
   () => currentPatientVisits.value.length + currentPatientMedicalRecords.value.length,
@@ -274,9 +300,22 @@ const loadActiveConsultationContext = async (visitObj) => {
 }
 
 watch(
-  () => [inConsultationVisit.value?.id, inConsultationVisit.value?.patient_id],
-  async ([newVisitId], [oldVisitId]) => {
+  () => [inConsultationVisit.value?.id, inConsultationVisit.value?.clinic_shift_id],
+  async ([newVisitId, newShiftId], [oldVisitId, oldShiftId]) => {
     if (newVisitId === oldVisitId) return
+    // الاستقبال أدخل التالي والطبيب ما زال يختار: ننبهه حتى لا يسجل على المريض الخطأ
+    if (
+      newVisitId &&
+      oldVisitId &&
+      newShiftId === oldShiftId &&
+      !finishing.value &&
+      !callingNext.value
+    ) {
+      toast.warning(
+        `دخل المريض التالي: ${inConsultationVisit.value.patient?.full_name || ''}. السابق محفوظ في «انتهوا اليوم».`,
+        { timeout: 10000 },
+      )
+    }
     isHistoryDrawerOpen.value = false
     if (inConsultationVisit.value) {
       await loadActiveConsultationContext(inConsultationVisit.value)
@@ -430,6 +469,8 @@ onMounted(async () => {
   const queryShiftId = route.query.shift_id ? Number(route.query.shift_id) : null
   await loadOpenShiftsAndQueue({ preferredShiftId: queryShiftId })
 
+  resendUnsavedVisits(inConsultationVisit.value?.id)
+
   document.addEventListener('visibilitychange', handleVisibilityChange)
   if (autoRefreshEnabled.value) {
     startPolling()
@@ -563,66 +604,68 @@ const handleCallNext = async (targetVisit) => {
 }
 
 // ==========================
-// حفظ المسودة + التحويل للمعمل + إنهاء الكشف
+// التحويل للمعمل + إنهاء الكشف
 // ==========================
-const handleSaveDraft = async ({ visit, payload }) => {
-  if (!visit?.id) return
-  try {
-    await visitStore.updateVisit(visit.id, payload)
-    toast.success('تم حفظ مسودة الكشف بنجاح.')
-  } catch (err) {
-    toast.error(extractErrorMessage(err, visitStore.error || 'تعذر حفظ مسودة الكشف.'))
-  }
-}
-
-const openSendToLabModal = ({ visit, currentDoctorNotes, clinicalPayload }) => {
+const openSendToLabModal = ({ visit, currentDoctorNotes }) => {
   visitForLab.value = visit
   initialLabNotes.value = currentDoctorNotes || ''
-  pendingClinicalPayloadForLab.value = clinicalPayload || null
   isSendToLabModalOpen.value = true
 }
 
 const confirmSendToLab = async ({ visit, doctorNotes }) => {
   if (!visit?.id || sendingToLab.value) return
   sendingToLab.value = true
+  const unsaved = await workspaceRef.value.takeUnsaved()
   try {
-    // حفظ أي شكوى أو تشخيص مبدئي كتبه الطبيب قبل التحويل للمعمل حتى لا يضيع
-    if (pendingClinicalPayloadForLab.value) {
-      const { chief_complaint, diagnosis, follow_up_date } = pendingClinicalPayloadForLab.value
-      if (chief_complaint || diagnosis || follow_up_date) {
-        await visitStore.updateVisit(visit.id, {
-          chief_complaint,
-          diagnosis,
-          follow_up_date,
-        })
-      }
+    // ما لم يُحفظ بعد يُحفظ قبل خروج المريض، والملاحظات كما كُتبت في نافذة التحويل
+    if (Object.keys(unsaved.payload).length > 0) {
+      await visitStore.updateVisit(visit.id, unsaved.payload)
     }
-
     await visitStore.sendVisitToLab(visit.id, doctorNotes)
-    workspaceRef.value?.clearLocalDraft?.(visit.id)
+    unsaved.done()
 
     toast.success(`تم تحويل (${visit.patient?.full_name || ''}) إلى المعمل — الغرفة جاهزة للتالي.`)
     isSendToLabModalOpen.value = false
     visitForLab.value = null
-    pendingClinicalPayloadForLab.value = null
 
     await loadShiftQueue({ silent: true })
   } catch (err) {
+    unsaved.release()
     toast.error(extractErrorMessage(err, visitStore.error || 'تعذر تحويل المريض إلى المعمل.'))
   } finally {
     sendingToLab.value = false
   }
 }
 
-const handleCompleteVisit = async ({ visit, payload }) => {
-  if (!visit?.id) return
+const handleCompleteVisit = async ({ visit, callNext }) => {
+  if (!visit?.id || finishing.value) return
+  finishing.value = true
+  const unsaved = await workspaceRef.value.takeUnsaved()
+
   try {
-    await visitStore.completeVisit(visit.id, payload)
-    workspaceRef.value?.clearLocalDraft?.(visit.id)
-    toast.success(`تم إنهاء كشف (${visit.patient?.full_name || ''}) واعتماد الزيارة بنجاح.`)
-    await loadShiftQueue({ silent: true })
+    await visitStore.completeVisit(visit.id, unsaved.payload)
+    unsaved.done()
   } catch (err) {
+    // قد يكون الاستقبال أنهاها قبله: ما كتبه الطبيب يُحفظ في الزيارة على كل حال
+    await unsaved.release()
+    await loadShiftQueue({ silent: true })
+    finishing.value = false
     toast.error(extractErrorMessage(err, visitStore.error || 'تعذر إنهاء الكشف واعتماد الزيارة.'))
+    return
+  }
+
+  try {
+    if (callNext && nextWaitingVisit.value) {
+      const { called } = await visitStore.advanceQueue(selectedShiftId.value, null)
+      toast.success(`دخل التالي: ${called?.patient?.full_name || ''}`)
+    } else {
+      toast.success(`انتهى كشف (${visit.patient?.full_name || ''}).`)
+    }
+  } catch (err) {
+    toast.error(extractErrorMessage(err, visitStore.error || 'انتهى الكشف، وتعذر استدعاء التالي.'))
+  } finally {
+    await loadShiftQueue({ silent: true })
+    finishing.value = false
   }
 }
 

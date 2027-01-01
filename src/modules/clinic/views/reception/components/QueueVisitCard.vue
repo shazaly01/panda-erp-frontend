@@ -69,6 +69,17 @@
               <span>له ملف قديم</span>
             </button>
 
+            <!-- من حجز مسبقاً أو من التطبيق: أسئلة الكرت لم تُملأ بعد -->
+            <button
+              v-if="isCardMissing"
+              type="button"
+              class="h-9 px-3 rounded-full text-xs font-extrabold bg-primary/10 border border-primary/50 text-primary inline-flex items-center gap-1.5 cursor-pointer"
+              @click="$emit('edit-card', visit)"
+            >
+              <PencilSquareIcon class="w-3.5 h-3.5" />
+              <span>أكمل الكرت</span>
+            </button>
+
             <!-- شارة عدد المرفقات الطبية إن وُجدت -->
             <span
               v-if="Number(visit.medical_records_count || 0) > 0"
@@ -95,9 +106,7 @@
 
             <span v-if="visit.patient?.gender_label">
               {{ visit.patient.gender_label }}
-              <template v-if="visit.patient?.age !== null && visit.patient?.age !== undefined">
-                ({{ visit.patient.age }} سنة)
-              </template>
+              <template v-if="ageLabel(visit.patient)">({{ ageLabel(visit.patient) }})</template>
             </span>
 
             <span
@@ -117,6 +126,8 @@
             <span class="font-bold text-text-muted">الشكوى: </span>
             <span class="font-semibold">{{ visit.chief_complaint }}</span>
           </p>
+
+          <CardAnswers :answers="visit.answers" is-compact />
 
           <!-- ملاحظات الطبيب حول الفحص المطلوب (تظهر بارزة في تبويب المعمل) -->
           <div
@@ -235,9 +246,13 @@ import {
   ArrowRightOnRectangleIcon,
   CalendarDaysIcon,
   LinkIcon,
+  PencilSquareIcon,
 } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import AppBadge from '@/components/ui/AppBadge.vue'
+import CardAnswers from '@/modules/clinic/components/CardAnswers.vue'
+import { ageLabel } from '@/modules/clinic/card'
+import { useSpecialtyCardStore } from '@/modules/clinic/stores/specialtyCardStore'
 
 const props = defineProps({
   visit: { type: Object, required: true },
@@ -252,6 +267,7 @@ const props = defineProps({
 
 defineEmits([
   'review-link',
+  'edit-card',
   'follow-up',
   'change-appointment',
   'check-in',
@@ -266,6 +282,7 @@ defineEmits([
 ])
 
 const clinicAuthStore = useClinicAuthStore()
+const cardStore = useSpecialtyCardStore()
 
 // ==========================
 // الصلاحيات
@@ -290,6 +307,22 @@ const isLinkShown = computed(
     Boolean(props.visit.has_pending_link) &&
     !['completed', 'cancelled', 'no_show'].includes(props.visit.status) &&
     clinicAuthStore.can('clinic.patients.update'),
+)
+
+const canEditCard = computed(
+  () =>
+    clinicAuthStore.can('clinic.visits.update') &&
+    !['cancelled', 'no_show'].includes(props.visit.status),
+)
+
+const isCardMissing = computed(
+  () =>
+    canEditCard.value &&
+    props.visit.status !== 'completed' &&
+    !props.visit.answers?.length &&
+    cardStore
+      .cardOf(props.visit.doctor?.specialty_id)
+      .fields.some((field) => field.filled_by === 'reception'),
 )
 
 const isCallNextBlocked = computed(
@@ -348,6 +381,13 @@ const moreActions = computed(() => {
       icon: ArrowRightOnRectangleIcon,
       disabled: isCallNextBlocked.value,
       hint: callNextTooltip.value,
+    },
+    {
+      isShown: canEditCard.value && !isCardMissing.value,
+      event: 'edit-card',
+      label: 'الكرت',
+      icon: PencilSquareIcon,
+      hint: 'تعديل بيانات الكرت أو كتابة تشخيص الطبيب',
     },
     {
       isShown: isReorderable,

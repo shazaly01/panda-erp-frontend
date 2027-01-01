@@ -93,6 +93,16 @@
         <div class="flex items-center justify-end space-x-1 space-x-reverse" @click.stop>
           <button
             v-if="clinicAuthStore.can('clinic.specialties.update')"
+            type="button"
+            class="h-8 px-2.5 text-xs font-bold text-primary border border-primary/40 hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
+            title="أسئلة الكرت وقوائم الشكوى والتشخيص"
+            @click="$emit('edit-card', item)"
+          >
+            الكرت
+          </button>
+
+          <button
+            v-if="clinicAuthStore.can('clinic.specialties.update')"
             @click="$emit('edit', item)"
             class="p-1.5 text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
             title="تعديل التخصص الطبي"
@@ -147,7 +157,7 @@ defineProps({
   togglingId: { type: [Number, String], default: null },
 })
 
-defineEmits(['page-change', 'edit', 'delete', 'toggle-status'])
+defineEmits(['page-change', 'edit', 'edit-card', 'delete', 'toggle-status'])
 
 const clinicAuthStore = useClinicAuthStore()
 
@@ -157,6 +167,6 @@ const tableHeaders = computed(() => [
   { key: 'specialty_info', label: 'التخصص الطبي', class: 'min-w-[230px]' },
   { key: 'doctors_count', label: 'الأطباء', class: 'w-[110px] text-center' },
   { key: 'status', label: 'الحالة', class: 'w-[140px] text-center' },
-  { key: 'actions', label: 'إجراءات', class: 'text-left w-[110px]' },
+  { key: 'actions', label: 'إجراءات', class: 'text-left w-[170px]' },
 ])
 </script>

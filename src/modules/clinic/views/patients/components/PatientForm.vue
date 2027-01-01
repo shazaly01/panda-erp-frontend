@@ -88,7 +88,7 @@
           type="date"
           :max="todayDateStr"
           :value="modelValue.birth_date"
-          @input="updateField('birth_date', $event.target.value)"
+          @input="updateBirthDate($event.target.value)"
           dir="ltr"
           class="block w-full h-[42px] rounded-lg px-3 bg-surface-section dark:bg-surface-ground/85 border border-surface-border text-text-primary text-sm font-bold font-mono text-center shadow-2xs hover:border-primary/70 focus:bg-surface-section dark:focus:bg-surface-section focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all"
         />
@@ -317,6 +317,14 @@ const calculatedAgeText = computed(() => {
   }
   return months > 0 ? `${months} شهر` : 'أقل من شهر'
 })
+
+// تاريخ كُتب كما هو، لا محسوباً من العمر
+const updateBirthDate = (value) =>
+  emit('update:modelValue', {
+    ...props.modelValue,
+    birth_date: value,
+    birth_date_is_approximate: false,
+  })
 
 const updateField = (field, value) => {
   emit('update:modelValue', {

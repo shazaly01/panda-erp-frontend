@@ -351,6 +351,8 @@
                     </div>
                   </div>
 
+                  <CardAnswers :answers="item.answers" is-compact />
+
                   <div
                     v-if="item.doctor_notes"
                     class="p-2.5 rounded-lg bg-primary/5 border border-primary/20 text-xs"
@@ -394,6 +396,7 @@ import { FolderOpenIcon, XMarkIcon, EyeIcon } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import { useMedicalRecordStore } from '@/modules/clinic/stores/medicalRecordStore'
 import AppBadge from '@/components/ui/AppBadge.vue'
+import CardAnswers from '@/modules/clinic/components/CardAnswers.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 
 const props = defineProps({

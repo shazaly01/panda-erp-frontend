@@ -80,6 +80,15 @@
 
         <div class="flex gap-2">
           <button
+            v-if="canEditCard"
+            type="button"
+            :disabled="busyVisitId !== null"
+            class="flex-1 h-14 px-4 rounded-xl text-sm font-bold bg-surface-section text-text-secondary border border-surface-border whitespace-nowrap cursor-pointer disabled:opacity-45"
+            @click="$emit('edit-card', inConsultationVisit)"
+          >
+            الكرت
+          </button>
+          <button
             v-if="canSendToLab"
             type="button"
             :disabled="busyVisitId !== null"
@@ -263,6 +272,7 @@
             :is-room-occupied="Boolean(inConsultationVisit)"
             :shift-status="selectedShift?.status || 'active'"
             @review-link="$emit('review-link', $event)"
+            @edit-card="$emit('edit-card', $event)"
             @follow-up="$emit('follow-up', $event)"
             @change-appointment="$emit('change-appointment', $event)"
             @check-in="$emit('check-in', $event)"
@@ -308,6 +318,7 @@ defineEmits([
   'next',
   'send-to-lab',
   'review-link',
+  'edit-card',
   'follow-up',
   'change-appointment',
   'check-in',
@@ -327,6 +338,7 @@ const canAdvance = computed(
   () => canCallNext.value && clinicAuthStore.can('clinic.visits.complete'),
 )
 const canSendToLab = computed(() => clinicAuthStore.can('clinic.visits.send_to_lab'))
+const canEditCard = computed(() => clinicAuthStore.can('clinic.visits.update'))
 const canSkip = computed(() => clinicAuthStore.can('clinic.visits.update'))
 
 // من سيدخل الآن؛ لا أحد إذا كانت الوردية متوقفة
