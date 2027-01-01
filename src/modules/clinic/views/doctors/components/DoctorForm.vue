@@ -4,6 +4,8 @@
     class="-m-3 p-4 bg-surface-header rounded-xl border border-surface-border shadow-xs space-y-3.5 text-right font-sans transition-colors duration-200"
     dir="rtl"
   >
+    <slot name="photo" />
+
     <!-- الصف الأول: حساب المستخدم + التخصص الطبي -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>

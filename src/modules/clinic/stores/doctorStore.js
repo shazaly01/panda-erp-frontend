@@ -187,6 +187,27 @@ export const useDoctorStore = defineStore('clinicDoctor', () => {
     }
   }
 
+  // حفظ صورة الطبيب، أو حذفها إذا كان الملف null
+  async function savePhoto(id, file) {
+    saving.value = true
+    error.value = null
+    try {
+      const response = file
+        ? await doctorService.uploadPhoto(id, file)
+        : await doctorService.deletePhoto(id)
+      const updated = response.data?.data
+
+      upsertInList(doctors, updated)
+      upsertInList(allDoctors, updated)
+      return updated
+    } catch (err) {
+      error.value = err.response?.data?.message || 'فشل حفظ صورة الطبيب'
+      throw err
+    } finally {
+      saving.value = false
+    }
+  }
+
   // حذف ملف طبيب
   async function deleteDoctor(id) {
     saving.value = true
@@ -229,6 +250,7 @@ export const useDoctorStore = defineStore('clinicDoctor', () => {
     fetchDoctor,
     createDoctor,
     updateDoctor,
+    savePhoto,
     deleteDoctor,
     clearCurrentDoctor,
   }

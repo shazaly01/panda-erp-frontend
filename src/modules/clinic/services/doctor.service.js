@@ -45,6 +45,24 @@ export default {
     return apiClient.put(`${resource}/${id}`, payload)
   },
 
+  // صورة الطبيب في تطبيق المرضى (خلفية شفافة بصيغة PNG أو WebP)
+  uploadPhoto(id, file) {
+    const formData = new FormData()
+    formData.append('photo', file)
+    return apiClient.post(`${resource}/${id}/photo`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+
+  deletePhoto(id) {
+    return apiClient.delete(`${resource}/${id}/photo`)
+  },
+
+  // الخادم يرسل المسار بعد عنوان الـ API
+  photoUrl(photoPath) {
+    return photoPath ? `${apiClient.defaults.baseURL.replace(/\/$/, '')}/${photoPath}` : null
+  },
+
   // حذف ملف طبيب (يفشل برمز 422 في الباك إند إذا كان لديه ورديات مفتوحة أو زيارات نشطة)
   delete(id) {
     return apiClient.delete(`${resource}/${id}`)

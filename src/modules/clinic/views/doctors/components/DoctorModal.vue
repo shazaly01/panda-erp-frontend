@@ -27,13 +27,23 @@
       :specialties-loading="specialtiesLoading"
       :center-options="centerOptions"
       :centers-loading="centersLoading"
-    />
+    >
+      <template v-if="clinicAuthStore.can('clinic.doctors.update')" #photo>
+        <DoctorPhotoField
+          v-model="photo"
+          :saved-url="savedPhotoUrl"
+          :name="previewName"
+          :specialty="previewSpecialty"
+          @busy="isPhotoBusy = $event"
+        />
+      </template>
+    </DoctorForm>
 
     <template #footer>
       <AppButton variant="secondary" size="sm" @click="close" :disabled="isSaving">
         إلغاء وتراجع
       </AppButton>
-      <AppButton size="sm" @click="submit" :disabled="isSaving || isInitialLoading">
+      <AppButton size="sm" @click="submit" :disabled="isSaving || isInitialLoading || isPhotoBusy">
         <span v-if="isSaving">جاري الحفظ...</span>
         <span v-else>{{ isEditMode ? 'حفظ التعديلات' : 'إضافة ملف الطبيب' }}</span>
       </AppButton>
@@ -45,14 +55,17 @@
 import { ref, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useToast } from 'vue-toastification'
+import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
 import { useDoctorStore } from '@/modules/clinic/stores/doctorStore'
 import { useSpecialtyStore } from '@/modules/clinic/stores/specialtyStore'
 import { useMedicalCenterStore } from '@/modules/clinic/stores/medicalCenterStore'
 import { useUserStore } from '@/stores/userStore'
+import doctorService from '@/modules/clinic/services/doctor.service'
 
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import DoctorForm from './DoctorForm.vue'
+import DoctorPhotoField from './DoctorPhotoField.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -62,6 +75,7 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'saved'])
 
 const toast = useToast()
+const clinicAuthStore = useClinicAuthStore()
 const doctorStore = useDoctorStore()
 const specialtyStore = useSpecialtyStore()
 const medicalCenterStore = useMedicalCenterStore()
@@ -74,6 +88,7 @@ const { users, loading: usersLoading } = storeToRefs(userStore)
 
 const isSaving = ref(false)
 const isInitialLoading = ref(false)
+const isPhotoBusy = ref(false)
 const isEditMode = computed(() => Boolean(props.doctorToEdit))
 
 const title = computed(() =>
@@ -133,6 +148,23 @@ const defaultForm = () => ({
 
 const form = ref(defaultForm())
 
+// undefined دون تغيير، وnull للحذف، وملف للصورة الجديدة
+const photo = ref(undefined)
+const savedPhotoUrl = ref(null)
+
+const previewName = computed(() =>
+  isEditMode.value
+    ? props.doctorToEdit.full_name || ''
+    : (users.value || []).find((user) => Number(user.id) === Number(form.value.user_id))
+        ?.full_name || '',
+)
+
+const previewSpecialty = computed(
+  () =>
+    (allSpecialties.value || []).find((spec) => Number(spec.id) === Number(form.value.specialty_id))
+      ?.name || '',
+)
+
 const mapDoctorCentersToRows = (doctorObj) => {
   const rawCenters = Array.isArray(doctorObj?.medical_centers)
     ? doctorObj.medical_centers
@@ -159,6 +191,7 @@ const mapDoctorCentersToRows = (doctorObj) => {
 }
 
 const populateFormFromDoctor = (doctorObj) => {
+  savedPhotoUrl.value = doctorService.photoUrl(doctorObj.photo_path)
   form.value = {
     user_id: Number(doctorObj.user_id),
     specialty_id: doctorObj.specialty_id ? Number(doctorObj.specialty_id) : null,
@@ -174,6 +207,8 @@ const populateFormFromDoctor = (doctorObj) => {
 
 const initializeModal = async () => {
   isInitialLoading.value = true
+  photo.value = undefined
+  savedPhotoUrl.value = null
   try {
     const baseTasks = [specialtyStore.fetchAllSpecialties(), medicalCenterStore.fetchAllCenters()]
 
@@ -231,6 +266,18 @@ const extractErrorMessage = (err) => {
     }
   }
   return doctorStore.error || err?.response?.data?.message || 'حدث خطأ أثناء حفظ ملف الطبيب.'
+}
+
+// ملف الطبيب حُفظ قبلها، ففشل الصورة وحده لا يعيد إنشاءه
+const savePhoto = async (doctorId) => {
+  if (photo.value === undefined) return
+  try {
+    await doctorStore.savePhoto(doctorId, photo.value)
+  } catch (err) {
+    toast.warning(
+      `حُفظ ملف الطبيب دون الصورة: ${extractErrorMessage(err)} افتح التعديل وأعد المحاولة.`,
+    )
+  }
 }
 
 const submit = async () => {
@@ -291,9 +338,11 @@ const submit = async () => {
   try {
     if (isEditMode.value) {
       await doctorStore.updateDoctor(props.doctorToEdit.id, payload)
+      await savePhoto(props.doctorToEdit.id)
       toast.success('تم تحديث ملف الطبيب ومراكزه بنجاح.')
     } else {
-      await doctorStore.createDoctor(payload)
+      const created = await doctorStore.createDoctor(payload)
+      await savePhoto(created.data.id)
       toast.success('تم إنشاء ملف الطبيب بنجاح.')
     }
 
