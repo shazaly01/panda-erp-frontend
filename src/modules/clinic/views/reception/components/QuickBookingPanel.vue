@@ -26,8 +26,9 @@
 
       <span
         v-if="selectedShift"
-        class="px-2 py-0.5 rounded-md bg-surface-section border border-surface-border text-[11px] font-bold text-primary shrink-0"
+        class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-section border border-surface-border text-[11px] font-bold text-primary shrink-0"
       >
+        <DoctorAvatar :doctor="selectedShift.doctor" class="w-7 h-7" />
         {{ selectedShift.doctor?.full_name || `طبيب #${selectedShift.doctor_id}` }}
       </span>
     </div>
@@ -609,6 +610,7 @@ import {
   ExclamationTriangleIcon,
 } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import { usePatientStore } from '@/modules/clinic/stores/patientStore'
 import { useVisitStore } from '@/modules/clinic/stores/visitStore'
 import { useSpecialtyCardStore } from '@/modules/clinic/stores/specialtyCardStore'

@@ -18,13 +18,16 @@
 
       <!-- 2. الطبيب والتخصص -->
       <template #cell-doctor_info="{ item }">
-        <div class="flex flex-col gap-0.5 text-right" dir="rtl">
-          <span class="font-bold text-xs sm:text-sm text-text-primary">
-            {{ item.doctor?.full_name || `طبيب #${item.doctor_id}` }}
-          </span>
-          <span v-if="item.doctor?.specialty?.name" class="text-[11px] font-semibold text-info">
-            {{ item.doctor.specialty.name }}
-          </span>
+        <div class="flex items-center gap-2.5 text-right" dir="rtl">
+          <DoctorAvatar :doctor="item.doctor" class="w-9 h-9" />
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span class="font-bold text-xs sm:text-sm text-text-primary">
+              {{ item.doctor?.full_name || `طبيب #${item.doctor_id}` }}
+            </span>
+            <span v-if="item.doctor?.specialty?.name" class="text-[11px] font-semibold text-info">
+              {{ item.doctor.specialty.name }}
+            </span>
+          </div>
         </div>
       </template>
 
@@ -131,6 +134,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'

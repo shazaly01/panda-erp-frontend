@@ -162,7 +162,8 @@
         "
       >
         <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
+          <DoctorAvatar :doctor="shift.doctor" class="w-10 h-10" />
+          <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <span
                 class="w-2.5 h-2.5 rounded-full shrink-0"
@@ -216,6 +217,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-2 pl-2 border-l border-surface-border/70">
           <span class="text-xs font-bold text-text-muted">الوردية النشطة:</span>
+          <DoctorAvatar :doctor="selectedShift.doctor" class="w-8 h-8" />
           <span class="text-xs sm:text-sm font-extrabold text-text-primary">
             {{ selectedShift.doctor?.full_name || `طبيب #${selectedShift.doctor_id}` }}
           </span>
@@ -328,6 +330,7 @@ import {
   PauseIcon,
 } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'

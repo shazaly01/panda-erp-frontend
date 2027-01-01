@@ -4,23 +4,26 @@
     <AppTable :headers="tableHeaders" :items="doctors" :is-loading="loading">
       <!-- 1. بيانات الطبيب -->
       <template #cell-doctor_info="{ item }">
-        <div class="flex flex-col gap-0.5 py-1 text-right" dir="rtl">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-bold text-xs sm:text-sm text-text-primary">
-              {{ item.full_name || `مستخدم #${item.user_id}` }}
-            </span>
-            <AppBadge v-if="item.title" variant="primary" size="xs">
-              {{ item.title }}
-            </AppBadge>
-          </div>
+        <div class="flex items-center gap-3 py-1 text-right" dir="rtl">
+          <DoctorAvatar :doctor="item" class="w-11 h-11" />
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-xs sm:text-sm text-text-primary">
+                {{ item.full_name || `مستخدم #${item.user_id}` }}
+              </span>
+              <AppBadge v-if="item.title" variant="primary" size="xs">
+                {{ item.title }}
+              </AppBadge>
+            </div>
 
-          <div class="flex items-center gap-3 text-[11px] text-text-muted">
-            <span v-if="item.license_number" class="font-mono" dir="ltr">
-              ترخيص: {{ item.license_number }}
-            </span>
-            <span v-if="item.phone" class="font-mono" dir="ltr">
-              {{ item.phone }}
-            </span>
+            <div class="flex items-center gap-3 text-[11px] text-text-muted">
+              <span v-if="item.license_number" class="font-mono" dir="ltr">
+                ترخيص: {{ item.license_number }}
+              </span>
+              <span v-if="item.phone" class="font-mono" dir="ltr">
+                {{ item.phone }}
+              </span>
+            </div>
           </div>
         </div>
       </template>
@@ -145,6 +148,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppTable from '@/components/ui/AppTable.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'

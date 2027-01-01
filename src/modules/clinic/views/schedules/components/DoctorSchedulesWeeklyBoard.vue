@@ -94,18 +94,21 @@
             </div>
 
             <!-- الطبيب والتخصص -->
-            <div class="space-y-0.5">
-              <div class="text-xs font-extrabold text-text-primary truncate">
-                {{ item.doctor?.full_name || `طبيب #${item.doctor_id}` }}
-              </div>
-              <div class="flex items-center flex-wrap gap-1.5 text-[11px] text-text-muted">
-                <span v-if="item.doctor?.specialty?.name" class="font-semibold text-info">
-                  {{ item.doctor.specialty.name }}
-                </span>
-                <span v-if="item.doctor?.specialty?.name && item.medical_center?.name">•</span>
-                <span v-if="item.medical_center?.name" class="truncate">
-                  {{ item.medical_center.name }}
-                </span>
+            <div class="flex items-center gap-2">
+              <DoctorAvatar :doctor="item.doctor" class="w-9 h-9" />
+              <div class="space-y-0.5 min-w-0 flex-1">
+                <div class="text-xs font-extrabold text-text-primary truncate">
+                  {{ item.doctor?.full_name || `طبيب #${item.doctor_id}` }}
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-[11px] text-text-muted">
+                  <span v-if="item.doctor?.specialty?.name" class="font-semibold text-info">
+                    {{ item.doctor.specialty.name }}
+                  </span>
+                  <span v-if="item.doctor?.specialty?.name && item.medical_center?.name">•</span>
+                  <span v-if="item.medical_center?.name" class="truncate">
+                    {{ item.medical_center.name }}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -181,6 +184,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 
 const props = defineProps({

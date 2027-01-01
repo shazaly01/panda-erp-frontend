@@ -5,7 +5,13 @@
     <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
       <!-- هوية العيادة والطبيب -->
       <div class="flex items-start sm:items-center gap-3 min-w-0">
+        <DoctorAvatar
+          v-if="selectedShift?.doctor"
+          :doctor="selectedShift.doctor"
+          class="w-12 h-12"
+        />
         <div
+          v-else
           class="dashboard-icon-gem w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
           style="--accent-rgb: 16, 185, 129"
         >
@@ -214,6 +220,7 @@
         "
       >
         <span class="w-2 h-2 rounded-full shrink-0" :class="getStatusDotClass(shift.status)"></span>
+        <DoctorAvatar :doctor="shift.doctor" class="w-7 h-7" />
         <span>{{ shift.doctor?.full_name || `طبيب #${shift.doctor_id}` }}</span>
         <span v-if="shift.shift_label" class="text-[11px] text-text-muted font-semibold">
           ({{ shift.shift_label }})
@@ -265,6 +272,7 @@ import {
   ArrowRightOnRectangleIcon,
 } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDropdown from '@/components/ui/AppDropdown.vue'

@@ -18,16 +18,20 @@
 
       <label class="block space-y-1.5">
         <span class="text-xs font-bold text-text-secondary">الطبيب</span>
-        <select
-          v-model="doctorId"
-          :disabled="saving"
-          class="block w-full h-12 rounded-xl px-3 bg-surface-card border border-surface-border text-sm font-bold text-text-primary focus:border-primary focus:outline-none"
-        >
-          <option v-if="doctorId === null" :value="null" disabled>اختر الطبيب</option>
-          <option v-for="doctor in doctors" :key="doctor.id" :value="doctor.id">
-            {{ doctor.full_name }}{{ doctor.specialty?.name ? ` (${doctor.specialty.name})` : '' }}
-          </option>
-        </select>
+        <span class="flex items-center gap-3">
+          <DoctorAvatar v-if="selectedDoctor" :doctor="selectedDoctor" class="w-12 h-12" />
+          <select
+            v-model="doctorId"
+            :disabled="saving"
+            class="block w-full h-12 rounded-xl px-3 bg-surface-card border border-surface-border text-sm font-bold text-text-primary focus:border-primary focus:outline-none"
+          >
+            <option v-if="doctorId === null" :value="null" disabled>اختر الطبيب</option>
+            <option v-for="doctor in doctors" :key="doctor.id" :value="doctor.id">
+              {{ doctor.full_name
+              }}{{ doctor.specialty?.name ? ` (${doctor.specialty.name})` : '' }}
+            </option>
+          </select>
+        </span>
       </label>
 
       <div v-if="doctorId !== null" class="space-y-1.5">
@@ -141,6 +145,7 @@ import { useToast } from 'vue-toastification'
 import doctorService from '@/modules/clinic/services/doctor.service'
 import visitService from '@/modules/clinic/services/visit.service'
 import { addDays, formatDay, today } from '@/modules/clinic/dates'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import UpcomingAppointments from './UpcomingAppointments.vue'
@@ -161,6 +166,9 @@ const doctorDate = ref(null) // تاريخ المراجعة إذا كتبه ال
 
 const doctors = ref([])
 const doctorId = ref(null)
+const selectedDoctor = computed(() =>
+  doctors.value.find((item) => Number(item.id) === Number(doctorId.value)),
+)
 const slots = ref([])
 const loadingSlots = ref(false)
 const slotsError = ref('')
@@ -294,7 +302,7 @@ const findSaved = async (slot) => {
 
 // أسئلة الكرت تخص تخصصها، فلا تُرسل إذا اختير طبيب تخصص آخر
 const answersForDoctor = () => {
-  const doctor = doctors.value.find((item) => Number(item.id) === Number(doctorId.value))
+  const doctor = selectedDoctor.value
   return cardAnswers.value && doctor?.specialty_id === cardAnswers.value.specialtyId
     ? cardAnswers.value.answers
     : []

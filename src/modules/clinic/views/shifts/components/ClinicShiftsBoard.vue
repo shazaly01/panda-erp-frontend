@@ -58,9 +58,12 @@
           <!-- الطبيب والتخصص والمركز -->
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-extrabold text-text-primary truncate">
-                {{ shift.doctor?.full_name || `طبيب #${shift.doctor_id}` }}
-              </h3>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <DoctorAvatar :doctor="shift.doctor" class="w-10 h-10" />
+                <h3 class="text-sm sm:text-base font-extrabold text-text-primary truncate">
+                  {{ shift.doctor?.full_name || `طبيب #${shift.doctor_id}` }}
+                </h3>
+              </div>
 
               <AppBadge variant="primary" size="xs" pill>
                 {{ shift.visits_count ?? 0 }} زيارة
@@ -208,6 +211,7 @@
 import { useRouter } from 'vue-router'
 import { QueueListIcon } from '@heroicons/vue/24/outline'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'

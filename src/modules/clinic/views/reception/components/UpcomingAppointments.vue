@@ -7,14 +7,19 @@
       :key="visit.id"
       class="p-3 rounded-xl bg-info/10 border border-info/40 space-y-2.5"
     >
-      <div>
-        <p class="text-xs font-bold text-text-muted">موعد قادم مع {{ visit.doctor?.full_name }}</p>
-        <p class="text-base font-extrabold text-text-primary">
-          {{ formatDay(visit.visit_date) }}
-          <span v-if="visit.shift?.shift_label" class="text-xs font-bold text-text-secondary">
-            ({{ visit.shift.shift_label }})
-          </span>
-        </p>
+      <div class="flex items-center gap-3">
+        <DoctorAvatar :doctor="visit.doctor" class="w-10 h-10" />
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-text-muted">
+            موعد قادم مع {{ visit.doctor?.full_name }}
+          </p>
+          <p class="text-base font-extrabold text-text-primary">
+            {{ formatDay(visit.visit_date) }}
+            <span v-if="visit.shift?.shift_label" class="text-xs font-bold text-text-secondary">
+              ({{ visit.shift.shift_label }})
+            </span>
+          </p>
+        </div>
       </div>
 
       <div v-if="!readonly && (canMove || canCancel)" class="flex gap-2">
@@ -43,6 +48,7 @@
 import { ref, computed, watch } from 'vue'
 import visitService from '@/modules/clinic/services/visit.service'
 import { useClinicAuthStore } from '@/modules/clinic/stores/clinicAuthStore'
+import DoctorAvatar from '@/modules/clinic/components/DoctorAvatar.vue'
 import { formatDay, today } from '@/modules/clinic/dates'
 
 const props = defineProps({
