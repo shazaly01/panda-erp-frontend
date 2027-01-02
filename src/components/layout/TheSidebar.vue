@@ -228,6 +228,7 @@ import {
   ChartPieIcon,
   BriefcaseIcon,
   FireIcon,
+  LightBulbIcon,
 } from '@heroicons/vue/24/outline'
 import { appMenus } from '@/core/menus'
 
@@ -334,6 +335,16 @@ const moduleMetaMap = {
     titleColor: 'text-primary dark:text-primary-light',
     dotColor: 'bg-primary',
   },
+  studies: {
+    label: 'دراسات الجدوى',
+    subtitle: 'الأسعار والدراسات وطلبات التطبيق',
+    icon: LightBulbIcon,
+    bannerBg:
+      'bg-emerald-500/10 border-emerald-500/30 dark:bg-emerald-400/10 dark:border-emerald-400/30',
+    iconBox: 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/30',
+    titleColor: 'text-emerald-700 dark:text-emerald-300',
+    dotColor: 'bg-emerald-500',
+  },
 }
 
 const activeModuleMeta = computed(() => {
@@ -422,6 +433,7 @@ const defaultModuleThemeMap = {
   shareholding: 'teal',
   projects: 'sky',
   kitchen: 'primary',
+  studies: 'emerald',
 }
 
 const getTheme = (themeName) => {

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 // موديولات لا تظهر إلا لمن فعّلها، فتبقى مخفية إذا تعذر جلب الإعدادات من الخادم
-const OPT_IN_MODULES = ['shareholding', 'projects', 'kitchen', 'loyalty']
+const OPT_IN_MODULES = ['shareholding', 'projects', 'kitchen', 'loyalty', 'studies']
 
 export const useBrandingStore = defineStore('branding', () => {
   // --- State ---

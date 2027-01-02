@@ -9,6 +9,7 @@ import {
   ChartPieIcon,
   BriefcaseIcon,
   FireIcon,
+  LightBulbIcon,
 } from '@heroicons/vue/24/outline'
 
 // أسماء الموديولات وأيقوناتها كما تظهر في الشريط العلوي وفي دليل الاستخدام
@@ -22,4 +23,5 @@ export const erpModules = [
   { key: 'shareholding', label: 'المساهمون', icon: ChartPieIcon },
   { key: 'projects', label: 'المشاريع', icon: BriefcaseIcon },
   { key: 'kitchen', label: 'الإنتاج', icon: FireIcon },
+  { key: 'studies', label: 'دراسات الجدوى', icon: LightBulbIcon },
 ]

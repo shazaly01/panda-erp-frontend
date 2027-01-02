@@ -8,9 +8,10 @@ const JPEG_QUALITY = 0.82
  * إذا تعذر على المتصفح فتح الصورة تعود كما هي، والخادم يتحقق من نوعها وحجمها.
  * @param {File} file
  * @param {string} name اسم الملف الناتج دون الامتداد
+ * @param {number} maxSide أطول ضلع بالبكسل
  * @returns {Promise<File>}
  */
-export async function shrinkImage(file, name = 'photo') {
+export async function shrinkImage(file, name = 'photo', maxSide = MAX_SIDE) {
   let bitmap
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
@@ -19,7 +20,7 @@ export async function shrinkImage(file, name = 'photo') {
     return file
   }
 
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)

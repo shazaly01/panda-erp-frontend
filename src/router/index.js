@@ -51,6 +51,7 @@ import clinicRoutes from '@/modules/clinic/router'
 import shareholdingRoutes, { shareholdingStandaloneRoutes } from '@/modules/shareholding/router'
 import projectsRoutes from '@/modules/projects/router'
 import kitchenRoutes from '@/modules/kitchen/router'
+import studiesRoutes from '@/modules/studies/router'
 import guideRoutes from '@/modules/guide/router'
 
 const routes = [
@@ -120,6 +121,7 @@ const routes = [
       ...shareholdingRoutes,
       ...projectsRoutes,
       ...kitchenRoutes,
+      ...studiesRoutes,
       ...guideRoutes,
 
       // --- مسارات طلبات الدعم والمنح المؤسسية ---

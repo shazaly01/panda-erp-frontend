@@ -14,6 +14,7 @@ export const MODULE_ORDER = [
   'shareholding',
   'projects',
   'kitchen',
+  'studies',
 ]
 
 /**
